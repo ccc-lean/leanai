@@ -86,5 +86,19 @@ def reshape (a : NDArray α) (newShape : Array Nat) : Except String (NDArray α)
 def map (f : α → β) (a : NDArray α) : NDArray β :=
   { shape := a.shape, data := a.data.map f }
 
+/-- 類 NumPy 的文字表示：0 維印值、1 綠 `[a, b]`、2 維每列一行。 -/
+instance [ToString α] [Inhabited α] : ToString (NDArray α) where
+  toString a :=
+    match a.ndim with
+    | 0 => toString a.data[0]!
+    | 1 => "[" ++ String.intercalate ", " (a.data.toList.map toString) ++ "]"
+    | 2 =>
+      let r := a.shape[0]!
+      let c := a.shape[1]!
+      String.intercalate "\n" (((Array.range r).map fun i =>
+        "[" ++ String.intercalate ", "
+          ((a.data.extract (i * c) ((i + 1) * c)).toList.map toString) ++ "]").toList)
+    | _ => s!"NDArray(shape = {a.shape})"
+
 end NDArray
 end Tensor

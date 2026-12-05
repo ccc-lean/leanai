@@ -6,7 +6,7 @@
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法 | 見下方說明 |
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、範數、argmax/argmin、累積和等 | 見下方說明 |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
 | `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、15 種連續與離散分佈的 d/p/q/r 函數、`t.test` | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
@@ -39,7 +39,7 @@
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
-│   ├── Tensor/             # Core.lean、Ops.lean、Linalg.lean
+│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix
 │   └── Demo.lean
 ├── nn/                     # 自動微分、神經網路、範例
 │   ├── README.md           # nn 的完整說明與訓練結果
@@ -104,7 +104,7 @@ lake build                        # 在儲存庫根目錄編譯全部六個子�
 
 | 範例 | 指令 | 大約耗時 |
 |---|---|---|
-| tensor 陣列運算 | `lake env lean tensor/Demo.lean` | 數秒 |
+| tensor 陣列運算 | `lake env lean --run tensor/Demo.lean` | 數秒 |
 | nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
 | rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
 | rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
@@ -122,7 +122,7 @@ lake build                        # 在儲存庫根目錄編譯全部六個子�
 
 ## 主要結果摘要
 
-- **tensor**：陣列運算結果與手算一致。
+- **tensor**：陣列運算結果與手算一致；矩陣功能（det = 10、`inv @ A = I`、`solve` 解為 (0.1, 0.3)、Cholesky 的 LLᵀ 還原、主特徵值 5 與特徵向量 (0.894, 0.447)）皆已驗證。
 - **nn 線性迴歸**：學到 `y = 2x + 1`，loss 為 0.000000。
 - **nn XOR**：loss 0.000421，預測正確。
 - **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。
