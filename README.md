@@ -1,16 +1,17 @@
 # leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
 
-專案名稱為 `leanai`，由五個子專案組成：`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）。
+專案名稱為 `leanai`，由六個子專案組成：`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 五個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部五個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 六個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部六個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
 | `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法 | 見下方說明 |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
-| `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、常用分佈、`t.test` | [`rstat/README.md`](rstat/README.md) |
+| `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、15 種連續與離散分佈的 d/p/q/r 函數、`t.test` | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
+| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
 
 `nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`，`rplot` 依賴 `rstat`，因此這些資料夾必須放在同一層。`rstat` 本身沒有依賴，可以獨立使用。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
@@ -23,15 +24,16 @@
 | 機率統計 | `rstat` | `RStat` |
 | 繪圖 | `rplot` | `RPlot`（繪圖結構型別為 `Plot`） |
 | 機器學習 | `ml` | `ML` |
+| 強化學習環境 | `world` | `World` |
 
 ## 目錄結構
 
 ```
 (根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 五個子套件
+├── lakefile.lean           # 根套件 Leanai：require 六個子套件
 ├── lake-manifest.json      # 根套件的依賴鎖定檔
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
-├── Leanai.lean            # 總入口：import Tensor / NN / RStat / RPlot / ML
+├── Leanai.lean             # 總入口：import Tensor / NN / RStat / RPlot / ML / World
 ├── README.md               # 本文件
 ├── tensor/                 # 陣列函式庫
 │   ├── lakefile.lean
@@ -59,12 +61,19 @@
 │   ├── RPlot/              # Core、Render、Api、Server（瀏覽器 GUI）
 │   ├── examples/           # Demo.lean（SVG 檔）、GuiDemo.lean（GUI）與產生的 SVG 範例
 │   └── tests/
-└── ml/                     # 機器學習（scikit-learn 風格 API，依賴 rplot）
+├── ml/                     # 機器學習（scikit-learn 風格 API，依賴 rplot）
+│   ├── README.md
+│   ├── ML/                 # Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
+│   ├── tests/Check.lean    # 12 項結構性測試
+│   ├── Demo.lean           # 終端機示範
+│   └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示
+└── world/                  # 強化學習環境（gym 風格 API，文字渲染）
     ├── README.md
-    ├── ML/                 # Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
-    ├── tests/Check.lean    # 12 項結構性測試
-    ├── Demo.lean           # 終端機示範
-    └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示
+    ├── lakefile.lean
+    ├── lean-toolchain
+    ├── World/              # FrozenLake（凍湖）、CartPole（小車倒立擺）
+    ├── Demo.lean           # 文字示範（路線、打滑、平衡策略）
+    └── Main.lean           # 執行檔 world：隨機策略模擬
 ```
 
 ## 環境需求
@@ -82,12 +91,12 @@ curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf 
 ## 快速開始
 
 ```bash
-lake build                        # 在儲存庫根目錄編譯全部五個子套件與總入口 Leanai
+lake build                        # 在儲存庫根目錄編譯全部六個子套件與總入口 Leanai
 ```
 
 `lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
 
-編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部五個部分；也可以只 `import Tensor`、`import NN`、`import RStat`、`import RPlot`、`import ML` 其中之一。
+編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部六個部分；也可以只 `import Tensor`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
 
 ## 各範例指令一覽
 
@@ -97,12 +106,14 @@ lake build                        # 在儲存庫根目錄編譯全部五個子�
 |---|---|---|
 | tensor 陣列運算 | `lake env lean tensor/Demo.lean` | 數秒 |
 | nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
-| rstat 描述統計與 t 檢定 | `lake env lean rstat/Demo.lean` | 約 20 秒 |
+| rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
 | rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
 | rplot 瀏覽器 GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean`（Ctrl-C 結束） | 數秒 |
 | ml 機器學習示範 | `lake env lean --run ml/Demo.lean`（在根目錄）或 `cd ml && lake env lean --run Demo.lean` | 數秒 |
 | ml 繪圖（瀏覽器） | `cd ml && lake env lean --run PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
 | ml 結構性測試 | `cd ml && lake env lean --run tests/Check.lean` | 數秒 |
+| world 文字環境示範 | `lake env lean world/Demo.lean` | 數秒 |
+| world 隨機策略模擬 | `cd world && lake exe world 5` | 數秒 |
 | 字元級 GPT | `cd nn && lake exe gpt input.txt 4000` | 約 1 分鐘 |
 | MNIST（MLP） | `cd nn && lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
 | MNIST（CNN） | `cd nn && lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
@@ -117,8 +128,9 @@ lake build                        # 在儲存庫根目錄編譯全部五個子�
 - **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。
 - **MNIST**：MLP 200 步測試準確率 86.5%；CNN 300 步測試準確率 89.6%（測試集前 1000 筆）。
 - **rplot**：五種圖（散佈、折線、直方圖、長條、箱形）的 SVG 已產生並目視檢查，結構性測試 5 項全部通過。
-- **rstat**：`t.test` 的 t 統計量、自由度、p 值與信賴區間，以及 pt、qt、pnorm 等分佈函數，與 SciPy 比對 77 項全部一致（相對誤差 1e-7 以內）。
+- **rstat**：`t.test` 的 t 統計量、自由度、p 值與信賴區間，以及 15 種連續與離散分佈（常態、t、卡方、F、指數、均勻、伽瑪、Beta、魏伯、洛吉斯、柯西、二項、卜瓦松、幾何、負二項）的 d/p/q 函數，與 SciPy 比對 117 項全部一致（相對誤差 1e-7 以內）；`r*` 亂數函數的抽樣均值與標準差都符合理論值。
 - **ml**：線性迴歸還原 y = 2x + 1（R² 0.9988）、羅吉斯迴歸可分資料訓練準確率 100%、k-means 正確分開兩群，12 項結構性測試全部通過。
+- **world**：凍湖成功路線到達目標得 1.0 分、失敗路線正確掉進洞；倒立擺固定推力約 9 步結束、平衡策略可撐滿 500 步（累計獎勵 500），數值與 gym CartPole-v1 的 Euler 離散化一致。
 
 以上數字是在 Linux 容器中以 Lean 4.36.0 實際執行的結果，你的機器上會略有不同。
 
@@ -128,7 +140,7 @@ lake build                        # 在儲存庫根目錄編譯全部五個子�
 - GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。
 - CNN 只有一層卷積，沒有 batch normalization。
 - 沒有 GPU 支援。
-- rstat 目前只實作 `t.test`，沒有其他檢定、隨機數產生與公式介面。
+- rstat 目前只實作 `t.test`，沒有其他檢定與公式介面；亂數函數用 `IO.rand`，沒有 `set.seed`。
 - ml 的演算法都是樸素實作（決策樹遍歷候選門檻、kNN 全比對、k-means 不含 k-means++），適合學習與小資料集。
 
 ## 疑難排解

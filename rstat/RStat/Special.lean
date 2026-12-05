@@ -67,8 +67,8 @@ def pbeta (x a b : Float) : Float :=
     if x < (a + 1) / (a + b + 2) then bt * betacf a b x / a
     else 1 - bt * betacf b a (1 - x) / b
 
-/-- 正規化下不完全 gamma 函數 P(a, x)，等同 R 的 `pgamma`（形狀 a、速率 1）。 -/
-def pgamma (x a : Float) : Float :=
+/-- 正規化下不完全 gamma 函數 P(a, x) 的核心（尺度 1）。 -/
+def pgammaRaw (x a : Float) : Float :=
   if x <= 0 then 0
   else
     let gln := lgamma a
@@ -107,6 +107,10 @@ def pgamma (x a : Float) : Float :=
           if Float.abs (del - 1) < 3e-16 then break
         return pre * h
       1 - q
+
+/-- 正規化下不完全 gamma 函數，等同 R 的 `pgamma(x, shape, scale)`（預設 scale = 1）。 -/
+def pgamma (x shape : Float) (scale : Float := 1) : Float :=
+  pgammaRaw (x / scale) shape
 
 /-- 標準常態分佈的密度，等同 R 的 `dnorm(x)`。 -/
 def dnorm (x : Float) (mean : Float := 0) (sd : Float := 1) : Float :=

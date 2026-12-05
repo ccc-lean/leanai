@@ -9,6 +9,7 @@ require rstat from "rstat"
 require nn from "nn"
 require rplot from "rplot"
 require ml from "ml"
+require world from "world"
 
 @[default_target]
 lean_lib «Leanai» where

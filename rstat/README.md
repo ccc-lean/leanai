@@ -1,6 +1,6 @@
 # rstat
 
-以 Lean 4 實作的機率與統計函式庫，函式名稱與參數盡量對齊 R 的 API。目前已完成描述統計、常用分佈函數、以及 `t.test`（單樣本、雙樣本、Welch、等變異、成對，三種對立假設）。
+以 Lean 4 實作的機率與統計函式庫，函式名稱與參數盡量對齊 R 的 API。目前已完成描述統計、多種連續與離散分佈的 `d/p/q/r` 函數（常態、t、卡方、F、指數、均勻、伽瑪、Beta、魏伯、洛吉斯、柯西、二項、卜瓦松、幾何、負二項）、以及 `t.test`（單樣本、雙樣本、Welch、等變異、成對，三種對立假設）。
 
 rstat 不依賴其他套件，資料直接使用 `Array Float`。
 
@@ -19,7 +19,8 @@ rstat/
 │   ├── Special.lean           # lgamma、pbeta、pgamma、pnorm/qnorm、pt/qt/dt、dnorm
 │   ├── Descriptive.lean       # sum、mean、var、sd、median、quantile、min、max、cov、cor
 │   ├── Format.lean            # 數字格式化（類似 R 的 format、format.pval）
-│   └── Htest.lean             # htest 結構、R 風格輸出、t.test
+│   ├── Htest.lean             # htest 結構、R 風格輸出、t.test
+│   └── Dist.lean              # 各種連續與離散分佈的 d/p/q/r 函數（R 風格）
 ├── Demo.lean                  # 使用範例
 └── tests/
     ├── Check.lean             # 輸出 Lean 端的高精度數值
@@ -32,7 +33,7 @@ rstat/
 ```bash
 cd rstat
 lake build
-lake env lean Demo.lean        # 示範：描述統計、分佈函數、各種 t.test
+lake env lean --run Demo.lean  # 示範：描述統計、分佈函數、亂數、各種 t.test
 ```
 
 ## API 對照
@@ -54,17 +55,42 @@ lake env lean Demo.lean        # 示範：描述統計、分佈函數、各種 t
 
 ### 分佈函數
 
+所有分佈都提供 R 風格的 `d*`（密度或 pmf）、`p*`（累積分佈）、`q*`（分位數）函數；多數分佈另有 `r*` 亂數產生（IO 版本）。離散分佈的 `d*`、`p*`、`q*`、`r*` 以 `Nat` 表示次數（R 中為實數，Lean 中以非負整數更精確）。
+
+#### 連續分佈
+
 | R | rstat | 說明 |
 |---|---|---|
-| `dnorm(x, mean, sd)` | `dnorm x (mean := 0) (sd := 1)` | 常態密度 |
-| `pnorm(q, mean, sd)` | `pnorm q (mean := 0) (sd := 1)` | 常態累積分佈 |
-| `qnorm(p, mean, sd)` | `qnorm p (mean := 0) (sd := 1)` | 常態分位數 |
-| `dt(x, df)` | `dt x df` | t 分佈密度 |
-| `pt(q, df)` | `pt q df` | t 分佈累積分佈 |
-| `qt(p, df)` | `qt p df` | t 分佈分位數 |
-| `pbeta(q, a, b)` | `pbeta q a b` | 正規化不完全 beta |
-| `pgamma(q, shape)` | `pgamma q shape` | 正規化不完全 gamma（速率 1） |
+| `dnorm / pnorm / qnorm` | `dnorm x (mean := 0) (sd := 1)` 等 | 常態分佈（`rnorm` 已提供） |
+| `dt / pt / qt` | `dt x df` 等 | t 分佈（`rt df` 的 df 為 `Nat`） |
+| `dchisq / pchisq / qchisq` | `dchisq x df` 等 | 卡方分佈（`rchisq df` 為 `Nat`） |
+| `df / pf / qf` | `dF x df1 df2` 等 | F 分佈（Lean 避開 `df` 名稱，用 `dF`、`pF`、`qF`、`rF`） |
+| `dexp / pexp / qexp` | `dexp x (rate := 1)` 等 | 指數分佈（`rexp`） |
+| `dunif / punif / qunif` | `dunif x (a := 0) (b := 1)` 等 | 均勻分佈（`runif`） |
+| `dgamma / pgamma / qgamma` | `dgamma x shape (scale := 1)` 等 | 伽瑪分佈（`rgamma`，Marsaglia-Tsang） |
+| `dbeta / pbeta / qbeta` | `dbeta x shape1 shape2` 等 | Beta 分佈（`rbeta`） |
+| `dweibull / pweibull / qweibull` | `dweibull x shape (scale := 1)` 等 | 魏伯分佈（`rweibull`） |
+| `dlogis / plogis / qlogis` | `dlogis x (location := 0) (scale := 1)` 等 | 洛吉斯分佈（`rlogis`） |
+| `dcauchy / pcauchy / qcauchy` | `dcauchy x (location := 0) (scale := 1)` 等 | 柯西分佈（`rcauchy`） |
+
+#### 離散分佈
+
+| R | rstat | 說明 |
+|---|---|---|
+| `dbinom / pbinom / qbinom` | `dbinom k size prob` 等 | 二項分佈（`rbinom size prob`） |
+| `dpois / ppois / qpois` | `dpois k lambda` 等 | 卜瓦松分佈（`rpois lambda`，Knuth 演算法） |
+| `dgeom / pgeom / qgeom` | `dgeom k prob` 等 | 幾何分佈：成功前失敗次數（`rgeom`） |
+| `dnbinom / pnbinom / qnbinom` | `dnbinom k size prob` 等 | 負二項分佈：第 size 次成功前失敗次數（`rnbinom`） |
+
+`qbinom`、`qpois`、`qgeom`、`qnbinom` 回傳 `Nat`。亂數函數的種子來自 `IO.rand`，與 R 的 `set.seed` 不相容，每次執行結果不同。
+
+#### 特殊函數
+
+| R | rstat | 說明 |
+|---|---|---|
 | `lgamma(x)` / `gamma(x)` | `lgamma x` / `gamma x` | 對數 Gamma 與 Gamma（x > 0） |
+| `pbeta(q, a, b)` | `pbeta q a b` | 正規化不完全 beta |
+| `pgamma(q, shape, scale)` | `pgamma q shape (scale := 1)` | 正規化不完全 gamma |
 
 ### 假設檢定
 
@@ -137,13 +163,17 @@ mean difference
 
 ## 驗證
 
-為了確認數值正確，我把所有函數與 `t.test` 的結果和 SciPy 1.18.1 比對，共 77 項，包括：
+為了確認數值正確，我把所有函數與 `t.test` 的結果和 SciPy 1.18.1 比對，共 117 項，包括：
 
 - 描述統計與相關係數。
 - `pnorm`、`qnorm`、`pt`、`qt`、`dt`、`dnorm`、`pbeta`、`pgamma`、`lgamma`。
+- 連續分佈 `d/p/q`：uniform、exponential、logistic、Cauchy、Weibull、gamma（含 scale）、beta、chi-squared、F。
+- 離散分佈 `d/p/q`：binomial、Poisson、geometric、negative binomial。
 - 單樣本（雙尾、單尾、不同 `mu`）、Welch（雙尾、單尾、不同 `mu`）、等變異、不同信賴水準、成對（雙尾、單尾）。
 
-比對結果：77 項全部一致，相對誤差在 1e-7 以內。
+比對結果：117 項全部一致，相對誤差在 1e-7 以內。
+
+`r*` 亂數函數另以抽樣統計檢查：10000 個樣本的均值與標準差都與各分佈的理論值一致（例如 `rnorm` 的 (0, 1)、`rgamma(3, 2)` 的 (6, 3.464)、`rbinom(10, 0.3)` 的 (3, 1.449) 等）。
 
 執行方式：
 
@@ -164,8 +194,8 @@ sh tests/run_check.sh
 ## 目前尚未實作
 
 - 其他檢定：`var.test`、`cor.test`、`chisq.test`、`wilcox.test`、`prop.test`。
-- 隨機數產生：`rnorm`、`runif`、`set.seed`。
-- 更多分佈：`pchisq`、`pf`、`pbinom` 等。
+- `set.seed` 與可重現的亂數狀態（目前 `r*` 函數用 `IO.rand`，每次執行結果不同）。
+- 超幾何分佈（`dhyper` 等）。
 - 資料框架與公式介面。
 
 以上是接下來可以擴充的方向。
