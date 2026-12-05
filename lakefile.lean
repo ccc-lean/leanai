@@ -1,0 +1,14 @@
+import Lake
+open Lake DSL
+
+package «Leanai» where
+  version := v!"0.1.0"
+
+require tensor from "tensor"
+require rstat from "rstat"
+require nn from "nn"
+require rplot from "rplot"
+require ml from "ml"
+
+@[default_target]
+lean_lib «Leanai» where

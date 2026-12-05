@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "tensor",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../tensor",
+   "copy": false,
+   "configFile": "lakefile.lean"}],
+ "name": "nn",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

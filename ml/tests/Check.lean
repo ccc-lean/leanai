@@ -1,0 +1,115 @@
+import ML
+
+open ML
+
+/-- 印出 PASS/FAIL 並計數失敗數。 -/
+def check (name : String) (ok : Bool) : IO Bool := do
+  IO.println s!"{if ok then "PASS" else "FAIL"}  {name}"
+  return ok
+
+def closeTo (a b : Float) : Bool := Float.abs (a - b) < 1e-6
+
+/-- KMeansResult 的相等比較（浮點數直接比較，僅供測試用）。 -/
+instance : BEq KMeansResult where
+  beq a b :=
+    a.labels == b.labels && a.nIter == b.nIter && a.inertia == b.inertia &&
+    (a.centroids.zip b.centroids).all (fun q => q.1 == q.2)
+
+/-- 執行 `Except String α`，失敗時拋出例外。 -/
+def run (e : Except String α) : IO α :=
+  match e with
+  | .ok v => pure v
+  | .error s => throw (IO.userError s)
+
+def main : IO Unit := do
+  let mut results : Array Bool := #[]
+
+  -- 線性方程組：[[2,1],[1,3]] x = [3,5] 的解為 [0.8, 1.4]
+  let x ← run (solveLinearSystem #[#[2, 1], #[1, 3]] #[3, 5])
+  results := results.push (← check "solveLinearSystem [[2,1],[1,3]]·x=[3,5] = [0.8, 1.4]"
+    (x.size == 2 && closeTo x[0]! 0.8 && closeTo x[1]! 1.4))
+
+  -- 線性迴歸：y = 2x + 1（無雜訊）應還原 coef=2、intercept=1
+  let X0 : Array (Array Float) := (Array.range 5).map fun i => #[i.toFloat]
+  let y0 : Array Float := #[1, 3, 5, 7, 9]
+  let m ← run (LinearRegression.fit X0 y0)
+  results := results.push (← check "LinearRegression 還原 y = 2x + 1"
+    (m.coef.size == 1 && closeTo m.coef[0]! 2 && closeTo m.intercept 1))
+
+  -- Ridge：λ 越大係數越縮小；λ 很小時接近無正規化的解
+  let mR ← run (LinearRegression.fit X0 y0 10)
+  let mS ← run (LinearRegression.fit X0 y0 0.01)
+  results := results.push (← check "Ridge 係數收縮（λ=10 時 < 2；λ=0.01 時 ≈ 2）"
+    (mR.coef[0]! < 2 && Float.abs (mS.coef[0]! - 2) < 0.01))
+
+  -- 羅吉斯迴歸：線性可分資料訓練準確率應為 1
+  let Xl : Array (Array Float) := #[
+    #[0.0, 1.0], #[1.0, 0.0], #[0.0, 2.0], #[1.0, 1.0],
+    #[3.0, 4.0], #[4.0, 3.0], #[3.0, 3.0], #[4.0, 4.0]]
+  let yl : Array Nat := #[0, 0, 0, 0, 1, 1, 1, 1]
+  let lg ← run (LogisticRegression.fit Xl yl 0.5 2000)
+  let lPred ← run (lg.predict Xl)
+  let lAcc ← run (accuracyScore yl lPred)
+  results := results.push (← check "LogisticRegression 可分資料 accuracy = 1" (closeTo lAcc 1))
+
+  -- kNN：測試點應分別落在兩群
+  let Xc : Array (Array Float) := #[
+    #[0.0, 0.0], #[0.5, 0.2], #[0.2, 0.6], #[0.8, 0.4],
+    #[4.0, 4.0], #[4.5, 4.2], #[4.2, 4.6], #[3.8, 3.9], #[4.4, 3.7]]
+  let yc : Array Nat := #[0, 0, 0, 0, 1, 1, 1, 1, 1]
+  let knn ← run (KNeighborsClassifier.fit { k := 3 } Xc yc)
+  let kPred ← run (knn.predictAll #[#[1.5, 1.5], #[3.0, 3.0]])
+  results := results.push (← check "KNeighborsClassifier 預測 [1.5,1.5]→0、[3.0,3.0]→1"
+    (kPred == #[0, 1]))
+
+  -- 決策樹：完美可分資料，樹應以 x0 門檻分割且訓練準確率為 1
+  let tree ← run (DecisionTreeClassifier.fit { maxDepth := 3 } Xc yc)
+  let tPred ← run (tree.predictAll Xc)
+  let tAcc ← run (accuracyScore yc tPred)
+  results := results.push (← check "DecisionTreeClassifier 訓練準確率 = 1" (closeTo tAcc 1))
+
+  -- k-means：兩群應被分開（前 4 筆同群、後 5 筆同群、兩群不同）
+  let res ← run (kMeans Xc 2 50 1)
+  let lab := res.labels
+  results := results.push (← check "kMeans 分群與真實分組一致"
+    (lab[0]! == lab[1]! && lab[1]! == lab[2]! && lab[2]! == lab[3]! &&
+     lab[4]! == lab[8]! && lab[0]! != lab[4]!))
+
+  -- k-means：相同種子應可重現
+  let res2 ← run (kMeans Xc 2 50 1)
+  results := results.push (← check "kMeans 相同種子結果可重現" (res2 == res))
+
+  -- 混淆矩陣與 F1
+  let cm ← run (confusionMatrix #[0, 0, 1, 1] #[0, 1, 1, 1] 2)
+  let cmOk := cm[0]! == #[1, 1] && cm[1]! == #[0, 2]
+  let f1c0 := f1At cm 0
+  let f1c1 := f1At cm 1
+  results := results.push (← check "confusionMatrix 與 precision/recall/F1"
+    (cmOk && closeTo (precisionAt cm 0) 1 && closeTo (recallAt cm 0) 0.5 &&
+     closeTo f1c0 (2.0 / 3.0) && closeTo f1c1 (4.0 / 5.0)))
+
+  -- StandardScaler：轉換後均值 0、標準差 1
+  let Xt ← run (StandardScaler.fitTransform Xc)
+  let col0 := Xt.map (·[0]!)
+  let mu := col0.foldl (· + ·) 0 / col0.size.toFloat
+  let ss := col0.foldl (fun acc v => acc + (v - mu) * (v - mu)) 0 / (col0.size - 1).toFloat
+  results := results.push (← check "StandardScaler 轉換後均值 ≈ 0、標準差 ≈ 1"
+    (closeTo mu 0 && closeTo (Float.sqrt ss) 1))
+
+  -- MinMaxScaler：轉換後落在 [0, 1] 且極值正確
+  let mm ← run (MinMaxScaler.fit Xc)
+  let Xmm ← run (mm.transform Xc)
+  let col1 := Xmm.map (·[0]!)
+  results := results.push (← check "MinMaxScaler 轉換後極值為 0 與 1"
+    (closeTo (col1.foldl min 0) 0 && closeTo (col1.foldl max 0) 1))
+
+  -- train_test_split：切分數量正確且同種子可重現
+  let (Xtr, Xte, ytr, yte) ← run (trainTestSplit Xc yc 0.33 7)
+  let (Xtr2, Xte2, ytr2, yte2) ← run (trainTestSplit Xc yc 0.33 7)
+  results := results.push (← check "trainTestSplit 數量正確且可重現"
+    (Xtr.size + Xte.size == Xc.size && ytr.size == Xtr.size && yte.size == Xte.size &&
+     Xtr == Xtr2 && Xte == Xte2 && ytr == ytr2 && yte == yte2))
+
+  let failed := results.filter (fun ok => !ok) |>.size
+  IO.println s!"共 {results.size} 項，失敗 {failed} 項"
+  if failed > 0 then throw (IO.userError "有測試失敗")

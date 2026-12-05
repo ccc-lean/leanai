@@ -1,0 +1,129 @@
+import RPlot.Core
+import RStat.Format
+
+namespace RPlot
+
+/-- XML 跳脫字元。 -/
+def escapeXml (s : String) : String :=
+  String.join (s.toList.map fun c =>
+    match c with
+    | '&' => "&amp;"
+    | '<' => "&lt;"
+    | '>' => "&gt;"
+    | '"' => "&quot;"
+    | _ => c.toString)
+
+/-- 座標的字串表示（兩位小數）。 -/
+def fx (x : Float) : String := RStat.fmtFixed x 2
+
+/-- 一條座標軸：範圍與刻度（位置, 標籤）。 -/
+structure Axis where
+  lo : Float
+  hi : Float
+  ticks : Array (Float × String)
+
+/-- 建立座標軸。有指定範圍時使用指定範圍；否則依資料範圍取整齊的刻度，範圍取刻度的首尾。 -/
+def makeAxis (lim : Option (Float × Float)) (data : Float × Float)
+    (explicit : Array (Float × String)) : Axis :=
+  match lim with
+  | some (lo, hi) =>
+    { lo := lo, hi := hi,
+      ticks := if explicit.size > 0 then explicit
+               else (niceTicks lo hi).map fun v => (v, RStat.fmtNum v 6) }
+  | none =>
+    -- 資料範圍外擴 4%（與 R 相同）；若最小值不小於 0，下界不低於 0
+    let (dlo, dhi) := data
+    let pad := (dhi - dlo) * 0.04
+    let lo := if dlo >= 0 then fmax 0 (dlo - pad) else dlo - pad
+    let hi := dhi + pad
+    let ts := niceTicks lo hi
+    { lo := ts[0]!, hi := ts[ts.size - 1]!,
+      ticks := ts.map fun v => (v, RStat.fmtNum v 6) }
+
+/-- 字型清單：優先使用支援中文的字型，最後退回 sans-serif。 -/
+def fontFamily : String :=
+  "'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif"
+
+def textEl (x y : Float) (s anchor : String) (size : Nat) (extra : String := "") : String :=
+  "<text x=\"" ++ fx x ++ "\" y=\"" ++ fx y ++ "\" text-anchor=\"" ++ anchor
+    ++ "\" font-size=\"" ++ toString size ++ "\" font-family=\"" ++ fontFamily ++ "\"" ++ extra
+    ++ ">" ++ escapeXml s ++ "</text>"
+
+def lineEl (x1 y1 x2 y2 : Float) (col : String) (w : String := "1") : String :=
+  "<line x1=\"" ++ fx x1 ++ "\" y1=\"" ++ fx y1 ++ "\" x2=\"" ++ fx x2 ++ "\" y2=\"" ++ fx y2
+    ++ "\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"" ++ w ++ "\"/>"
+
+/-- 把一個圖形元素轉為 SVG，sx、sy 為資料座標到畫面座標的映射。 -/
+def primSvg (sx sy : Float → Float) (ax : Axis) : Prim → String
+  | .point x y col =>
+    "<circle cx=\"" ++ fx (sx x) ++ "\" cy=\"" ++ fx (sy y) ++ "\" r=\"3\" fill=\""
+      ++ escapeXml col ++ "\"/>"
+  | .polyline xs ys col =>
+    let m := if xs.size < ys.size then xs.size else ys.size
+    let pts := ((Array.range m).map fun i =>
+      fx (sx xs[i]!) ++ "," ++ fx (sy ys[i]!)).toList
+    "<polyline points=\"" ++ String.intercalate " " pts
+      ++ "\" fill=\"none\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"1.5\"/>"
+  | .rect x0 x1 y0 y1 fill stroke =>
+    let px := fmin (sx x0) (sx x1)
+    let pw := Float.abs (sx x1 - sx x0)
+    let py := fmin (sy y0) (sy y1)
+    let ph := Float.abs (sy y1 - sy y0)
+    "<rect x=\"" ++ fx px ++ "\" y=\"" ++ fx py ++ "\" width=\"" ++ fx pw ++ "\" height=\""
+      ++ fx ph ++ "\" fill=\"" ++ escapeXml fill ++ "\" stroke=\"" ++ escapeXml stroke
+      ++ "\" stroke-width=\"0.8\"/>"
+  | .seg x0 y0 x1 y1 col =>
+    lineEl (sx x0) (sy y0) (sx x1) (sy y1) col "1.5"
+  | .abline a b col =>
+    let y0 := a + b * ax.lo
+    let y1 := a + b * ax.hi
+    lineEl (sx ax.lo) (sy y0) (sx ax.hi) (sy y1) col "1.5"
+
+/-- 把 `Plot` 渲染為 SVG 字串。 -/
+def renderSvg (p : Plot) : String := Id.run do
+  let W : Float := 640
+  let H : Float := 460
+  let ml : Float := 80
+  let mr : Float := 30
+  let mt : Float := 50
+  let mb : Float := 70
+  let (dx, dy) := dataBounds p
+  let ax := makeAxis p.xlim dx p.xTicks
+  let ay := makeAxis p.ylim dy #[]
+  let sx (x : Float) : Float := ml + (x - ax.lo) / (ax.hi - ax.lo) * (W - ml - mr)
+  let sy (y : Float) : Float := H - mb - (y - ay.lo) / (ay.hi - ay.lo) * (H - mt - mb)
+  let mut out : Array String := #[]
+  out := out.push "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"460\" viewBox=\"0 0 640 460\">"
+  out := out.push "<rect width=\"640\" height=\"460\" fill=\"white\"/>"
+  out := out.push ("<defs><clipPath id=\"plotarea\"><rect x=\"" ++ fx ml ++ "\" y=\"" ++ fx mt
+    ++ "\" width=\"" ++ fx (W - ml - mr) ++ "\" height=\"" ++ fx (H - mt - mb)
+    ++ "\"/></clipPath></defs>")
+  -- 標題與軸標籤
+  out := out.push (textEl (W / 2) 30 p.main "middle" 18)
+  out := out.push (textEl ((ml + W - mr) / 2) (H - 18) p.xlab "middle" 14)
+  out := out.push (textEl 22 ((mt + H - mb) / 2) p.ylab "middle" 14
+    (" transform=\"rotate(-90 22 " ++ fx ((mt + H - mb) / 2) ++ ")\""))
+  -- 坐標軸
+  out := out.push (lineEl ml (H - mb) (W - mr) (H - mb) "black")
+  out := out.push (lineEl ml mt ml (H - mb) "black")
+  for (v, lab) in ax.ticks do
+    if v >= ax.lo && v <= ax.hi then
+      out := out.push (lineEl (sx v) (H - mb) (sx v) (H - mb + 5) "black")
+      out := out.push (textEl (sx v) (H - mb + 20) lab "middle" 12)
+  for (v, lab) in ay.ticks do
+    if v >= ay.lo && v <= ay.hi then
+      out := out.push (lineEl (ml - 5) (sy v) ml (sy v) "black")
+      out := out.push (textEl (ml - 8) (sy v + 4) lab "end" 12)
+  -- 圖形元素（剪裁到繪圖區）
+  out := out.push "<g clip-path=\"url(#plotarea)\">"
+  for pr in p.prims do
+    out := out.push (primSvg sx sy ax pr)
+  out := out.push "</g>"
+  out := out.push "</svg>"
+  return String.intercalate "\n" out.toList
+
+/-- 把圖寫入 SVG 檔（可用瀏覽器開啟）。 -/
+def savePlot (p : Plot) (path : String) : IO Unit :=
+  IO.FS.writeFile path (renderSvg p)
+
+end RPlot

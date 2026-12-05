@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">點加線</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">時間</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">數值</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="390.00" x2="80.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="80.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="168.33" y1="390.00" x2="168.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="168.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">2</text>
+<line x1="256.67" y1="390.00" x2="256.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="256.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">4</text>
+<line x1="345.00" y1="390.00" x2="345.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="345.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">6</text>
+<line x1="433.33" y1="390.00" x2="433.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="433.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">8</text>
+<line x1="521.67" y1="390.00" x2="521.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="521.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="610.00" y1="390.00" x2="610.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="610.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">12</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="322.00" x2="80.00" y2="322.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="326.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="75.00" y1="254.00" x2="80.00" y2="254.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="258.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="75.00" y1="186.00" x2="80.00" y2="186.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="190.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<line x1="75.00" y1="118.00" x2="80.00" y2="118.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="122.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">20</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">25</text>
+<g clip-path="url(#plotarea)">
+<circle cx="124.17" cy="361.44" r="3" fill="navy"/>
+<circle cx="168.33" cy="336.96" r="3" fill="navy"/>
+<circle cx="212.50" cy="305.68" r="3" fill="navy"/>
+<circle cx="256.67" cy="283.92" r="3" fill="navy"/>
+<circle cx="300.83" cy="252.64" r="3" fill="navy"/>
+<circle cx="345.00" cy="224.08" r="3" fill="navy"/>
+<circle cx="389.17" cy="202.32" r="3" fill="navy"/>
+<circle cx="433.33" cy="171.04" r="3" fill="navy"/>
+<circle cx="477.50" cy="141.12" r="3" fill="navy"/>
+<circle cx="521.67" cy="119.36" r="3" fill="navy"/>
+<polyline points="124.17,361.44 168.33,336.96 212.50,305.68 256.67,283.92 300.83,252.64 345.00,224.08 389.17,202.32 433.33,171.04 477.50,141.12 521.67,119.36" fill="none" stroke="navy" stroke-width="1.5"/>
+</g>
+</svg>

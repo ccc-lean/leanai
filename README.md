@@ -1,2 +1,143 @@
-# leanai
-An AI Library for Lean. (ML,NN,tensor,rstat, rplot)
+# leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
+
+專案名稱為 `leanai`，由五個子專案組成：`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）。
+
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 五個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部五個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+
+| 套件 | 說明 | 詳細文件 |
+|---|---|---|
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法 | 見下方說明 |
+| `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
+| `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、常用分佈、`t.test` | [`rstat/README.md`](rstat/README.md) |
+| `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
+| `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
+
+`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`，`rplot` 依賴 `rstat`，因此這些資料夾必須放在同一層。`rstat` 本身沒有依賴，可以獨立使用。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+
+命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
+
+| 子專案 | 資料夾 / 套件 | Lean 命名空間（import 名稱） |
+|---|---|---|
+| 陣列 | `tensor` | `Tensor` |
+| 神經網路 | `nn` | `NN` |
+| 機率統計 | `rstat` | `RStat` |
+| 繪圖 | `rplot` | `RPlot`（繪圖結構型別為 `Plot`） |
+| 機器學習 | `ml` | `ML` |
+
+## 目錄結構
+
+```
+(根目錄)
+├── lakefile.lean           # 根套件 Leanai：require 五個子套件
+├── lake-manifest.json      # 根套件的依賴鎖定檔
+├── lean-toolchain          # leanprover/lean4:v4.36.0
+├── Leanai.lean            # 總入口：import Tensor / NN / RStat / RPlot / ML
+├── README.md               # 本文件
+├── tensor/                 # 陣列函式庫
+│   ├── lakefile.lean
+│   ├── lean-toolchain      # leanprover/lean4:v4.36.0
+│   ├── Tensor.lean
+│   ├── Tensor/             # Core.lean、Ops.lean、Linalg.lean
+│   └── Demo.lean
+├── nn/                     # 自動微分、神經網路、範例
+│   ├── README.md           # nn 的完整說明與訓練結果
+│   ├── lakefile.lean
+│   ├── lean-toolchain
+│   ├── NN/                 # 函式庫原始碼
+│   ├── Demo.lean           # 線性迴歸、XOR、梯度檢查
+│   ├── Main.lean           # 執行檔 gpt：字元級 GPT
+│   ├── MnistMain.lean      # 執行檔 mnist：MNIST（MLP／CNN）
+│   ├── input.txt           # GPT 的訓練語料
+│   └── data/               # MNIST 的 IDX 資料檔
+├── rstat/                  # 機率統計（R 風格 API）
+│   ├── README.md
+│   ├── RStat/              # Special、Descriptive、Format、Htest
+│   ├── tests/              # 與 SciPy 比對的驗證
+│   └── Demo.lean
+├── rplot/                  # SVG 繪圖（R 風格 API，依賴 rstat）
+│   ├── README.md
+│   ├── RPlot/              # Core、Render、Api、Server（瀏覽器 GUI）
+│   ├── examples/           # Demo.lean（SVG 檔）、GuiDemo.lean（GUI）與產生的 SVG 範例
+│   └── tests/
+└── ml/                     # 機器學習（scikit-learn 風格 API，依賴 rplot）
+    ├── README.md
+    ├── ML/                 # Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
+    ├── tests/Check.lean    # 12 項結構性測試
+    ├── Demo.lean           # 終端機示範
+    └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示
+```
+
+## 環境需求
+
+- [elan](https://github.com/leanprover/elan)（Lean 的版本管理器）。
+- Lean **4.36.0**，由根目錄的 `lean-toolchain` 自動安裝，不需要手動設定。
+
+```bash
+# macOS / Linux 安裝 elan
+curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
+```
+
+安裝後重新開啟終端機，確認 `lake --version` 有輸出。
+
+## 快速開始
+
+```bash
+lake build                        # 在儲存庫根目錄編譯全部五個子套件與總入口 Leanai
+```
+
+`lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
+
+編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部五個部分；也可以只 `import Tensor`、`import NN`、`import RStat`、`import RPlot`、`import ML` 其中之一。
+
+## 各範例指令一覽
+
+以下指令都在儲存庫根目錄執行（Lake 會自動解析工作區內各子套件的模組與執行檔）；標註 `cd` 的範例因以相對路徑讀寫檔案，需先切換到該子套件目錄。
+
+| 範例 | 指令 | 大約耗時 |
+|---|---|---|
+| tensor 陣列運算 | `lake env lean tensor/Demo.lean` | 數秒 |
+| nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
+| rstat 描述統計與 t 檢定 | `lake env lean rstat/Demo.lean` | 約 20 秒 |
+| rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
+| rplot 瀏覽器 GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean`（Ctrl-C 結束） | 數秒 |
+| ml 機器學習示範 | `lake env lean --run ml/Demo.lean`（在根目錄）或 `cd ml && lake env lean --run Demo.lean` | 數秒 |
+| ml 繪圖（瀏覽器） | `cd ml && lake env lean --run PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
+| ml 結構性測試 | `cd ml && lake env lean --run tests/Check.lean` | 數秒 |
+| 字元級 GPT | `cd nn && lake exe gpt input.txt 4000` | 約 1 分鐘 |
+| MNIST（MLP） | `cd nn && lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
+| MNIST（CNN） | `cd nn && lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
+
+每個範例的參數說明、預期輸出與實測的訓練結果，請見 [`nn/README.md`](nn/README.md)。
+
+## 主要結果摘要
+
+- **tensor**：陣列運算結果與手算一致。
+- **nn 線性迴歸**：學到 `y = 2x + 1`，loss 為 0.000000。
+- **nn XOR**：loss 0.000421，預測正確。
+- **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。
+- **MNIST**：MLP 200 步測試準確率 86.5%；CNN 300 步測試準確率 89.6%（測試集前 1000 筆）。
+- **rplot**：五種圖（散佈、折線、直方圖、長條、箱形）的 SVG 已產生並目視檢查，結構性測試 5 項全部通過。
+- **rstat**：`t.test` 的 t 統計量、自由度、p 值與信賴區間，以及 pt、qt、pnorm 等分佈函數，與 SciPy 比對 77 項全部一致（相對誤差 1e-7 以內）。
+- **ml**：線性迴歸還原 y = 2x + 1（R² 0.9988）、羅吉斯迴歸可分資料訓練準確率 100%、k-means 正確分開兩群，12 項結構性測試全部通過。
+
+以上數字是在 Linux 容器中以 Lean 4.36.0 實際執行的結果，你的機器上會略有不同。
+
+## 已知限制
+
+- 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
+- GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。
+- CNN 只有一層卷積，沒有 batch normalization。
+- 沒有 GPU 支援。
+- rstat 目前只實作 `t.test`，沒有其他檢定、隨機數產生與公式介面。
+- ml 的演算法都是樸素實作（決策樹遍歷候選門檻、kNN 全比對、k-means 不含 k-means++），適合學習與小資料集。
+
+## 疑難排解
+
+- **`no configuration file ... lakefile`**：`lake` 必須在含有 `lakefile.lean` 的目錄下執行（根目錄或各子套件資料夾）。
+- **找不到 tensor**：確認 `tensor/` 與 `nn/` 位於同一層，且在根目錄執行過 `lake update` 產生 `lake-manifest.json`。
+- **`lake exe mnist` 找不到檔案**：在 `nn/` 目錄下執行，程式以相對路徑 `data/` 讀取資料。
+- **版本錯誤**：確認 `lean --version` 為 4.36.0。
+- **rstat 的 `tests/run_check.sh`**：需要 `pip install scipy`。
+- **`ignoring missing manifest` 警告**：不影響編譯，可以忽略。
+
+更多內容請見 [`nn/README.md`](nn/README.md)（神經網路與訓練結果）與 [`ml/README.md`](ml/README.md)（機器學習）。
