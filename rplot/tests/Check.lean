@@ -28,7 +28,7 @@ def main : IO Unit := do
   let bp := boxplot #[g1]
   let hasOutlier := bp.prims.any fun pr =>
     match pr with
-    | .point x y _ => closeTo x 1 && closeTo y 12
+    | .point x y _ _ _ => closeTo x 1 && closeTo y 12
     | _ => false
   results := results.push (← check "boxplot 離群值 (1, 12.0) 被繪出" hasOutlier)
   -- 長條圖：高度與輸入一致
@@ -56,7 +56,7 @@ def main : IO Unit := do
   results := results.push (← check "arrows 渲染出箭頭" ((renderSvg p4).contains "<polygon"))
   let c1 := curve (fun x => x * x) 0 2 5 "l" "曲線"
   let yvals := c1.prims.foldl (fun acc pr =>
-    match pr with | .polyline _ ys _ => acc ++ ys | _ => acc) #[]
+    match pr with | .polyline _ ys _ _ _ => acc ++ ys | _ => acc) #[]
   results := results.push (← check "curve f(x)=x² 的 5 點 = 0, 0.25, 1, 2.25, 4"
     (yvals.size == 5 && closeTo yvals[0]! 0 && closeTo yvals[1]! 0.25 &&
      closeTo yvals[2]! 1 && closeTo yvals[3]! 2.25 && closeTo yvals[4]! 4))
@@ -70,6 +70,27 @@ def main : IO Unit := do
   let svg5 := renderSvg p5
   results := results.push (← check "xlim/ylim/yTicks 生效"
     (svg5.contains "一" && svg5.contains "100"))
+  -- 第二階段：pch / cex / lty / lwd 與調色盤
+  results := results.push (← check "pchOfNat 對應 R 編號"
+    (pchOfNat 0 == Pch.square && pchOfNat 1 == Pch.circle && pchOfNat 4 == Pch.xmark &&
+     pchOfNat 16 == Pch.circleFill && pchOfNat 17 == Pch.triangleFill))
+  let p6 := points (plot #[1, 2] #[1, 2] "p") #[1.5] #[1.5] "blue" 15 2.5
+  results := results.push (← check "pch=15（實心方）cex=2.5 渲染出矩形"
+    ((renderSvg p6).contains "rect"))
+  let p7 := lines (plot #[0, 10] #[5, 5] "p") #[0, 10] #[3, 8] "red" 2 3
+  let svg7 := renderSvg p7
+  results := results.push (← check "lty=2 虛線（stroke-dasharray）與 lwd=3"
+    (svg7.contains "stroke-dasharray=\"7,4\"" && svg7.contains "stroke-width=\"3.00\""))
+  let rb := rainbow 6
+  let distinct := (rb.foldl (fun acc c => if acc.contains c then acc else acc.push c) #[]).size
+  results := results.push (← check "rainbow 6：首為紅、各色相異"
+    (rb.size == 6 && rb[0]! == "#FF0000" && distinct == 6))
+  let ht := heatColors 3
+  results := results.push (← check "heatColors 3：紅→黃"
+    (ht[0]! == "#FF0000" && ht[2]! == "#FFFF00"))
+  let tc := terrainColors 4
+  results := results.push (← check "terrainColors 4：首綠尾白"
+    (tc[0]! == "#00A600" && tc[3]! == "#F7F7F7"))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

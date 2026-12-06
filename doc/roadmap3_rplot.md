@@ -32,7 +32,9 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 | `xlim` / `ylim` 參數 | `plot(..., xlim=, ylim=)` | `plot`、`points` 等直接接受座標範圍 |
 | y 軸自訂刻度 | `axis(2, ...)` | `Plot` 增加 `yTicks`（目前只有 xTicks） |
 
-## 第二階段：圖形參數（pch / lty / lwd / cex）與顏色
+## 第二階段：圖形參數（✅ 已完成；pch / lty / lwd / cex 與顏色）
+
+已於 `RPlot/Core.lean`（`Pch` 形狀列舉與 `pchOfNat` 對應 R 的 pch 編號；`Prim` 的 point/polyline/seg/abline 系列增加形狀、cex、lty、lwd 欄位；`hslToHex`/`lerpColor`/`paletteLerp` 調色盤工具）與 `RPlot/Render.lean`（點形狀 SVG、stroke-dasharray 虛線、線寬）實作；`plot`/`lines`/`points`/`abline` 系列/`curve` 均增加對應參數。`tests/Check.lean` 19 項全過，`examples/Phase2Demo.lean` 產生 `pch_demo.svg` 與 `lty_demo.svg` 目視檢查。
 
 | 項目 | R 對應 | 說明 |
 |---|---|---|
@@ -75,7 +77,7 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 |---|---|---|
 | ✅ 已完成 | plot/lines/points/abline/hist/barplot/boxplot、SVG 渲染、showPlots GUI | — |
 | ✅ 第一階段 | text、ablineH/V、segments/arrows、polygon、curve、title、xlim/ylim、yTicks（mtext 暫緩） | 完成 |
-| ⬜ 第二階段 | pch/cex/lty/lwd、調色盤 | 待做 |
+| ✅ 第二階段 | pch/cex/lty/lwd、rainbow/heat/terrain/topo 調色盤 | 完成 |
 | ⬜ 第三階段 | legend、多圖版面、pairs、matplot | 待做 |
 | ⬜ 第四階段 | pie、qqnorm、ecdf、density、lowess | 待做 |
 | ⬜ 第五階段 | 對數軸、mosaicplot、ggplot 風格、PNG | 暫緩 |

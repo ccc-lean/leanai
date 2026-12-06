@@ -53,17 +53,76 @@ def lineEl (x1 y1 x2 y2 : Float) (col : String) (w : String := "1") : String :=
   "<line x1=\"" ++ fx x1 ++ "\" y1=\"" ++ fx y1 ++ "\" x2=\"" ++ fx x2 ++ "\" y2=\"" ++ fx y2
     ++ "\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"" ++ w ++ "\"/>"
 
+/-- 線型的 SVG stroke-dasharray（1 實線、2 虛線、3 點線、4 點虛線、5 長虛線、6 雙虛線）。 -/
+def ltyDash (lty : Nat) : String :=
+  match lty % 7 with
+  | 2 => "7,4"
+  | 3 => "1.5,3"
+  | 4 => "5,3,1.5,3"
+  | 5 => "10,4"
+  | 6 => "12,3,3,3"
+  | _ => ""
+
+/-- 線元素（含線型與線寬）。 -/
+def lineElStyled (x1 y1 x2 y2 : Float) (col : String) (lty : Nat) (lwd : Float) : String :=
+  let dash := ltyDash lty
+  let dashAttr := if dash == "" then "" else " stroke-dasharray=\"" ++ dash ++ "\""
+  "<line x1=\"" ++ fx x1 ++ "\" y1=\"" ++ fx y1 ++ "\" x2=\"" ++ fx x2 ++ "\" y2=\"" ++ fx y2
+    ++ "\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"" ++ fx lwd ++ "\"" ++ dashAttr ++ "/>"
+
+/-- 以（中心、半徑、顏色、實心）渲染點形狀，對應 R 的 `pch`。 -/
+def pointShapeSvg (cx cy r : Float) (col : String) (pch : Pch) : String :=
+  let fill := escapeXml col
+  match pch with
+  | .circle => "<circle cx=\"" ++ fx cx ++ "\" cy=\"" ++ fx cy ++ "\" r=\"" ++ fx r
+      ++ "\" fill=\"none\" stroke=\"" ++ fill ++ "\" stroke-width=\"1.2\"/>"
+  | .circleFill => "<circle cx=\"" ++ fx cx ++ "\" cy=\"" ++ fx cy ++ "\" r=\"" ++ fx r
+      ++ "\" fill=\"" ++ fill ++ "\"/>"
+  | .square => "<rect x=\"" ++ fx (cx - r) ++ "\" y=\"" ++ fx (cy - r) ++ "\" width=\""
+      ++ fx (2 * r) ++ "\" height=\"" ++ fx (2 * r) ++ "\" fill=\"none\" stroke=\""
+      ++ fill ++ "\" stroke-width=\"1.2\"/>"
+  | .squareFill => "<rect x=\"" ++ fx (cx - r) ++ "\" y=\"" ++ fx (cy - r) ++ "\" width=\""
+      ++ fx (2 * r) ++ "\" height=\"" ++ fx (2 * r) ++ "\" fill=\"" ++ fill ++ "\"/>"
+  | .triangleUp | .triangleFill =>
+    let h := r * 1.2
+    let isFill := pch == Pch.triangleFill
+    let style := if isFill then "fill=\"" ++ fill ++ "\""
+                 else "fill=\"none\" stroke=\"" ++ fill ++ "\" stroke-width=\"1.2\""
+    "<polygon points=\"" ++ fx cx ++ "," ++ fx (cy - h) ++ " " ++ fx (cx - h * 0.9) ++ ","
+      ++ fx (cy + h * 0.6) ++ " " ++ fx (cx + h * 0.9) ++ "," ++ fx (cy + h * 0.6)
+      ++ "\" " ++ style ++ "/>"
+  | .triangleDown =>
+    let h := r * 1.2
+    "<polygon points=\"" ++ fx cx ++ "," ++ fx (cy + h) ++ " " ++ fx (cx - h * 0.9) ++ ","
+      ++ fx (cy - h * 0.6) ++ " " ++ fx (cx + h * 0.9) ++ "," ++ fx (cy - h * 0.6)
+      ++ "\" fill=\"none\" stroke=\"" ++ fill ++ "\" stroke-width=\"1.2\"/>"
+  | .diamond =>
+    "<polygon points=\"" ++ fx cx ++ "," ++ fx (cy - r * 1.25) ++ " " ++ fx (cx + r * 1.25)
+      ++ "," ++ fx cy ++ " " ++ fx cx ++ "," ++ fx (cy + r * 1.25) ++ " " ++ fx (cx - r * 1.25)
+      ++ "," ++ fx cy ++ "\" fill=\"none\" stroke=\"" ++ fill ++ "\" stroke-width=\"1.2\"/>"
+  | .diamondFill =>
+    "<polygon points=\"" ++ fx cx ++ "," ++ fx (cy - r * 1.25) ++ " " ++ fx (cx + r * 1.25)
+      ++ "," ++ fx cy ++ " " ++ fx cx ++ "," ++ fx (cy + r * 1.25) ++ " " ++ fx (cx - r * 1.25)
+      ++ "," ++ fx cy ++ "\" fill=\"" ++ fill ++ "\"/>"
+  | .cross =>
+    lineEl (cx - r) cy (cx + r) cy col "1.2" ++ lineEl cx (cy - r) cx (cy + r) col "1.2"
+  | .xmark =>
+    lineEl (cx - r) (cy - r) (cx + r) (cy + r) col "1.2"
+      ++ lineEl (cx - r) (cy + r) (cx + r) (cy - r) col "1.2"
+
 /-- 把一個圖形元素轉為 SVG，sx、sy 為資料座標到畫面座標的映射。 -/
 def primSvg (sx sy : Float → Float) (ax ay : Axis) : Prim → String
-  | .point x y col =>
-    "<circle cx=\"" ++ fx (sx x) ++ "\" cy=\"" ++ fx (sy y) ++ "\" r=\"3\" fill=\""
-      ++ escapeXml col ++ "\"/>"
-  | .polyline xs ys col =>
+  | .point x y col pch cex =>
+    pointShapeSvg (sx x) (sy y) (3.0 * cex) col pch
+  | .polyline xs ys col lty lwd =>
     let m := if xs.size < ys.size then xs.size else ys.size
     let pts := ((Array.range m).map fun i =>
       fx (sx xs[i]!) ++ "," ++ fx (sy ys[i]!)).toList
+    let dash := ltyDash lty
+    let dashAttr := if dash == "" then "" else " stroke-dasharray=\"" ++ dash ++ "\""
     "<polyline points=\"" ++ String.intercalate " " pts
-      ++ "\" fill=\"none\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"1.5\"/>"
+      ++ "\" fill=\"none\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"" ++ fx lwd
+      ++ "\"" ++ dashAttr ++ "/>"
   | .rect x0 x1 y0 y1 fill stroke =>
     let px := fmin (sx x0) (sx x1)
     let pw := Float.abs (sx x1 - sx x0)
@@ -72,16 +131,16 @@ def primSvg (sx sy : Float → Float) (ax ay : Axis) : Prim → String
     "<rect x=\"" ++ fx px ++ "\" y=\"" ++ fx py ++ "\" width=\"" ++ fx pw ++ "\" height=\""
       ++ fx ph ++ "\" fill=\"" ++ escapeXml fill ++ "\" stroke=\"" ++ escapeXml stroke
       ++ "\" stroke-width=\"0.8\"/>"
-  | .seg x0 y0 x1 y1 col =>
-    lineEl (sx x0) (sy y0) (sx x1) (sy y1) col "1.5"
-  | .abline a b col =>
+  | .seg x0 y0 x1 y1 col lty lwd =>
+    lineElStyled (sx x0) (sy y0) (sx x1) (sy y1) col lty lwd
+  | .abline a b col lty lwd =>
     let y0 := a + b * ax.lo
     let y1 := a + b * ax.hi
-    lineEl (sx ax.lo) (sy y0) (sx ax.hi) (sy y1) col "1.5"
-  | .ablineH h col =>
-    lineEl (sx ax.lo) (sy h) (sx ax.hi) (sy h) col "1.5"
-  | .ablineV v col =>
-    lineEl (sx v) (sy ay.lo) (sx v) (sy ay.hi) col "1.5"
+    lineElStyled (sx ax.lo) (sy y0) (sx ax.hi) (sy y1) col lty lwd
+  | .ablineH h col lty lwd =>
+    lineElStyled (sx ax.lo) (sy h) (sx ax.hi) (sy h) col lty lwd
+  | .ablineV v col lty lwd =>
+    lineElStyled (sx v) (sy ay.lo) (sx v) (sy ay.hi) col lty lwd
   | .text x y s col =>
     "<text x=\"" ++ fx (sx x) ++ "\" y=\"" ++ fx (sy y) ++ "\" text-anchor=\"middle\" font-size=\"12\" font-family=\""
       ++ fontFamily ++ "\" fill=\"" ++ escapeXml col ++ "\">" ++ escapeXml s ++ "</text>"

@@ -15,38 +15,46 @@ def defaultLabels (k : Nat) (names : Array String) : Array (Float × String) :=
 def plot (x y : Array Float) (kind : String := "p") (main : String := "")
     (xlab : String := "") (ylab : String := "") (col : String := "black")
     (xlim ylim : Option (Float × Float) := none)
-    (yTicks : Array (Float × String) := #[]) : Plot :=
+    (yTicks : Array (Float × String) := #[])
+    (pch : Nat := 1) (cex : Float := 1) (lty : Nat := 1) (lwd : Float := 1) : Plot :=
   let n := if x.size < y.size then x.size else y.size
   let xs := x.extract 0 n
   let ys := y.extract 0 n
   let pts : Array Prim :=
     if kind == "l" then #[]
-    else (Array.range n).map fun i => Prim.point xs[i]! ys[i]! col
+    else (Array.range n).map fun i =>
+      Prim.point xs[i]! ys[i]! col (pchOfNat pch) cex
   let lns : Array Prim :=
-    if kind == "l" || kind == "b" then #[Prim.polyline xs ys col] else #[]
+    if kind == "l" || kind == "b" then #[Prim.polyline xs ys col lty lwd] else #[]
   { main := main, xlab := xlab, ylab := ylab, prims := pts ++ lns,
     xlim := xlim, ylim := ylim, yTicks := yTicks }
 
 /-- 在既有的圖上加折線，等同 R 的 `lines`。 -/
-def lines (p : Plot) (x y : Array Float) (col : String := "black") : Plot :=
-  { p with prims := p.prims.push (.polyline x y col) }
+def lines (p : Plot) (x y : Array Float) (col : String := "black")
+    (lty : Nat := 1) (lwd : Float := 1) : Plot :=
+  { p with prims := p.prims.push (.polyline x y col lty lwd) }
 
 /-- 在既有的圖上加點，等同 R 的 `points`。 -/
-def points (p : Plot) (x y : Array Float) (col : String := "black") : Plot :=
+def points (p : Plot) (x y : Array Float) (col : String := "black")
+    (pch : Nat := 1) (cex : Float := 1) : Plot :=
   let n := if x.size < y.size then x.size else y.size
-  { p with prims := (Array.range n).foldl (fun acc i => acc.push (.point x[i]! y[i]! col)) p.prims }
+  { p with prims := (Array.range n).foldl (fun acc i =>
+    acc.push (.point x[i]! y[i]! col (pchOfNat pch) cex)) p.prims }
 
 /-- 加一條直線 y = a + b·x，等同 R 的 `abline(a, b)`。 -/
-def abline (p : Plot) (a b : Float) (col : String := "red") : Plot :=
-  { p with prims := p.prims.push (.abline a b col) }
+def abline (p : Plot) (a b : Float) (col : String := "red")
+    (lty : Nat := 1) (lwd : Float := 1) : Plot :=
+  { p with prims := p.prims.push (.abline a b col lty lwd) }
 
 /-- 加一條水平線 y = h，等同 R 的 `abline(h = h)`。 -/
-def ablineH (p : Plot) (h : Float) (col : String := "red") : Plot :=
-  { p with prims := p.prims.push (.ablineH h col) }
+def ablineH (p : Plot) (h : Float) (col : String := "red")
+    (lty : Nat := 1) (lwd : Float := 1) : Plot :=
+  { p with prims := p.prims.push (.ablineH h col lty lwd) }
 
 /-- 加一條垂直線 x = v，等同 R 的 `abline(v = v)`。 -/
-def ablineV (p : Plot) (v : Float) (col : String := "red") : Plot :=
-  { p with prims := p.prims.push (.ablineV v col) }
+def ablineV (p : Plot) (v : Float) (col : String := "red")
+    (lty : Nat := 1) (lwd : Float := 1) : Plot :=
+  { p with prims := p.prims.push (.ablineV v col lty lwd) }
 
 /-- 在座標上加文字，等同 R 的 `text(x, y, labels)`。 -/
 def text (p : Plot) (x y : Float) (label : String) (col : String := "black") : Plot :=
@@ -54,7 +62,7 @@ def text (p : Plot) (x y : Float) (label : String) (col : String := "black") : P
 
 /-- 加線段，等同 R 的 `segments(x0, y0, x1, y1)`（單段版本）。 -/
 def segments (p : Plot) (x0 y0 x1 y1 : Float) (col : String := "black") : Plot :=
-  { p with prims := p.prims.push (.seg x0 y0 x1 y1 col) }
+  { p with prims := p.prims.push (.seg x0 y0 x1 y1 col 1 1.0) }
 
 /-- 加帶箭頭的線段，等同 R 的 `arrows(x0, y0, x1, y1)`（單支版本）。 -/
 def arrows (p : Plot) (x0 y0 x1 y1 : Float) (col : String := "black") : Plot :=
@@ -69,18 +77,18 @@ def polygon (p : Plot) (xs ys : Array Float) (fill : String := "lightblue")
     R 的 `from`/`to` 參數在 Lean 中名為 `x0`/`x1`。 -/
 def curve (f : Float → Float) (x0 x1 : Float) (n : Nat := 101) (kind : String := "l")
     (main : String := "") (xlab : String := "x") (ylab : String := "f(x)")
-    (col : String := "black") : Plot :=
+    (col : String := "black") (lty : Nat := 1) (lwd : Float := 1) : Plot :=
   let xs := if n <= 1 then #[x0] else
     (Array.range n).map fun i => x0 + (x1 - x0) * i.toFloat / (n - 1).toFloat
   let ys := xs.map f
-  plot xs ys kind main xlab ylab col
+  plot xs ys kind main xlab ylab col (pch := 1) (cex := 1) (lty := lty) (lwd := lwd)
 
 /-- 在既有的圖上畫函數曲線（`curve` 的 add = TRUE 版本）。 -/
 def curveAdd (p : Plot) (f : Float → Float) (x0 x1 : Float) (n : Nat := 101)
-    (col : String := "red") : Plot :=
+    (col : String := "red") (lty : Nat := 1) (lwd : Float := 1) : Plot :=
   let xs := if n <= 1 then #[x0] else
     (Array.range n).map fun i => x0 + (x1 - x0) * i.toFloat / (n - 1).toFloat
-  lines p xs (xs.map f) col
+  lines p xs (xs.map f) col lty lwd
 
 /-- 事後修改標題與軸標籤（空字串代表不變），等同 R 的 `title(main=, xlab=, ylab=)`。 -/
 def title (p : Plot) (main : String := "") (xlab : String := "") (ylab : String := "") : Plot :=
@@ -145,11 +153,11 @@ def boxplot (groups : Array (Array Float)) (names : Array String := #[]) (main :
       let wlo := if inside.size > 0 then inside.foldl fmin inside[0]! else q1
       let whi := if inside.size > 0 then inside.foldl fmax inside[0]! else q3
       prims := prims.push (.rect (c - 0.3) (c + 0.3) q1 q3 col "black")
-      prims := prims.push (.seg (c - 0.3) q2 (c + 0.3) q2 "black")
-      prims := prims.push (.seg c q3 c whi "black")
-      prims := prims.push (.seg c q1 c wlo "black")
+      prims := prims.push (.seg (c - 0.3) q2 (c + 0.3) q2 "black" 1 1.0)
+      prims := prims.push (.seg c q3 c whi "black" 1 1.0)
+      prims := prims.push (.seg c q1 c wlo "black" 1 1.0)
       for v in outliers do
-        prims := prims.push (.point c v "black")
+        prims := prims.push (.point c v "black" Pch.circle 1.0)
   return { main := main, xlab := xlab, ylab := ylab, prims := prims,
            xlim := some (0.4, k.toFloat + 0.6), xTicks := defaultLabels k names }
 
