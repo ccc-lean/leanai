@@ -108,4 +108,41 @@ def render (g : Grid) (s : State) : String :=
       lines := lines.push (String.intercalate " " cells.toList)
     return String.intercalate "\n" lines.toList
 
+/-! ## 瀏覽器動畫的前端資產（`render_mode = "human"`）
+
+供 `World.WebAnim.serveAnimation` 使用的頁面片段：按鈕與 canvas 繪圖 JS。
+`onFrame(f)` 接收 `World.Env` 送出的 JSON 狀態幀（`grid`、`row`、`col`、`steps`、`outcome`…）。 -/
+
+/-- 控制按鈕：重新開始（送 `{"cmd": "restart"}` 給伺服器）。 -/
+def buttons : String :=
+  r##"<button onclick="ctl('restart')">重新開始</button>"##
+
+/-- canvas 繪圖：4x4 彩色格子（S 藍、F 淺藍、H 暗紅、G 綠）與黃色代理人。 -/
+def drawJs : String := r##"const lc = document.getElementById('c').getContext('2d');
+const tileColor = ['#2563eb', '#a8d3f0', '#7f1d1d', '#22c55e'];
+let lakeGrid = null;
+const onFrame = f => {
+  if (f.grid) lakeGrid = f.grid;
+  if (!lakeGrid) return;
+  const rows = lakeGrid.length, cols = lakeGrid[0].length;
+  const cw = lc.canvas.width / cols, ch = lc.canvas.height / rows;
+  lc.clearRect(0, 0, lc.canvas.width, lc.canvas.height);
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    lc.fillStyle = tileColor[lakeGrid[i][j]];
+    lc.fillRect(j * cw + 2, i * ch + 2, cw - 4, ch - 4);
+    lc.fillStyle = '#0f141a';
+    lc.font = '18px sans-serif';
+    lc.fillText(['S','F','H','G'][lakeGrid[i][j]], j * cw + cw / 2 - 5, i * ch + ch / 2 + 6);
+  }
+  lc.fillStyle = '#ffd23f';
+  lc.beginPath();
+  lc.arc(f.col * cw + cw / 2, f.row * ch + ch / 2, cw / 3.2, 0, 2 * Math.PI);
+  lc.fill();
+  lc.fillStyle = '#0f141a';
+  lc.font = 'bold 16px sans-serif';
+  lc.fillText('P', f.col * cw + cw / 2 - 6, f.row * ch + ch / 2 + 6);
+  document.getElementById('stat').textContent =
+    '步數 ' + f.steps + '　獎勵 ' + f.reward + (f.outcome ? '　→ ' + f.outcome : '');
+};"##
+
 end World.FrozenLake

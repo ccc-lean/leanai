@@ -80,4 +80,34 @@ def render (s : State) (steps : Nat) (width : Nat := 41) : String :=
   top ++ "\n" ++ bottom ++ "\n" ++
     s!"x = {s.x}  θ = {s.theta}  步數 {steps}"
 
+/-! ## 瀏覽器動畫的前端資產（`render_mode = "human"`）
+
+供 `World.WebAnim.serveAnimation` 使用的頁面片段：按鈕與 canvas 繪圖 JS。
+`onFrame(f)` 接收 `World.Env` 送出的 JSON 狀態幀（`x`、`theta`、`steps`、`outcome`…）。 -/
+
+/-- 控制按鈕：暫停／繼續、放慢、加快（送 `{"cmd": ...}` 給伺服器）。 -/
+def buttons : String :=
+  r##"<button onclick="ctl('pause')">暫停／繼續</button>
+ <button onclick="ctl('slow')">慢</button>
+ <button onclick="ctl('fast')">快</button>"##
+
+/-- canvas 繪圖：軌道上的小車（藍）與倒立竿（白，黃色轉軸），角度 0 為直立。 -/
+def drawJs : String := r##"const cc = document.getElementById('c').getContext('2d');
+const onFrame = f => {
+  cc.clearRect(0, 0, cc.canvas.width, cc.canvas.height);
+  const ground = cc.canvas.height - 50, px = cc.canvas.width / 2 + f.x * 90;
+  cc.strokeStyle = '#556'; cc.lineWidth = 2;
+  cc.beginPath(); cc.moveTo(20, ground + 24); cc.lineTo(cc.canvas.width - 20, ground + 24); cc.stroke();
+  cc.fillStyle = '#2563eb';
+  cc.fillRect(px - 26, ground, 52, 24);
+  const tipX = px + 70 * Math.sin(f.theta), tipY = ground - 70 * Math.cos(f.theta);
+  cc.strokeStyle = '#e8e8e8'; cc.lineWidth = 6; cc.lineCap = 'round';
+  cc.beginPath(); cc.moveTo(px, ground); cc.lineTo(tipX, tipY); cc.stroke();
+  cc.fillStyle = '#ffd23f';
+  cc.beginPath(); cc.arc(px, ground, 6, 0, 2 * Math.PI); cc.fill();
+  document.getElementById('stat').textContent =
+    '步數 ' + f.steps + '　x = ' + f.x.toFixed(3) + '　θ = ' +
+    (f.theta * 180 / Math.PI).toFixed(1) + '°' + (f.outcome ? '　→ ' + f.outcome : '');
+};"##
+
 end World.CartPole
