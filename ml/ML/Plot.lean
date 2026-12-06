@@ -22,7 +22,7 @@ def paletteAlpha (i : Nat) : String :=
 def scatterLabeled (X : Array (Array Float)) (y : Array Nat) (main : String := "")
     (xlab : String := "x1") (ylab : String := "x2") : Plot :=
   { main := main, xlab := xlab, ylab := ylab,
-    prims := (Array.zip X y).map fun q => Prim.point q.1[0]! q.1[1]! (palette q.2) }
+    prims := (Array.zip X y).map fun q => Prim.point q.1[0]! q.1[1]! (palette q.2) Pch.circleFill 1.2 }
 
 /-- 線性迴歸結果圖：資料散佈加上模型的預測線，類似 matplotlib 搭配 sklearn 的常見畫法。 -/
 def plotRegression (X : Array (Array Float)) (y : Array Float) (model : LinearRegression)
@@ -49,8 +49,8 @@ def plotClusters (X : Array (Array Float)) (labels : Array Nat)
   let cross (c : Array Float) : Array Prim :=
     let cx := c[0]!
     let cy := c[1]!
-    #[Prim.seg (cx - dx) cy (cx + dx) cy "black",
-      Prim.seg cx (cy - dy) cx (cy + dy) "black"]
+    #[Prim.seg (cx - dx) cy (cx + dx) cy "black" 1 2.0,
+      Prim.seg cx (cy - dy) cx (cy + dy) "black" 1 2.0]
   { base with prims := base.prims ++ centroids.foldl (fun acc c => acc ++ cross c) #[] }
 
 /-- 分類器的決策邊界：在 n×n 網格點上預測類別並以半透明點繪出區域，
@@ -78,7 +78,7 @@ def plotDecisionBoundary (predict : Array Float → Nat)
       let i := k / n
       let j := k % n
       let c := predict #[gx i, gy j]
-      Prim.point (gx i) (gy j) (paletteAlpha c)
+      Prim.point (gx i) (gy j) (paletteAlpha c) Pch.circleFill 1.0
     { main := main, xlab := xlab, ylab := ylab,
       prims := bg ++ (scatterLabeled X y).prims,
       xlim := some (xlo, xhi), ylim := some (ylo, yhi) }
