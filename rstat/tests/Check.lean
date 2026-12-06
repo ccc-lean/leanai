@@ -131,6 +131,40 @@ def main : IO Unit := do
     line "anova_f" a1.fStat
     line "anova_p" a1.pValue
   | .error e => IO.println s!"aov ERR {e}"
+  -- 線性模型 lm（第四階段）
+  let lmx : Array (Array Float) := #[#[0.0], #[1.0], #[2.0], #[3.0], #[4.0]]
+  let lmy : Array Float := #[1.1, 2.9, 5.3, 6.7, 9.1]
+  match lm lmx lmy with
+  | .ok m => do
+    line "lm_intercept" m.intercept
+    line "lm_coef1" m.coef[0]!
+    line "lm_se0" m.seIntercept
+    line "lm_se1" m.seCoef[0]!
+    line "lm_t0" m.tIntercept
+    line "lm_t1" m.tCoef[0]!
+    line "lm_p0" m.pIntercept
+    line "lm_p1" m.pCoef[0]!
+    line "lm_r2" m.r2
+    line "lm_adjr2" m.adjR2
+    line "lm_f" m.fStat
+    line "lm_fp" m.fPValue
+    line "lm_sigma" (Float.sqrt m.sigma2)
+    let pvC ← IO.ofExcept (predictLm m #[#[2.5]] .confidence)
+    line "lm_pred_fit" pvC[0]!.1
+    line "lm_pred_conf_lo" pvC[0]!.2.1
+    line "lm_pred_conf_hi" pvC[0]!.2.2
+    let pvP ← IO.ofExcept (predictLm m #[#[2.5]] .prediction)
+    line "lm_pred_pred_lo" pvP[0]!.2.1
+    line "lm_pred_pred_hi" pvP[0]!.2.2
+  | .error e => IO.println s!"lm ERR {e}"
+  let lmx2 : Array (Array Float) := #[#[1.0, 1.0], #[2.0, 1.0], #[3.0, 2.0], #[4.0, 2.0]]
+  match lm lmx2 #[6.0, 8.0, 13.0, 15.0] with
+  | .ok m => do
+    line "lm2_intercept" m.intercept
+    line "lm2_coef1" m.coef[0]!
+    line "lm2_coef2" m.coef[1]!
+    line "lm2_r2" m.r2
+  | .error e => IO.println s!"lm2 ERR {e}"
   tline "t1" («t.test» before)
   tline "t1mu" («t.test» before (mu := 5.5))
   tline "t1less" («t.test» before (alternative := .less))

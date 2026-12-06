@@ -6,3 +6,4 @@ import RStat.Htest
 import RStat.Scaler
 import RStat.Dist
 import RStat.Tests
+import RStat.Lm

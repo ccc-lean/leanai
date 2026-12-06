@@ -61,7 +61,9 @@
 | `ks.test` | `ks.test` | Kolmogorov–Smirnov 單/雙樣本（漸近 p 值） |
 | `anova` | `aov` + `anova` | 單因子變異數分析（F 檢定 + ANOVA 表輸出） |
 
-## 第四階段：線性模型 `lm`（統計推論）
+## 第四階段：線性模型 `lm`（✅ 已完成；統計推論）
+
+已於 `RStat/Lm.lean` 實作並在 tests/run_check.sh 與 numpy/scipy 對照：`lm`（SVD 求解係數、殘差、擬合值、σ̂²、vcov = σ̂²(ZᵀZ)⁻¹）、`LmResult.format`（summary.lm 版面：殘差摘要、係數表、Residual SE、R²/adj R²、F 檢定）、`predictLm`（信賴/預測區間，t 分佈）。矩陣運算（lstsq/matmul/inv/transpose）全部使用 tensor，未重寫。注意：R 的 F 檢定分子自由度不含截距。
 
 矩陣運算全部使用 `tensor`（`lstsq`、`solve`、`inv`、`matmul`、`transpose`），rstat 只做統計層：
 
@@ -94,5 +96,5 @@
 | 🔄 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor（Scaler 已隨搬遷完成） | 進行中 |
 | ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
 | ✅ 第三階段 | 八種假設檢定（binom/prop/chisq 適合度+獨立性/var/cor Pearson+Spearman/wilcox 秩和+配對/ks 單雙樣本/anova 表），scipy 對照 175 項全過 | 完成 |
-| ⬜ 第四階段 | lm + summary + predict | 待做 |
+| ✅ 第四階段 | lm（SVD 求解）、summary.lm 版面、係數 SE/t/p、R²/adj R²/F、predict 信賴/預測區間；矩陣運算用 tensor；scipy 對照 197 項全過 | 完成 |
 | ⬜ 第五階段 | hyper/multinom、PCA、mahalanobis | 待做 |

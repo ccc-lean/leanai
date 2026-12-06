@@ -94,6 +94,11 @@ def main : IO Unit := do
   | .ok a => IO.println a
   | .error e => IO.println s!"錯誤：{e}"
 
+  IO.println "=== 線性模型 lm（第四階段；summary 版面與 R 相近）==="
+  match lm (before.map (fun v => #[v])) after with
+  | .ok m => IO.println m
+  | .error e => IO.println s!"錯誤：{e}"
+
   IO.println "=== t 檢定（輸出格式與 R 相近）==="
   showTest («t.test» before (some after))
   showTest («t.test» before (some after) (varEqual := true))
