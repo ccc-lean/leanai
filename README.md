@@ -6,7 +6,7 @@
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、範數、argmax/argmin、累積和等 | 見下方說明 |
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與任意軸串接/排列/tile/roll 等形狀操作、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、範數、argmax/argmin、累積和等 | 見下方說明 |
 | `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
 | `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、15 種連續與離散分佈的 d/p/q/r 函數、`t.test` | [`rstat/README.md`](rstat/README.md) |
@@ -145,6 +145,8 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 以上數字是在 Linux 容器中以 Lean 4.36.0 實際執行的結果，你的機器上會略有不同。
 
 ## 已知限制
+
+tensor 相對 NumPy/SciPy 尚缺的功能與後續規劃，見 [`doc/roadmap.md`](doc/roadmap.md)。
 
 - 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
 - GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。

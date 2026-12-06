@@ -1,0 +1,108 @@
+# tensor 功能藍圖（對齊 NumPy / SciPy）
+
+本文件記錄 `tensor` 套件尚未支援、但 NumPy 或 SciPy 已有的重要功能，以及預計的實作順序。
+已完成的功能見根目錄 `README.md` 與 `tensor/Demo.lean`。
+
+規劃原則：
+
+- 不與 `rstat` 重疊（描述統計、分佈、檢定歸 rstat）。
+- 不與 `nn` 重疊（自動微分、訓練歸 nn）。
+- 全部純 Lean 實作，只用 `#eval` 或終端機文字輸出檢查，不繪圖。
+- 演算法選擇以「正確、可驗證」優先，速度其次（與既有樸素實作一致）。
+
+## 第一階段：索引與形狀（✅ 已完成）
+
+NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分程式才寫得動。
+
+已於 `Tensor/Shape.lean` 實作並在 `tensor/Demo.lean` 驗證：`sliceAxis`（含負索引；反轉用 `flip`，故 `step` 限定正整數）、`concatenate`、`squeeze`/`squeezeAxis`、`expandDims`、`permuteAxes`、`tile`（`reps` 長度需與維度相同）、`repeatAxis`（`repeat` 為 Lean 保留字）、`flip`、`roll`（支援負位移）、`triu`/`tril`（`k` 為 `Int`）、`pad`（所有軸兩側補常數）。
+
+| 函數 | NumPy 對應 | 說明 |
+|---|---|---|
+| `sliceAxis` | `a[1:3, :, ::2]` | 沿軸切片：起點、終點、步長（負步長即反轉）；回傳新 NDArray |
+| `concatenate` | `np.concatenate([a, b], axis)` | 任意軸串接（`vstack`/`hstack` 變成特例） |
+| `squeeze` | `np.squeeze(a)` | 移除大小為 1 的維度（可指定軸） |
+| `expandDims` | `np.expand_dims(a, axis)` | 插入大小為 1 的維度 |
+| `permuteAxes` | `np.transpose(a, axes)` | 任意軸排列的廣義轉置（現有 `transpose` 是 `(1,0)` 特例） |
+| `tile` | `np.tile(a, reps)` | 沿各軸重複 |
+| `repeat` | `np.repeat(a, n, axis)` | 沿軸重複元素 |
+| `flip` | `np.flip(a, axis)` | 沿軸反轉 |
+| `roll` | `np.roll(a, shift, axis)` | 沿軸循環位移 |
+| `triu` / `tril` | `np.triu` / `np.tril` | 上/下三角（含第 k 條對角線位移） |
+| `pad` | `np.pad(a, width)` | 邊緣補值（常數模式即可） |
+
+實作要點：切片與 permute 都能用現有 `strides`/`unravel` 的索引換算完成；先做「拷貝式」實作（不做 view/惰性），與現有設計一致。
+
+## 第二階段：比較、邏輯與遮罩
+
+| 函數 | NumPy 對應 | 說明 |
+|---|---|---|
+| `gt`/`ge`/`lt`/`le`/`eq`/`neq` | `a > b` 等 | 逐元素比較（支援廣播），回傳 `NDArray Bool` |
+| `logicalAnd`/`logicalOr`/`logicalNot` | `&`、`\|`、`~` | Bool 陣列邏輯運算 |
+| `anyAll` / `allAll` | `np.any` / `np.all` | 全域判斷 |
+| `anyAxis` / `allAxis` | `np.any(a, axis)` | 沿軸判斷 |
+| `nonzero` | `np.nonzero(a)` | 非零元素的多維索引 |
+| `countNonzero` | `np.count_nonzero(a)` | 非零元素個數 |
+| `whereMask` | `a[mask]` | 用 Bool 遮罩取值（回傳 1 維） |
+| `tanh`/`sigmoid`/`sign` | — | 常用活化函數形 ufunc |
+| `maximum`/`minimum` | `np.maximum` / `np.minimum` | 成對逐元素極值（支援廣播） |
+| `arcsin`/`arccos`/`arctan`/`arctan2` | — | 反三角函數 |
+
+## 第三階段：排序與集合
+
+| 函數 | NumPy 對應 | 說明 |
+|---|---|---|
+| `sortAxis` | `np.sort(a, axis)` | 沿軸排序 |
+| `argsortAxis` | `np.argsort(a, axis)` | 沿軸排序索引（`argsortAll` 為攤平特例） |
+| `unique` | `np.unique(a)` | 去重並排序（回傳 1 維） |
+| `searchsorted` | `np.searchsorted(a, v)` | 在已排序陣列中插入位置 |
+
+## 第四階段：線性代數補完（numpy.linalg / scipy.linalg）
+
+| 函數 | 對應 | 說明 |
+|---|---|---|
+| `lstsq` | `np.linalg.lstsq` | 最小平方解 `x = V diag(1/σ) Uᵀ b`，直接用現有 `svd` |
+| `pinv` | `np.linalg.pinv` | Moore-Penrose 偽反矩陣，同上由 SVD 組合 |
+| `matrixPower` | `np.linalg.matrix_power` | 整數次方（快速冪；負次方用 `inv`） |
+| `expm` | `scipy.linalg.expm` | 矩陣指數：Padé 近似或泰勒級數 + 平方縮放 |
+| `slogdet` | `np.linalg.slogdet` | 行列式的對數（避免溢位），重用 `gaussElim` |
+| `cond` | `np.linalg.cond` | 條件數 `σ_max / σ_min`，重用 `svd` |
+| `solveTriangular` | `scipy.linalg.solve_triangular` | 三角矩陣求解（前/反向代回，O(n²)） |
+| `schur` | `scipy.linalg.schur` | 實 Schur 形式，可由 `eigC` 的 QR 迭代順帶累積 Q |
+| `sqrtm` | `scipy.linalg.sqrtm` | 矩陣平方根（經 Schur 形式） |
+
+## 第五階段：SciPy 經典數值功能
+
+| 函數 | 對應 | 說明 |
+|---|---|---|
+| `convolve` | `scipy.signal.convolve` | 一維/二維摺積（'full'/'same'/'valid' 模式） |
+| `fft` / `ifft` | `scipy.fft` | Cooley-Tukey FFT（複數，依賴 `complex` 套件；長度補 2 的冪） |
+| `trapz` | `scipy.integrate.trapezoid` | 梯形積分 |
+| `simpson` | `scipy.integrate.simpson` | 辛普森積分 |
+| `cdist` | `scipy.spatial.distance.cdist` | 兩組向量的成對距離矩陣（歐氏/曼哈頓/餘弦） |
+| `polyfit` | `np.polyfit` | 多項式擬合（用 `lstsq` + Vandermonde 矩陣） |
+| `polyval` | `np.polyval` | 多項式求值 |
+| `interp` | `np.interp` | 一維線性內插 |
+
+## 第六階段（大型，暫緩）
+
+- `einsum` / `tensordot`：廣播式張量收縮；`tensordot` 可先做（reshape + matmul + permute 組合），`einsum` 需要小型表示式解析器。
+- 稀疏矩陣（`scipy.sparse`）：CSR 三元組表示 + matvec/matmul；等有實際需求再做。
+- tensor 自動微分：`nn` 已有反向傳播；若要做，設計成 `grad : (NDArray Float → NDArray Float) → NDArray Float → NDArray Float` 的操作級 AD，與 nn 共存。
+- view/惰性求值：目前的切片都是拷貝；若效能成瓶頸再引入 stride-based view。
+- 泛化 `Complex` 以外的元素型別：`eigC` 等目前綁定 `Complex Float`。
+
+## 驗證方針
+
+- 每階段完成後在 `tensor/Demo.lean` 加文字示範，數值與手算或 NumPy/SciPy 對照。
+- 線性代數類（lstsq、pinv、expm、schur、sqrtm）比照 `rstat/tests/` 的做法：寫 `tests/Check.lean` 輸出高精度數值，用 Python + NumPy/SciPy 產生參考值逐項比對（相對誤差 1e-7 以內）。
+- FFT 與 `ifft` 互為反運算、Parseval 定理、對已知訊號（常數、正弦）的頻譜檢查。
+
+## 里程碑對照
+
+| 階段 | 內容 | 對應 NumPy/SciPy 版圖 |
+|---|---|---|
+| ✅ 已完成 | 廣播、歸約、廣義轉置前的基本形狀、ufunc、det/inv/solve/cholesky/QR/LU/SVD/eig（實與複數） | numpy + numpy.linalg 核心 |
+| 🔄 第一、二階段 | ~~切片、串接~~（第一階段 ✅）、遮罩、邏輯 | numpy 日常操作補齊 |
+| ⬜ 第三、四階段 | 排序、lstsq/pinv/expm 等 | numpy.linalg + scipy.linalg 補完 |
+| ⬜ 第五階段 | FFT、積分、距離、多項式 | scipy.signal/fft/integrate/spatial |
+| ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |

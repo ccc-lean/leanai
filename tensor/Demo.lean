@@ -97,6 +97,31 @@ def main : IO Unit := do
   IO.println "(驗證：A @ v 應約等於 λ v)"
   IO.println ""
 
+  -- 索引與形狀（第一階段）
+  let g : NDArray Float := (((NDArray.arange 12).map (·.toFloat)).reshape #[3, 4]).toOption.get!
+  IO.println s!"g = {g}"
+  showN "sliceAxis g 0 1 3（第 1~2 列）" (NDArray.sliceAxis g 0 1 3)
+  showN "sliceAxis g 1 0 4 2（每列第 0、2 行）" (NDArray.sliceAxis g 1 0 4 2)
+  showN "sliceAxis g 0 (-2) 3（負索引：最後兩列）" (NDArray.sliceAxis g 0 (-2) 3)
+  showN "concatenate g g axis 0" (NDArray.concatenate g g 0)
+  showN "concatenate g g axis 1" (NDArray.concatenate g g 1)
+  IO.println s!"expandDims g 0 shape = {(NDArray.expandDims g 0).toOption.get!.shape}"
+  IO.println s!"squeeze 後 shape = {(NDArray.expandDims g 0).toOption.get!.squeeze.shape}"
+  IO.println s!"squeezeAxis (1×3) axis 0 = {(NDArray.squeezeAxis (NDArray.full #[1, 3] (9 : Float)) 0).toOption.get!}"
+  let t3 : NDArray Float := (((NDArray.arange 24).map (·.toFloat)).reshape #[2, 3, 4]).toOption.get!
+  showN "permuteAxes #[2,0,1]（2×3×4 → 4×2×3）" (NDArray.permuteAxes t3 #[2, 0, 1])
+  IO.println s!"  攤平 = {(NDArray.permuteAxes t3 #[2, 0, 1]).toOption.get!.flatten.data}（new[i][j][k] = old[j][k][i]）"
+  showN "tile g #[2, 1]" (NDArray.tile g #[2, 1])
+  showN "repeatAxis g 2 axis 1" (NDArray.repeatAxis g 2 1)
+  showN "flip g axis 1" (NDArray.flip g 1)
+  showN "roll g 1 axis 0" (NDArray.roll g 1 0)
+  showN "roll g (-1) axis 1（負位移）" (NDArray.roll g (-1) 1)
+  showN "triu g" (NDArray.triu g)
+  showN "triu g 1" (NDArray.triu g 1)
+  showN "tril g (-1)" (NDArray.tril g (-1))
+  IO.println s!"pad g 1（常數 0） = {NDArray.pad g 1 (0.0 : Float)}"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do
