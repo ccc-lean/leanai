@@ -1,0 +1,96 @@
+# rstat 功能藍圖（對齊 R，補足統計功能）
+
+接續 [`roadmap1_tensor.md`](roadmap1_tensor.md)（已完成）。本文件規劃 `rstat` 尚缺的統計功能，
+並記錄 `ml` 的功能搬遷計畫（只留真正的機器學習部分）。
+
+## 規劃原則
+
+- **不與其他套件重複**：
+  - 矩陣運算（solve、inv、lstsq、eigSym、SVD）→ 直接依賴 `tensor`，不重寫。
+  - 標準化、迴歸「擬合與預測」、分類/分群/評分 → 屬 `ml`，rstat 只做 `ml` 沒有的「統計推論」。
+  - tensor 已有的 convolve/FFT/積分等數值工具不搬進 rstat。
+- API 對齊 R：`d/p/q/r` 分佈函數、htest 輸出格式、`lm`/`summary` 版面。
+- 驗證方式沿用 `tests/run_check.sh`：`tests/Check.lean` 輸出高精度數值，與 SciPy（`scipy.stats`）逐項比對，相對誤差 1e-7 以內。
+
+## ml 功能搬遷計畫
+
+| ml 現有 | 去向 | 理由 |
+|---|---|---|
+| `Preprocess.nextRand` / `rand01` / `shuffledIndices`（LCG） | **搬 rstat**（併入第二階段，改用較佳的 PCG32） | 亂數與抽樣是統計工具；ml 的 `shuffledIndices` 改呼叫 rstat |
+| `Preprocess.StandardScaler` / `MinMaxScaler` | **搬 rstat**（第一階段） | 純統計轉換：mean/sd/min/max 皆為 rstat 既有函數 |
+| `Preprocess.trainTestSplit` | 留 ml，改用 rstat 的抽樣 | 資料集切分是 ML 工作流 |
+| `LinearModel.solveLinearSystem` | **刪除**，改用 `tensor` 的 `solve` | tensor 已有（含選軸選主元） |
+| `LinearModel.LinearRegression`（ridge、predict） | 留 ml，內部改用 `tensor.lstsq` | 擬合與預測是 ML；統計推論版歸 rstat 的 `lm` |
+| `LinearModel.LogisticRegression` | 留 ml | 真正 ML（分類器） |
+| `Metrics` / `Neighbors` / `Tree` / `Cluster` / `Plot` | 留 ml | 真正 ML |
+
+搬遷後的依賴關係：`rstat` 依賴 `tensor`（需要矩陣運算時）；`ml` 依賴 `tensor` 與 `rstat`（與現行依賴 `rplot→rstat` 併存）。
+
+## 第一階段：敘述統計補完
+
+| 函數 | R 對應 | 說明 |
+|---|---|---|
+| `rank` | `rank(x)` | 秩（并列取平均，ties = "average"）；後續 wilcox/spearman 的基礎 |
+| `skewness` / `kurtosis` | e1071 慣例 | 偏態與峰態（文件註明採 g1/g2 或修正版公式） |
+| `IQR` | `IQR(x)` | 四分位距（重用 `quantile`） |
+| `mad` | `mad(x)` | `1.4826 × median\|x − median\|` |
+| `table` | `table(x)` | 次數表（值 → 出現次數） |
+| `covMatrix` / `corMatrix` | `cov(X)` / `cor(X)` | 變異數/相關矩陣（輸入為列 = 觀測的矩陣） |
+
+## 第二階段：可重現亂數與抽樣
+
+| 函數 | R 對應 | 說明 |
+|---|---|---|
+| `Rng` + `setSeed` | `set.seed` | PCG32 亂數狀態型別（可重現；有別於 ml 內部用的 LCG） |
+| `runifWith` / `rnormWith` / … | — | 各 `r*` 函數的「帶狀態」版本，與現有 `IO.rand` 版並存 |
+| `sample` | `sample(x, n, replace)` | 抽樣（可放回/不可放回） |
+| `sampleIndices` | — | 打亂索引（ml 的 `shuffledIndices` 搬入） |
+
+## 第三階段：假設檢定（htest 輸出沿用）
+
+| 函數 | R 對應 | 說明 |
+|---|---|---|
+| `binom.test` | `binom.test` | 精確二項檢定（Clopper–Pearson 信賴區間） |
+| `prop.test` | `prop.test` | 比例檢定（卡方；含 Yates 連續性校正選項） |
+| `chisq.test` | `chisq.test` | 適合度檢定與獨立性檢定（期望值、自由度、p 值） |
+| `var.test` | `var.test` | 兩變異數比 F 檢定（重用 `qf`/`pf`） |
+| `cor.test` | `cor.test` | Pearson（t 分佈）與 Spearman（秩 + 常態近似） |
+| `wilcox.test` | `wilcox.test` | Mann–Whitney U 與 Wilcoxon signed-rank（常態近似含 tie 校正） |
+| `ks.test` | `ks.test` | Kolmogorov–Smirnov 單/雙樣本（漸近 p 值） |
+| `anova` | `aov` + `anova` | 單因子變異數分析（F 檢定 + ANOVA 表輸出） |
+
+## 第四階段：線性模型 `lm`（統計推論）
+
+矩陣運算全部使用 `tensor`（`lstsq`、`solve`、`inv`、`matmul`、`transpose`），rstat 只做統計層：
+
+| 函數 | R 對應 | 說明 |
+|---|---|---|
+| `lm` | `lm(y ~ X)` | 係數（`tensor.lstsq`）、殘差、擬合值 |
+| `summary.lm` | `summary(lm)` | 係數標準誤（`(XᵀX)⁻¹σ̂²` 對角線）、t 值、p 值、R²、adj R²、F 統計量、版面輸出 |
+| `confint` | `confint(lm)` | 係數信賴區間 |
+| `predict` | `predict(lm)` | 新資料預測 + 信賴/預測區間 |
+| `anova.lm` | `anova(lm)` | 迴歸的 F 檢定表 |
+
+（`ml.LinearRegression` 只有擬合與預測、無推論，兩者互補不重複。）
+
+## 第五階段：更多分佈與多元統計
+
+| 項目 | R 對應 | 說明 |
+|---|---|---|
+| `dhyper`/`phyper`/`qhyper` | Hypergeometric | 超幾何分佈（`lchoose` 已有） |
+| `dmultinom` / `rmultinom` | Multinomial | 多項分佈 |
+| `prcomp` | `prcomp` | 主成分分析：用 `tensor.eigSym` 對相關/共變異矩陣分解，輸出 loadings、解釋變異比例、分數 |
+| `mahalanobis` | `mahalanobis` | 馬氏距離（`tensor.inv` 共變異矩陣） |
+| `glm`（binomial 推論） | `glm(family=binomial)` | 視需求：IRLS + Wald z 檢定（ml 已有預測版，暫緩以避免重複） |
+
+## 里程碑
+
+| 階段 | 內容 | 狀態 |
+|---|---|---|
+| ✅ 已完成 | 15 種分佈 d/p/q/r、描述統計、`t.test`、117 頭 SciPy 比對 | — |
+| 🔄 ml 搬遷 | RNG/抽樣/Scaler 進 rstat、ml 改用 tensor、刪 solveLinearSystem | 待做 |
+| ⬜ 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor | 待做 |
+| ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
+| ⬜ 第三階段 | 八種假設檢定 | 待做 |
+| ⬜ 第四階段 | lm + summary + predict | 待做 |
+| ⬜ 第五階段 | hyper/multinom、PCA、mahalanobis | 待做 |

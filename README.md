@@ -146,7 +146,7 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 
 ## 已知限制
 
-tensor 相對 NumPy/SciPy 尚缺的功能與後續規劃，見 [`doc/roadmap.md`](doc/roadmap.md)。
+tensor 相對 NumPy/SciPy 的功能藍圖（已全部完成）見 [`doc/roadmap1_tensor.md`](doc/roadmap1_tensor.md)；rstat 的統計功能藍圖（含 ml 功能搬遷計畫）見 [`doc/roadmap2_rstat.md`](doc/roadmap2_rstat.md)。
 
 - 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
 - GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。
