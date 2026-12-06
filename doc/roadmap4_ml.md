@@ -35,7 +35,9 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 
 回傳格式統一為 `Dataset`：`{ X : Array (Array Float), y : Array Nat, featureNames, targetNames, description }`（迴歸資料的 y 為連續值，另以 `RegressionDataset` 或 `yReg : Array Float` 欄位）。
 
-## 第二階段：經典分類器補完
+## 第二階段：經典分類器補完（✅ 已完成）
+
+已於 `ML/NaiveBayes.lean`、`ML/Svm.lean`、`ML/Forest.lean` 實作：`GaussianNB`（iris 訓練準確率 0.96，與 sklearn 一致）、`LinearSVC`（Pegasos 全域步數衰減 + OvR，iris 0.9667、可分資料 1.0）、`RandomForestClassifier`（bootstrap + 特徵子隨機 + 多數決，iris 訓練 1.0、測試 0.889）。
 
 | 模型 | sklearn 對應 | 說明 |
 |---|---|---|
@@ -78,7 +80,7 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 |---|---|---|
 | ✅ 已完成 | Linear/Logistic Regression、kNN、DecisionTree、kMeans、trainTestSplit、Metrics、ML.Plot | — |
 | ✅ 第一階段 | loadIris/loadWine/loadDiabetes（內嵌原文資料）+ makeBlobs/makeRegression/makeClassification（Lib.Rng 可重現）；kNN iris 0.933、diabetes R² 0.518 | 完成 |
-| ⬜ 第二階段 | GaussianNB、LinearSVC、RandomForestClassifier | 待做 |
+| ✅ 第二階段 | GaussianNB（iris 0.96）、LinearSVC（iris 0.967）、RandomForestClassifier（訓練 1.0） | 完成 |
 | ⬜ 第三階段 | PolynomialFeatures、Lasso、Ridge 獨立化、PCA 包裝、KMeans.predict | 待做 |
 | ⬜ 第四階段 | crossValScore、gridSearch、MAE、classificationReport、Classifier/Regressor 介面 | 待做 |
 | ❌ 第五階段 | digits、Pipeline、核 SVM、GBDT | 不做 |

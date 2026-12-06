@@ -147,6 +147,26 @@ def main : IO Unit := do
   let diabR2 ← run (r2Score diab.yReg diabPred)
   results := results.push (← check s!"LinearRegression 在 diabetes R² ≈ 0.5（實得 {diabR2}）"
     (diabR2 > 0.4 && diabR2 < 0.6))
+  -- 經典分類器（roadmap4 第二階段）
+  let nbIris ← run (GaussianNB.fit {} iris.X iris.y)
+  let nbAcc ← run (nbIris.score iris.X iris.y)
+  results := results.push (← check s!"GaussianNB iris 訓練準確率 = 0.96（實得 {nbAcc}）"
+    (closeTo nbAcc 0.96))
+  let svmSep ← run (SvmModel.fit { c := 10.0, maxIter := 2000 } Xl yl)
+  let svmSepAcc ← run (svmSep.score Xl yl)
+  results := results.push (← check "LinearSVC 線性可分資料準確率 = 1" (closeTo svmSepAcc 1))
+  let svmIris ← run (SvmModel.fit { c := 5.0, maxIter := 2000 } iris.X iris.y)
+  let svmIrisAcc ← run (svmIris.score iris.X iris.y)
+  results := results.push (← check s!"LinearSVC iris 訓練準確率 ≥ 0.95（實得 {svmIrisAcc}）"
+    (svmIrisAcc ≥ 0.95))
+  let rfAll ← run (RandomForestClassifier.fit { nTrees := 50 } iris.X iris.y)
+  let rfAllAcc ← run (rfAll.score iris.X iris.y)
+  results := results.push (← check s!"RandomForest iris 訓練準確率 = 1.0（實得 {rfAllAcc}）"
+    (closeTo rfAllAcc 1.0))
+  let rfSplit ← run (RandomForestClassifier.fit { nTrees := 100, maxDepth := 10 } Xtr ytr)
+  let rfSplitAcc ← run (rfSplit.score Xte yte)
+  results := results.push (← check s!"RandomForest iris 測試準確率 ≥ 0.85（實得 {rfSplitAcc}）"
+    (rfSplitAcc ≥ 0.85))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

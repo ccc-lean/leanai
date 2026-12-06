@@ -6,7 +6,7 @@ namespace ML
 inductive TreeNode where
   | leaf (label : Nat)
   | split (feature : Nat) (threshold : Float) (left : TreeNode) (right : TreeNode)
-  deriving Nonempty
+  deriving Nonempty, Inhabited
 
 /-- 決策樹分類器，等同 sklearn 的 `DecisionTreeClassifier`（CART、Gini 不純度）。 -/
 structure DecisionTreeClassifier where
@@ -17,6 +17,7 @@ structure DecisionTreeClassifier where
 structure TreeModel where
   root : TreeNode
   nFeatures : Nat
+deriving Inhabited
 
 namespace DecisionTreeClassifier
 

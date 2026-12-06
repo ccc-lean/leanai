@@ -22,6 +22,18 @@ def main : IO Unit := do
   let blobAcc ← run (accuracyScore blobs.y blobPred)
   IO.println s!"  makeBlobs 60×2×3 + kNN 自檢準確率 = {blobAcc}（合成資料應 ≈ 1）"
 
+  -- 0.5 經典分類器（roadmap4 第二階段）
+  IO.println "── 經典分類器"
+  let nbIris ← run (GaussianNB.fit {} iris.X iris.y)
+  let nbAcc ← run (nbIris.score iris.X iris.y)
+  IO.println s!"  GaussianNB iris 訓練準確率 = {nbAcc}"
+  let svmIris ← run (SvmModel.fit { c := 5.0, maxIter := 2000 } iris.X iris.y)
+  let svmAcc ← run (svmIris.score iris.X iris.y)
+  IO.println s!"  LinearSVC iris 訓練準確率 = {svmAcc}"
+  let rfAll ← run (RandomForestClassifier.fit { nTrees := 50 } iris.X iris.y)
+  let rfAcc ← run (rfAll.score iris.X iris.y)
+  IO.println s!"  RandomForest iris 訓練準確率 = {rfAcc}"
+
   -- 1. 線性迴歸：y = 2x + 1 + 雜訊（種子固定，可重現）
   let mut rng := Lib.Rng.setSeed 42
   let mut X : Array (Array Float) := #[]

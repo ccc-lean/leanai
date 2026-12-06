@@ -8,4 +8,7 @@ import ML.LinearModel
 import ML.Neighbors
 import ML.Tree
 import ML.Cluster
+import ML.NaiveBayes
+import ML.Svm
+import ML.Forest
 import ML.Plot
