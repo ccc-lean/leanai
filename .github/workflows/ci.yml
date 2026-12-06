@@ -78,6 +78,14 @@ jobs:
         run: lake exe gpt input.txt 200
         working-directory: nn
 
+      - name: nn 模型檔（.pt）測試與 PyTorch 互通
+        run: |
+          pip3 install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          lake env lean --run tests/Check.lean
+          python3 tests/pt_cross.py
+          lake env lean --run tests/LoadTorch.lean
+        working-directory: nn
+
       - name: ml 測試（40 項結構性檢查）
         run: lake env lean --run tests/Check.lean
         working-directory: ml

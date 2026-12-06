@@ -3,6 +3,7 @@ open Lake DSL
 
 package nn
 
+require lib from "../lib"
 require tensor from "../tensor"
 
 @[default_target]

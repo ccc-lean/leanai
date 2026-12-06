@@ -3,7 +3,7 @@
 以 Lean 4 實作的小型深度學習工具，包含三個部分：
 
 - **tensor**：類似 NumPy 的多維陣列函式庫（廣播、歸約、矩陣乘法）。
-- **nn**：類似 PyTorch 的反向模式自動微分與神經網路套件，包含 Linear、激活函式、損失函式、SGD／Adam，以及一個小型 GPT。
+- **nn**：類似 PyTorch 的反向模式自動微分與神經網路套件，包含 Linear、激活函式、損失函式、SGD／Adam、小型 GPT，以及 **PyTorch `.pt` 格式的模型存取**。
 - **範例**：線性迴歸、XOR、字元級 GPT、MNIST（MLP 與 CNN）。
 
 所有數值計算都在 Lean 內完成，沒有外部的數值套件或 FFI。
@@ -45,6 +45,7 @@ project/
     │   ├── Layers.lean       # Layer、Sequential、參數初始化（Tensor.Random 的 Xavier 均勻）
     │   ├── Optim.lean        # SGD（含 weight decay）、minibatch 訓練（fitMiniBatch）、StepLR、predict
     │   ├── Adam.lean         # Adam／AdamW、GPT 單步訓練
+    │   ├── PT.lean           # PyTorch .pt 模型檔：saveParams／loadParams、Sequential.save／loadInto
     │   ├── Transformer.lean  # 小型 GPT（因果注意力）、生成
     │   ├── Text.lean         # 字元字彙表、切行、EOS
     │   └── MNIST.lean        # MLP／CNN 模型、IDX 讀取、訓練、評估
@@ -87,6 +88,32 @@ lake env lean Demo.lean
 - 線性迴歸：用 `y = 2x + 1` 的資料訓練一個 Linear 層。
 - XOR：用 tanh 隱藏層加 sigmoid 輸出的 MLP 學習異或。
 - 梯度檢查：`y = (x·w)²`，`x = [1, 2]`、`w = [3, 4]`，手算的 `dL/dw` 為 `[22, 44]`。
+
+### 2b. 模型檔存取（PyTorch `.pt` 格式）
+
+```bash
+cd nn
+lake env lean --run tests/Check.lean     # 存取 roundtrip（含 ZIP／pickle 單元測試）
+python3 tests/pt_cross.py && lake env lean --run tests/LoadTorch.lean
+                                         # 與 torch.save／torch.load 雙向互通（需 pip install torch）
+```
+
+```lean
+import NN
+open NN
+
+-- 整個模型：鍵名 "0.weight"、"0.bias"、"2.weight"…（linear 層序號）
+m.save "/tmp/model.pt"
+let m2 ← m.loadInto "/tmp/model.pt"
+
+-- 自訂鍵名（對應 PyTorch 模型的 state_dict 鍵）：
+saveParams "/tmp/model.pt" #["layer.weight", "layer.bias"] params
+let loaded ← loadParams "/tmp/model.pt"   -- List (String × NDArray Float)
+```
+
+格式為 `torch.save(state_dict, ...)` 的 zip+pickle（protocol 2）：Lean 端以 float32 寫出
+（`Float.toFloat32` 硬體捨入）、讀入 float32 自動升為 float64，支援 DoubleStorage 與
+非連續 stride 的視圖；與 PyTorch（≥1.6）雙向互通，已在 torch 2.12 驗證。
 
 ### 3. 字元級 GPT（`gpt`）
 
