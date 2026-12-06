@@ -325,6 +325,32 @@ def main : IO Unit := do
   | .error e => IO.println s!"CSR 錯誤：{e}"
   IO.println ""
 
+  -- 步幅式 View（第六階段）：切片/反轉/排列都是 O(1) 後設資料操作
+  let big : NDArray Float := (((NDArray.arange 48).map (·.toFloat)).reshape #[6, 8]).toOption.get!
+  let v0 := View.ofDense big
+  -- 鏈式切片：列 1:5 再行 [0,2,4,6]，與稠密版 sliceAxis 兩次結果比對
+  let v1 ← IO.ofExcept (View.slice v0 0 1 5)
+  let v2 ← IO.ofExcept (View.slice v1 1 0 8 2)
+  let dense2 := ((NDArray.sliceAxis ((NDArray.sliceAxis big 0 1 5).toOption.get!) 1 0 8 2).toOption.get!)
+  IO.println s!"View 鏈式切片 shape = {v2.shape}（4×4）"
+  IO.println s!"View 切片與稠密 sliceAxis 一致：{v2.toDense.data == dense2.data}"
+  IO.println s!"v2 前 4 元素 = {v2.toDense.data.extract 0 4}（應為 [8, 10, 12, 14]）"
+  -- 反轉（負步幅）
+  let vf ← IO.ofExcept (View.flip v0 1)
+  IO.println s!"View.flip 與稠密 flip 一致：{vf.toDense.data == (NDArray.flip big 1).toOption.get!.data}"
+  -- 廣義轉置（3 維）
+  let t3v : NDArray Float := (((NDArray.arange 24).map (·.toFloat)).reshape #[2, 3, 4]).toOption.get!
+  let vp ← IO.ofExcept (View.permute (View.ofDense t3v) #[2, 0, 1])
+  IO.println s!"View.permute 與稠密 permuteAxes 一致：{vp.toDense.data == (NDArray.permuteAxes t3v #[2, 0, 1]).toOption.get!.data}"
+  -- row / col / expand（步幅 0 廣播）
+  let vr ← IO.ofExcept (View.row v0 2)
+  IO.println s!"View.row 2 = {vr.toDense.data}（big 第 3 列）"
+  let ve ← IO.ofExcept (View.expand (View.ofDense (NDArray.ofList [1.0, 2.0])) 0 3)
+  IO.println s!"View.expand 步幅 0 廣播 = {ve.toDense.data}（[1,2] 重複 3 次）"
+  -- get 與 offset：切片後的 view 讀值
+  IO.println s!"View.get v2 [2,1] = {v2.get #[2, 1]}（big[3, 2] = 26）"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do

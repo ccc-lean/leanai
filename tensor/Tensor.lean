@@ -9,4 +9,5 @@ import Tensor.CMatrix
 import Tensor.Numerics
 import Tensor.AutoDiff
 import Tensor.Sparse
+import Tensor.View
 import Complex
