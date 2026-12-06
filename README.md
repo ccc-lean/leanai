@@ -1,12 +1,13 @@
 # leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
 
-專案名稱為 `leanai`，由六個子專案組成：`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
+專案名稱為 `leanai`，由七個子專案組成：`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 六個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部六個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 七個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部七個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、範數、argmax/argmin、累積和等 | 見下方說明 |
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、範數、argmax/argmin、累積和等 | 見下方說明 |
+| `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
 | `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、15 種連續與離散分佈的 d/p/q/r 函數、`t.test` | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
@@ -20,6 +21,7 @@
 | 子專案 | 資料夾 / 套件 | Lean 命名空間（import 名稱） |
 |---|---|---|
 | 陣列 | `tensor` | `Tensor` |
+| 複數 | `complex` | `Complex` |
 | 神經網路 | `nn` | `NN` |
 | 機率統計 | `rstat` | `RStat` |
 | 繪圖 | `rplot` | `RPlot`（繪圖結構型別為 `Plot`） |
@@ -30,16 +32,22 @@
 
 ```
 (根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 六個子套件
+├── lakefile.lean           # 根套件 Leanai：require 七個子套件
 ├── lake-manifest.json      # 根套件的依賴鎖定檔
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
-├── Leanai.lean             # 總入口：import Tensor / NN / RStat / RPlot / ML / World
+├── Leanai.lean             # 總入口：import Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # 本文件
 ├── tensor/                 # 陣列函式庫
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
-│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix
+│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix
+│   └── Demo.lean
+├── complex/                # 複數（tensor 依賴它做複數特徵分解）
+│   ├── lakefile.lean
+│   ├── lean-toolchain
+│   ├── Complex.lean
+│   ├── Complex/            # Basic.lean：型別、四則、exp、sqrt、極座標
 │   └── Demo.lean
 ├── nn/                     # 自動微分、神經網路、範例
 │   ├── README.md           # nn 的完整說明與訓練結果
@@ -91,12 +99,12 @@ curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf 
 ## 快速開始
 
 ```bash
-lake build                        # 在儲存庫根目錄編譯全部六個子套件與總入口 Leanai
+lake build                        # 在儲存庫根目錄編譯全部七個子套件與總入口 Leanai
 ```
 
 `lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
 
-編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部六個部分；也可以只 `import Tensor`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
+編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Tensor`、`import Complex`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
 
 ## 各範例指令一覽
 
@@ -105,6 +113,7 @@ lake build                        # 在儲存庫根目錄編譯全部六個子�
 | 範例 | 指令 | 大約耗時 |
 |---|---|---|
 | tensor 陣列運算 | `lake env lean --run tensor/Demo.lean` | 數秒 |
+| complex 複數運算 | `lake env lean complex/Demo.lean` | 數秒 |
 | nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
 | rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
 | rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
@@ -122,7 +131,8 @@ lake build                        # 在儲存庫根目錄編譯全部六個子�
 
 ## 主要結果摘要
 
-- **tensor**：陣列運算結果與手算一致；矩陣功能（det = 10、`inv @ A = I`、`solve` 解為 (0.1, 0.3)、Cholesky 的 LLᵀ 還原、主特徵值 5 與特徵向量 (0.894, 0.447)）皆已驗證。
+- **tensor**：陣列運算結果與手算一致；矩陣功能（det = 10、`inv @ A = I`、`solve` 解為 (0.1, 0.3)、Cholesky 的 LLᵀ 還原、主特徵值 5 與特徵向量 (0.894, 0.447)）皆已驗證。分解功能：QR 的 Q 正交且 QR = A、LU 的 PA = LU、Jacobi 特徵分解還原原矩陣、SVD 的 UΣVᵀ 還原、一般特徵分解得特徵值 [5, 2] 且 A v = λ v；複數特徵分解（Wilkinson 位移 QR）對旋轉矩陣得共軛特徵值 ±i 且 A v = λ v。
+- **complex**：四則、共軛、模長、幅角、尤拉公式 `exp(iπ) ≈ -1`、負實數主平方根 `sqrt(-1) = i`、極座標互換，結果皆與手算一致。
 - **nn 線性迴歸**：學到 `y = 2x + 1`，loss 為 0.000000。
 - **nn XOR**：loss 0.000421，預測正確。
 - **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。

@@ -5,6 +5,7 @@ package «Leanai» where
   version := v!"0.1.0"
 
 require tensor from "tensor"
+require complex from "complex"
 require rstat from "rstat"
 require nn from "nn"
 require rplot from "rplot"

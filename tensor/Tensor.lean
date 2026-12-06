@@ -4,3 +4,6 @@ import Tensor.Linalg
 import Tensor.Shape
 import Tensor.UFunc
 import Tensor.Matrix
+import Tensor.Decomp
+import Tensor.CMatrix
+import Complex

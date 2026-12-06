@@ -11,6 +11,12 @@ def showN {α : Type} [ToString α] [Inhabited α] (label : String)
     (r : Except String (NDArray α)) : IO Unit :=
   IO.println s!"{label} = {match r with | .ok a => toString a | .error e => s!"錯誤：{e}"}"
 
+/-- 由對角線值建立 rows × cols 的對角矩陣（其餘為 0）。 -/
+def diagFlat (vals : Array Float) (rows cols : Nat) : NDArray Float :=
+  { shape := #[rows, cols],
+    data := (Array.range (rows * cols)).map fun k =>
+      if k / cols == k % cols then vals[k / cols]! else 0.0 }
+
 def main : IO Unit := do
   -- 基本陣列（原本就有）
   IO.println s!"m = {m}"
@@ -89,3 +95,84 @@ def main : IO Unit := do
   | .ok (eig, v) => IO.println s!"eigMax mf 200 = (特徵值 {eig}, 特徵向量 {v})"
   | .error e => IO.println s!"eigMax 錯誤：{e}"
   IO.println "(驗證：A @ v 應約等於 λ v)"
+  IO.println ""
+
+  -- QR 分解
+  match NDArray.qr mf with
+  | .ok (q, r) => do
+    IO.println s!"qr mf → Q = {q}"
+    IO.println s!"           R = {r}"
+    showN "Q @ R（應等於 mf）" (NDArray.matmul q r)
+    showN "Qᵀ @ Q（應為 I）" (do
+      let qt ← q.transpose
+      NDArray.matmul qt q)
+  | .error e => IO.println s!"qr 錯誤：{e}"
+  IO.println ""
+
+  -- LU 分解
+  match NDArray.lu mf with
+  | .ok (p, l, u) => do
+    IO.println s!"lu mf → P = {p}"
+    IO.println s!"        L = {l}"
+    IO.println s!"        U = {u}"
+    showN "P @ mf（= L @ U）" (NDArray.matmul p mf)
+    showN "L @ U" (NDArray.matmul l u)
+  | .error e => IO.println s!"lu 錯誤：{e}"
+  IO.println ""
+
+  -- 對稱特徵分解（Jacobi）
+  match NDArray.eigSym spd with
+  | .ok (vals, vecs) => do
+    IO.println s!"eigSym spd → 特徵值 {vals}"
+    IO.println s!"             特徵向量（各行）{vecs}"
+    showN "V @ diag(λ) @ Vᵀ（應等於 spd）" (do
+      let vt ← vecs.transpose
+      let d := diagFlat vals.data 2 2
+      let vd ← NDArray.matmul vecs d
+      NDArray.matmul vd vt)
+  | .error e => IO.println s!"eigSym 錯誤：{e}"
+  IO.println ""
+
+  -- SVD
+  let tall := (NDArray.ofList2D [[3.0, 0.0], [0.0, 2.0], [0.0, 0.0]]).toOption.get!
+  match NDArray.svd tall with
+  | .ok (u, σ, v) => do
+    IO.println s!"svd tall → U = {u}"
+    IO.println s!"           σ = {σ}"
+    IO.println s!"           V = {v}"
+    showN "U @ diag(σ) @ Vᵀ（應等於 tall）" (do
+      let vt ← v.transpose
+      let d := diagFlat σ.data 2 2
+      let ud ← NDArray.matmul u d
+      NDArray.matmul ud vt)
+  | .error e => IO.println s!"svd 錯誤：{e}"
+  IO.println ""
+
+  -- 一般特徵分解（QR 演算法 + 反迭代）
+  match NDArray.eig mf with
+  | .ok (vals, vecs) => do
+    IO.println s!"eig mf → 特徵值 {vals}（理論值 [5, 2]）"
+    IO.println s!"         特徵向量（各行）{vecs}"
+    showN "A @ v₁（應約等於 λ₁ v₁）" (do
+      let v1 : NDArray Float := { shape := #[2], data := #[vecs.data[0]!, vecs.data[2]!] }
+      NDArray.matvec mf v1)
+    IO.println s!"λ₁ v₁ = {vals.data[0]! * vecs.data[0]!}, {vals.data[0]! * vecs.data[2]!}"
+  | .error e => IO.println s!"eig 錯誤：{e}"
+  IO.println ""
+
+  -- 複數特徵分解：旋轉矩陣的特徵值為 e^{±iθ} = ±i
+  let rot := (NDArray.ofList2D [[0.0, -1.0], [1.0, 0.0]]).toOption.get!
+  match NDArray.eigC rot with
+  | .ok (vals, vecs) => do
+    IO.println s!"eigC rot → 特徵值 {vals}（理論值 i 與 -i）"
+    IO.println s!"           特徵向量（各行）{vecs}"
+    let lam := vals.data[0]!
+    let v1 : NDArray Complex := { shape := #[2], data := #[vecs.data[0]!, vecs.data[2]!] }
+    let av ← IO.ofExcept (NDArray.cMatvec (NDArray.toComplex rot) v1)
+    IO.println s!"A @ v₁ = {av}"
+    IO.println s!"λ₁ v₁ = {lam * vecs.data[0]!}, {lam * vecs.data[2]!}"
+  | .error e => IO.println s!"eigC 錯誤：{e}"
+  -- 實特徵值矩陣走複數路徑也一致
+  match NDArray.eigC mf with
+  | .ok (vals, _) => IO.println s!"eigC mf  → 特徵值 {vals}（理論值 [5, 2]，虛部應為 0）"
+  | .error e => IO.println s!"eigC 錯誤：{e}"
