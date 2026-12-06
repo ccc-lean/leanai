@@ -4,3 +4,6 @@ bak/
 node_modules/
 __pycache__/
 target/
+*.bin
+*.pt
+*.zip
