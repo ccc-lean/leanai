@@ -16,7 +16,7 @@ instance : BEq KMeansResult where
     (a.centroids.zip b.centroids).all (fun q => q.1 == q.2)
 
 /-- 執行 `Except String α`，失敗時拋出例外。 -/
-def run (e : Except String α) : IO α :=
+def run {α : Type} (e : Except String α) : IO α :=
   match e with
   | .ok v => pure v
   | .error s => throw (IO.userError s)
@@ -210,6 +210,48 @@ def main : IO Unit := do
   let kPredAll := res.predictAll Xc
   results := results.push (← check "KMeans.predictAll 對訓練資料與 labels 一致"
     (kPredAll == res.labels))
+  -- 模型選擇與評估（roadmap4 第四階段）
+  -- MAE：|0-0.5| + |1-0.5| / 2 = 0.5
+  let mae ← run (meanAbsoluteError #[0, 1] #[0.5, 0.5])
+  results := results.push (← check "meanAbsoluteError = 0.5" (closeTo mae 0.5))
+  -- classificationReport：3 類混淆矩陣的文字報表（含每類指標與 macro avg）
+  let report ← run (classificationReport #[0, 0, 1, 1, 2, 2] #[0, 1, 1, 1, 2, 0])
+  let repOk := report.contains "precision" && report.contains "macro avg" &&
+    (report.splitOn "\n").length ≥ 8
+  results := results.push (← check "classificationReport 含各類指標與 macro avg"
+    repOk)
+  -- 交叉驗證：kNN 在可分資料上每折分數應為 1；分層與否皆然
+  let cvKnn ← run (crossValScore (fun X y => (KNeighborsClassifier.fit { k := 1 } X y).map (·.toClassifier)) Xc yc 3)
+  results := results.push (← check s!"crossValScore kNN(k=1) 可分資料 3 折全為 1（實得 {cvKnn}）"
+    (cvKnn.size == 3 && cvKnn.all (fun s => closeTo s 1)))
+  -- 分層 K 折：每折應含兩個類別
+  let sFolds ← run (stratifiedKFoldIndices yc 3 0)
+  let foldHasBoth (f : Array Nat) : Bool :=
+    let zs := f.foldl (fun acc i => acc + (if yc[i]! == 0 then 1 else 0)) 0
+    zs > 0 && zs < f.size
+  results := results.push (← check "stratifiedKFoldIndices 每折皆含兩類"
+    (sFolds.all foldHasBoth))
+  -- 迴歸版交叉驗證：10 點 y = 2x + 1 無雜訊，LinearRegression 每折 R² ≈ 1
+  let X0r : Array (Array Float) := (Array.range 10).map fun i => #[i.toFloat]
+  let y0r : Array Float := (Array.range 10).map fun i => 2 * i.toFloat + 1
+  let cvReg ← run (crossValScoreReg (fun X y => (LinearRegression.fit X y).map (·.toRegressor)) X0r y0r 3)
+  results := results.push (← check s!"crossValScoreReg LinearRegression 3 折 R² 全為 1（實得 {cvReg}）"
+    (cvReg.size == 3 && cvReg.all (fun s => closeTo s 1)))
+  -- 網格搜尋（分類）：kNN 的 k=1..5 應選出可分資料上表現最佳的候選
+  let knnCands := (Array.range 5).map fun i =>
+    (s!"k={i + 1}", fun (X : Array (Array Float)) (y : Array Nat) =>
+      (KNeighborsClassifier.fit { k := i + 1 } X y).map (·.toClassifier))
+  let gs ← run (gridSearch knnCands Xc yc 3 0)
+  results := results.push (← check s!"gridSearch 選出最佳 kNN（best = {gs.bestParams}，分數 {gs.bestScore}）"
+    (gs.meanScores.size == 5 && gs.bestScore ≥ (gs.meanScores.foldl max 0) - 1e-12 &&
+     gs.bestIdx < 5 && gs.bestParams == s!"k={gs.bestIdx + 1}"))
+  -- 網格搜尋（迴歸）：Ridge 的 α=0.001 應優於過大的 α
+  let ridgeCands := #[0.001, 10.0, 1000.0].map fun a =>
+    (s!"alpha={a}", fun (X : Array (Array Float)) (y : Array Float) =>
+      (Ridge.fit X y a).map (·.toRegressor))
+  let gsReg ← run (gridSearchReg ridgeCands X0r y0r 3 0)
+  results := results.push (← check s!"gridSearchReg 選出最佳 Ridge（best = {gsReg.bestParams}，分數 {gsReg.bestScore}）"
+    (gsReg.bestIdx == 0 && gsReg.bestScore > 0.9))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

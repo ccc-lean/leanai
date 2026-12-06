@@ -12,4 +12,5 @@ import ML.NaiveBayes
 import ML.Svm
 import ML.Forest
 import ML.Decompose
+import ML.ModelSelect
 import ML.Plot
