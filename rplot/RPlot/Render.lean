@@ -54,7 +54,7 @@ def lineEl (x1 y1 x2 y2 : Float) (col : String) (w : String := "1") : String :=
     ++ "\" stroke=\"" ++ escapeXml col ++ "\" stroke-width=\"" ++ w ++ "\"/>"
 
 /-- 把一個圖形元素轉為 SVG，sx、sy 為資料座標到畫面座標的映射。 -/
-def primSvg (sx sy : Float → Float) (ax : Axis) : Prim → String
+def primSvg (sx sy : Float → Float) (ax ay : Axis) : Prim → String
   | .point x y col =>
     "<circle cx=\"" ++ fx (sx x) ++ "\" cy=\"" ++ fx (sy y) ++ "\" r=\"3\" fill=\""
       ++ escapeXml col ++ "\"/>"
@@ -78,6 +78,40 @@ def primSvg (sx sy : Float → Float) (ax : Axis) : Prim → String
     let y0 := a + b * ax.lo
     let y1 := a + b * ax.hi
     lineEl (sx ax.lo) (sy y0) (sx ax.hi) (sy y1) col "1.5"
+  | .ablineH h col =>
+    lineEl (sx ax.lo) (sy h) (sx ax.hi) (sy h) col "1.5"
+  | .ablineV v col =>
+    lineEl (sx v) (sy ay.lo) (sx v) (sy ay.hi) col "1.5"
+  | .text x y s col =>
+    "<text x=\"" ++ fx (sx x) ++ "\" y=\"" ++ fx (sy y) ++ "\" text-anchor=\"middle\" font-size=\"12\" font-family=\""
+      ++ fontFamily ++ "\" fill=\"" ++ escapeXml col ++ "\">" ++ escapeXml s ++ "</text>"
+  | .polygon xs ys fill stroke =>
+    let m := if xs.size < ys.size then xs.size else ys.size
+    let pts := ((Array.range m).map fun i =>
+      fx (sx xs[i]!) ++ "," ++ fx (sy ys[i]!)).toList
+    "<polygon points=\"" ++ String.intercalate " " pts ++ "\" fill=\"" ++ escapeXml fill
+      ++ "\" stroke=\"" ++ escapeXml stroke ++ "\" stroke-width=\"1\"/>"
+  | .arrow x0 y0 x1 y1 col =>
+    -- 線段 + 末端三角箭頭（依線段方向計算）
+    let dx := sx x1 - sx x0
+    let dy := sy y1 - sy y0
+    let len := Float.sqrt (dx * dx + dy * dy)
+    let ul := if len < 1e-9 then 0.0 else dx / len
+    let vl := if len < 1e-9 then 0.0 else dy / len
+    -- 箭頭長 10px、寬 4px；線段縮到箭頭底部
+    let bx := sx x1 - ul * 10
+    let bye := sy y1 - vl * 10
+    let line := lineEl (sx x0) (sy y0) bx bye col "1.5"
+    let px := -vl
+    let py := ul
+    let t1x := sx x1
+    let t1y := sy y1
+    let t2x := bx + px * 4
+    let t2y := bye + py * 4
+    let t3x := bx - px * 4
+    let t3y := bye - py * 4
+    line ++ "<polygon points=\"" ++ fx t1x ++ "," ++ fx t1y ++ " " ++ fx t2x ++ "," ++ fx t2y
+      ++ " " ++ fx t3x ++ "," ++ fx t3y ++ "\" fill=\"" ++ escapeXml col ++ "\"/>"
 
 /-- 把 `Plot` 渲染為 SVG 字串。 -/
 def renderSvg (p : Plot) : String := Id.run do
@@ -89,7 +123,7 @@ def renderSvg (p : Plot) : String := Id.run do
   let mb : Float := 70
   let (dx, dy) := dataBounds p
   let ax := makeAxis p.xlim dx p.xTicks
-  let ay := makeAxis p.ylim dy #[]
+  let ay := makeAxis p.ylim dy p.yTicks
   let sx (x : Float) : Float := ml + (x - ax.lo) / (ax.hi - ax.lo) * (W - ml - mr)
   let sy (y : Float) : Float := H - mb - (y - ay.lo) / (ay.hi - ay.lo) * (H - mt - mb)
   let mut out : Array String := #[]
@@ -117,7 +151,7 @@ def renderSvg (p : Plot) : String := Id.run do
   -- 圖形元素（剪裁到繪圖區）
   out := out.push "<g clip-path=\"url(#plotarea)\">"
   for pr in p.prims do
-    out := out.push (primSvg sx sy ax pr)
+    out := out.push (primSvg sx sy ax ay pr)
   out := out.push "</g>"
   out := out.push "</svg>"
   return String.intercalate "\n" out.toList

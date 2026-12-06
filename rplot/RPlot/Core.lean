@@ -7,6 +7,11 @@ inductive Prim where
   | rect (x0 x1 y0 y1 : Float) (fill stroke : String)
   | seg (x0 y0 x1 y1 : Float) (col : String)
   | abline (a b : Float) (col : String)
+  | ablineH (h : Float) (col : String)
+  | ablineV (v : Float) (col : String)
+  | text (x y : Float) (s : String) (col : String)
+  | polygon (xs ys : Array Float) (fill stroke : String)
+  | arrow (x0 y0 x1 y1 : Float) (col : String)
   deriving Inhabited
 
 /-- 一張圖：標題、軸標籤、圖形元素，以及可選的座標範圍與刻度。 -/
@@ -19,6 +24,8 @@ structure Plot where
   ylim : Option (Float × Float) := none
   /-- 自訂 x 軸刻度（位置, 標籤）；為空時自動選擇刻度。 -/
   xTicks : Array (Float × String) := #[]
+  /-- 自訂 y 軸刻度（位置, 標籤）；為空時自動選擇刻度。 -/
+  yTicks : Array (Float × String) := #[]
   deriving Inhabited
 
 def fmin (a b : Float) : Float := if b < a then b else a
@@ -55,6 +62,11 @@ def primXY : Prim → Array Float × Array Float
   | .rect x0 x1 y0 y1 _ _ => (#[x0, x1], #[y0, y1])
   | .seg x0 y0 x1 y1 _ => (#[x0, x1], #[y0, y1])
   | .abline _ _ _ => (#[], #[])
+  | .ablineH _ _ => (#[], #[])
+  | .ablineV _ _ => (#[], #[])
+  | .text _ _ _ _ => (#[], #[])
+  | .polygon xs ys _ _ => (xs, ys)
+  | .arrow _ _ _ _ _ => (#[], #[])
 
 /-- 所有圖形元素在資料座標上的 x、y 範圍。 -/
 def dataBounds (p : Plot) : (Float × Float) × (Float × Float) :=

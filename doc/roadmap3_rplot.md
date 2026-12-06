@@ -16,7 +16,9 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 - 統計性性質（quantile、qnorm、sd）用 `rstat` 既有函數，不重複實作。
 - 驗證方式：`tests/Check.lean` 結構性測試（檢查 Prim/SVG 內容）+ `examples/` 產生的 SVG 目視檢查。
 
-## 第一階段：基本繪圖元素補完（使用頻率最高）
+## 第一階段：基本繪圖元素補完（✅ 已完成）
+
+已於 `RPlot/Core.lean`（`Prim` 新增 `.text`/`.ablineH`/`.ablineV`/`.polygon`/`.arrow`；`Plot` 新增 `yTicks`）、`RPlot/Render.lean`（新元素的 SVG 渲染，含箭頭三角計算；`primSvg` 改收兩軸）、`RPlot/Api.lean`（`ablineH`/`ablineV`/`text`/`segments`/`arrows`/`polygon`/`curve`/`curveAdd`/`title`，`plot` 增加 `xlim`/`ylim`/`yTicks` 參數）實作；`tests/Check.lean` 13 項全過，`examples/Phase1Demo.lean` 產生 `curve_annot.svg` 與 `custom_axis.svg` 目視檢查。`mtext` 暫緩（邊距文字需要渲染層擴充）。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -72,7 +74,7 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | plot/lines/points/abline/hist/barplot/boxplot、SVG 渲染、showPlots GUI | — |
-| ⬜ 第一階段 | text、ablineH/V、segments/arrows、polygon、curve、title、xlim/ylim、yTicks | 待做 |
+| ✅ 第一階段 | text、ablineH/V、segments/arrows、polygon、curve、title、xlim/ylim、yTicks（mtext 暫緩） | 完成 |
 | ⬜ 第二階段 | pch/cex/lty/lwd、調色盤 | 待做 |
 | ⬜ 第三階段 | legend、多圖版面、pairs、matplot | 待做 |
 | ⬜ 第四階段 | pie、qqnorm、ecdf、density、lowess | 待做 |

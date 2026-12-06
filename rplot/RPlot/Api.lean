@@ -11,9 +11,11 @@ def defaultLabels (k : Nat) (names : Array String) : Array (Float × String) :=
 
 /-- 散佈圖與折線圖，等同 R 的 `plot(x, y)`。
     R 的 `type` 參數在 Lean 中名為 `kind`（`type` 是保留字）：
-    "p" 點、"l" 線、"b" 點加線。 -/
+    "p" 點、"l" 線、"b" 點加線。可指定 xlim/ylim 與自訂 y 軸刻度。 -/
 def plot (x y : Array Float) (kind : String := "p") (main : String := "")
-    (xlab : String := "") (ylab : String := "") (col : String := "black") : Plot :=
+    (xlab : String := "") (ylab : String := "") (col : String := "black")
+    (xlim ylim : Option (Float × Float) := none)
+    (yTicks : Array (Float × String) := #[]) : Plot :=
   let n := if x.size < y.size then x.size else y.size
   let xs := x.extract 0 n
   let ys := y.extract 0 n
@@ -22,7 +24,8 @@ def plot (x y : Array Float) (kind : String := "p") (main : String := "")
     else (Array.range n).map fun i => Prim.point xs[i]! ys[i]! col
   let lns : Array Prim :=
     if kind == "l" || kind == "b" then #[Prim.polyline xs ys col] else #[]
-  { main := main, xlab := xlab, ylab := ylab, prims := pts ++ lns }
+  { main := main, xlab := xlab, ylab := ylab, prims := pts ++ lns,
+    xlim := xlim, ylim := ylim, yTicks := yTicks }
 
 /-- 在既有的圖上加折線，等同 R 的 `lines`。 -/
 def lines (p : Plot) (x y : Array Float) (col : String := "black") : Plot :=
@@ -36,6 +39,55 @@ def points (p : Plot) (x y : Array Float) (col : String := "black") : Plot :=
 /-- 加一條直線 y = a + b·x，等同 R 的 `abline(a, b)`。 -/
 def abline (p : Plot) (a b : Float) (col : String := "red") : Plot :=
   { p with prims := p.prims.push (.abline a b col) }
+
+/-- 加一條水平線 y = h，等同 R 的 `abline(h = h)`。 -/
+def ablineH (p : Plot) (h : Float) (col : String := "red") : Plot :=
+  { p with prims := p.prims.push (.ablineH h col) }
+
+/-- 加一條垂直線 x = v，等同 R 的 `abline(v = v)`。 -/
+def ablineV (p : Plot) (v : Float) (col : String := "red") : Plot :=
+  { p with prims := p.prims.push (.ablineV v col) }
+
+/-- 在座標上加文字，等同 R 的 `text(x, y, labels)`。 -/
+def text (p : Plot) (x y : Float) (label : String) (col : String := "black") : Plot :=
+  { p with prims := p.prims.push (.text x y label col) }
+
+/-- 加線段，等同 R 的 `segments(x0, y0, x1, y1)`（單段版本）。 -/
+def segments (p : Plot) (x0 y0 x1 y1 : Float) (col : String := "black") : Plot :=
+  { p with prims := p.prims.push (.seg x0 y0 x1 y1 col) }
+
+/-- 加帶箭頭的線段，等同 R 的 `arrows(x0, y0, x1, y1)`（單支版本）。 -/
+def arrows (p : Plot) (x0 y0 x1 y1 : Float) (col : String := "black") : Plot :=
+  { p with prims := p.prims.push (.arrow x0 y0 x1 y1 col) }
+
+/-- 加多邊形（填色 + 邊框），等同 R 的 `polygon(x, y)`。 -/
+def polygon (p : Plot) (xs ys : Array Float) (fill : String := "lightblue")
+    (stroke : String := "black") : Plot :=
+  { p with prims := p.prims.push (.polygon xs ys fill stroke) }
+
+/-- 畫函數曲線 f(x)，x 取 n 點（含端點），等同 R 的 `curve(f, from, to)`。
+    R 的 `from`/`to` 參數在 Lean 中名為 `x0`/`x1`。 -/
+def curve (f : Float → Float) (x0 x1 : Float) (n : Nat := 101) (kind : String := "l")
+    (main : String := "") (xlab : String := "x") (ylab : String := "f(x)")
+    (col : String := "black") : Plot :=
+  let xs := if n <= 1 then #[x0] else
+    (Array.range n).map fun i => x0 + (x1 - x0) * i.toFloat / (n - 1).toFloat
+  let ys := xs.map f
+  plot xs ys kind main xlab ylab col
+
+/-- 在既有的圖上畫函數曲線（`curve` 的 add = TRUE 版本）。 -/
+def curveAdd (p : Plot) (f : Float → Float) (x0 x1 : Float) (n : Nat := 101)
+    (col : String := "red") : Plot :=
+  let xs := if n <= 1 then #[x0] else
+    (Array.range n).map fun i => x0 + (x1 - x0) * i.toFloat / (n - 1).toFloat
+  lines p xs (xs.map f) col
+
+/-- 事後修改標題與軸標籤（空字串代表不變），等同 R 的 `title(main=, xlab=, ylab=)`。 -/
+def title (p : Plot) (main : String := "") (xlab : String := "") (ylab : String := "") : Plot :=
+  { p with
+    main := if main == "" then p.main else main,
+    xlab := if xlab == "" then p.xlab else xlab,
+    ylab := if ylab == "" then p.ylab else ylab }
 
 /-- 直方圖，等同 R 的 `hist(x)`。組數採 Sturges 規則 ⌈log₂n + 1⌉，
     組界取整齊的刻度，區間為左開右閉，第一組包含最小值（與 R 的預設相同）。 -/
