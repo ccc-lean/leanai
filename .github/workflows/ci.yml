@@ -1,0 +1,122 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+# 同分支的新推送會取消尚未完成的舊 run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write   # release job 需要建立 GitHub Release
+
+jobs:
+  test:
+    name: 建置與測試
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 快取 elan 工具鏈與建置產物
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            .lake
+            lib/.lake
+            complex/.lake
+            tensor/.lake
+            rstat/.lake
+            rplot/.lake
+            ml/.lake
+            nn/.lake
+            world/.lake
+          key: lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('**/lakefile.lean', '**/lake-manifest.json') }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
+
+      - name: 安裝 elan（依 lean-toolchain 安裝 Lean 4.36.0）
+        run: |
+          set -e
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: 版本資訊
+        run: |
+          lake --version
+          lean --version
+
+      # 根套件 require 全部子套件，一次建置即驗證整體可編譯
+      - name: 建置全部套件（lake build）
+        run: lake build
+
+      - name: tensor Demo
+        run: lake env lean --run Demo.lean
+        working-directory: tensor
+
+      - name: complex Demo
+        run: lake env lean Demo.lean
+        working-directory: complex
+
+      - name: world Demo
+        run: lake env lean Demo.lean
+        working-directory: world
+
+      - name: nn Demo（線性迴歸、XOR、minibatch、dropout 梯度檢查）
+        run: lake env lean Demo.lean
+        working-directory: nn
+
+      - name: nn gpt 冒煙測試（200 步）
+        run: lake exe gpt input.txt 200
+        working-directory: nn
+
+      - name: ml 測試（40 項結構性檢查）
+        run: lake env lean --run tests/Check.lean
+        working-directory: ml
+
+      - name: rplot 測試
+        run: lake env lean --run tests/Check.lean
+        working-directory: rplot
+
+      - name: rstat 測試（與 SciPy 參考值比對）
+        run: |
+          pip3 install --quiet scipy
+          sh tests/run_check.sh
+        working-directory: rstat
+
+  release:
+    name: 建立 GitHub Release
+    runs-on: ubuntu-latest
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝 elan
+        run: |
+          set -e
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: 建置全部套件
+        run: lake build
+
+      - name: 打包原始碼 tarball（不含 .lake）
+        run: |
+          tar --exclude-vcs --exclude='*/.lake' --exclude='.lake' \
+              -czf "leanai-${GITHUB_REF_NAME}.tar.gz" .
+
+      - name: 建立 Release 並附上 tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            "leanai-${GITHUB_REF_NAME}.tar.gz"

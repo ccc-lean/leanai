@@ -1,5 +1,7 @@
 # leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
 
+[![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
+
 專案名稱為 `leanai`，由八個子專案組成：`lib`（通用工具）、`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
 全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 八個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部八個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
