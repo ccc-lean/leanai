@@ -24,10 +24,12 @@ def run (e : Except String α) : IO α :=
 def main : IO Unit := do
   let mut results : Array Bool := #[]
 
-  -- 線性方程組：[[2,1],[1,3]] x = [3,5] 的解為 [0.8, 1.4]
-  let x ← run (solveLinearSystem #[#[2, 1], #[1, 3]] #[3, 5])
-  results := results.push (← check "solveLinearSystem [[2,1],[1,3]]·x=[3,5] = [0.8, 1.4]"
-    (x.size == 2 && closeTo x[0]! 0.8 && closeTo x[1]! 1.4))
+  -- 線性方程組（用 tensor 的解線性系統）：[[2,1],[1,3]] x = [3,5] 的解為 [0.8, 1.4]
+  let xSol ← run (Tensor.NDArray.solve
+    ((Tensor.NDArray.ofList2D [[2.0, 1.0], [1.0, 3.0]]).toOption.get!)
+    (Tensor.NDArray.ofList [3.0, 5.0]))
+  results := results.push (← check "NDArray.solve [[2,1],[1,3]]·x=[3,5] = [0.8, 1.4]"
+    (xSol.data.size == 2 && closeTo xSol.data[0]! 0.8 && closeTo xSol.data[1]! 1.4))
 
   -- 線性迴歸：y = 2x + 1（無雜訊）應還原 coef=2、intercept=1
   let X0 : Array (Array Float) := (Array.range 5).map fun i => #[i.toFloat]
@@ -89,7 +91,7 @@ def main : IO Unit := do
      closeTo f1c0 (2.0 / 3.0) && closeTo f1c1 (4.0 / 5.0)))
 
   -- StandardScaler：轉換後均值 0、標準差 1
-  let Xt ← run (StandardScaler.fitTransform Xc)
+  let Xt ← run (RStat.StandardScaler.fitTransform Xc)
   let col0 := Xt.map (·[0]!)
   let mu := col0.foldl (· + ·) 0 / col0.size.toFloat
   let ss := col0.foldl (fun acc v => acc + (v - mu) * (v - mu)) 0 / (col0.size - 1).toFloat
@@ -97,7 +99,7 @@ def main : IO Unit := do
     (closeTo mu 0 && closeTo (Float.sqrt ss) 1))
 
   -- MinMaxScaler：轉換後落在 [0, 1] 且極值正確
-  let mm ← run (MinMaxScaler.fit Xc)
+  let mm ← run (RStat.MinMaxScaler.fit Xc)
   let Xmm ← run (mm.transform Xc)
   let col1 := Xmm.map (·[0]!)
   results := results.push (← check "MinMaxScaler 轉換後極值為 0 與 1"

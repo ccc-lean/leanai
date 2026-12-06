@@ -14,17 +14,17 @@ def run (e : Except String α) : IO α :=
     用瀏覽器顯示（Ctrl-C 結束伺服器）。 -/
 def main : IO Unit := do
   -- 1. 線性迴歸：y = 2x + 1 + 雜訊 → 資料點與預測線
-  let mut s := 42
+  let mut rng := RStat.Rng.setSeed 42
   let mut X : Array (Array Float) := #[]
   let mut y : Array Float := #[]
   for i in [0:20] do
     let x := i.toFloat
-    s := nextRand s
-    let u1 := (s % 1000).toFloat / 1000
-    s := nextRand s
-    let u2 := (s % 1000).toFloat / 1000
+    let (b1, rng1) := RStat.Rng.nextBounded rng 1000
+    let (b2, rng2) := RStat.Rng.nextBounded rng1 1000
+    rng := rng2
     X := X.push #[x]
-    y := y.push (2 * x + 1 + (u1 + u2 - 1))
+    let noise := b1.toFloat / 1000 + b2.toFloat / 1000 - 1
+    y := y.push (2 * x + 1 + noise)
   let model ← run (LinearRegression.fit X y)
   let p1 := plotRegression X y model
     s!"線性迴歸：y = {model.coef[0]!}x + {model.intercept}" "x" "y"

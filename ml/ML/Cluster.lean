@@ -1,5 +1,7 @@
 import ML.Preprocess
 
+import RStat
+
 namespace ML
 
 /-- k-means 分群結果，對應 sklearn `KMeans` 擬合後的屬性。 -/
@@ -29,13 +31,13 @@ def kMeans (X : Array (Array Float)) (k : Nat)
     throw s!"kMeans: k 必須在 1..{X.size}，但得到 {k}"
   let n := X.size
   let p := X[0]!.size
-  -- 初始群心：以種子挑 k 個相異樣本
-  let mut s := seed
+  -- 初始群心：以種子（PCG32，見 RStat.Rng）挑 k 個相異樣本
+  let mut rng := RStat.Rng.setSeed (UInt64.ofNat seed)
   let mut chosen : Array Nat := #[]
   let mut isChosen : Array Bool := Array.replicate n false
   while chosen.size < k do
-    s := nextRand s
-    let i := s % n
+    let (i, rng') := RStat.Rng.nextBounded rng n
+    rng := rng'
     unless isChosen[i]! do
       isChosen := isChosen.set! i true
       chosen := chosen.push i

@@ -1,37 +1,6 @@
-namespace ML
+import Tensor
 
-/-- 以高斯消去法（含部分軸選）解線性方程組 `a · x = b`。 -/
-def solveLinearSystem (a : Array (Array Float)) (b : Array Float) :
-    Except String (Array Float) := do
-  let n := a.size
-  unless n > 0 && a.all (fun row => row.size == n) do
-    throw "solveLinearSystem: a 必須是方陣"
-  unless b.size == n do
-    throw s!"solveLinearSystem: b 長度應為 {n}，但得到 {b.size}"
-  -- 增廣矩陣
-  let mut m : Array (Array Float) := (Array.range n).map fun i => a[i]!.push b[i]!
-  for col in [0:n] do
-    -- 選軸：找絕對值最大的主元
-    let mut piv := col
-    for r in [col + 1:n] do
-      if Float.abs m[r]![col]! > Float.abs m[piv]![col]! then piv := r
-    unless Float.abs m[piv]![col]! > 1e-12 do
-      throw "solveLinearSystem: 矩陣為奇異（無唯一解）"
-    let tmp := m[col]!
-    m := m.set! col m[piv]!
-    m := m.set! piv tmp
-    -- 前向消去
-    for r in [col + 1:n] do
-      let f := m[r]![col]! / m[col]![col]!
-      m := m.set! r ((m[r]!.zip m[col]!).map fun q => q.1 - f * q.2)
-  -- 回代
-  let mut x : Array Float := Array.replicate n 0
-  for i in [0:n] do
-    let i := n - 1 - i
-    let s := (Array.range (n - 1 - i)).foldl
-      (fun acc j => acc - m[i]![i + 1 + j]! * x[i + 1 + j]!) m[i]![n]!
-    x := x.set! i (s / m[i]![i]!)
-  return x
+namespace ML
 
 /-- 線性迴歸模型，等同 sklearn 的 `LinearRegression`（含截距）。 -/
 structure LinearRegression where
@@ -68,7 +37,10 @@ def fit (X : Array (Array Float)) (y : Array Float) (ridge : Float := 0) :
   let xtxR := (Array.range d).map fun i =>
     if i == 0 then xtx[i]!
     else xtx[i]!.set! i (xtx[i]![i]! + ridge)
-  let w ← solveLinearSystem xtxR xty
+  -- 解正規方程組：用 tensor 的線性求解（含部分軸選主元的高斯消去）
+  let aND ← Tensor.NDArray.ofList2D (xtxR.toList.map (·.toList))
+  let wND ← Tensor.NDArray.solve aND (Tensor.NDArray.ofList xty.toList)
+  let w := wND.data
   return { coef := w.drop 1, intercept := w[0]! }
 
 /-- 預測多筆資料。 -/

@@ -10,16 +10,15 @@ def run (e : Except String α) : IO α :=
 
 def main : IO Unit := do
   -- 1. 線性迴歸：y = 2x + 1 + 雜訊（種子固定，可重現）
-  let mut s := 42
+  let mut rng := RStat.Rng.setSeed 42
   let mut X : Array (Array Float) := #[]
   let mut y : Array Float := #[]
   for i in [0:20] do
     let x := i.toFloat
-    s := nextRand s
-    let u1 := (s % 1000).toFloat / 1000
-    s := nextRand s
-    let u2 := (s % 1000).toFloat / 1000
-    let noise := u1 + u2 - 1
+    let (b1, rng1) := RStat.Rng.nextBounded rng 1000
+    let (b2, rng2) := RStat.Rng.nextBounded rng1 1000
+    rng := rng2
+    let noise := b1.toFloat / 1000 + b2.toFloat / 1000 - 1
     X := X.push #[x]
     y := y.push (2 * x + 1 + noise)
   let model ← run (LinearRegression.fit X y)
@@ -59,7 +58,7 @@ def main : IO Unit := do
 
   -- 5. 標準化與資料切分
   IO.println "── StandardScaler 與 train_test_split"
-  let Xt ← run (StandardScaler.fitTransform Xc)
+  let Xt ← run (RStat.StandardScaler.fitTransform Xc)
   let (Xtr, Xte, ytr, yte) ← run (trainTestSplit Xc yc 0.33 7)
   let col0 := Xt.map (·[0]!)
   let m := col0.foldl (· + ·) 0 / col0.size.toFloat

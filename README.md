@@ -14,7 +14,7 @@
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
 
-`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`，`rplot` 依賴 `rstat`，因此這些資料夾必須放在同一層。`rstat` 本身沒有依賴，可以獨立使用。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`rstat` 依賴 `tensor`（矩陣運算）與 `tensor` 的 `complex`；`rplot` 依賴 `rstat`；`ml` 依賴 `tensor`、`rstat`（亂數、抽樣、縮放器）與 `rplot`，因此這些資料夾必須放在同一層。`complex` 本身沒有依賴，可以獨立使用。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 

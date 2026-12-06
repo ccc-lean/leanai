@@ -1,3 +1,5 @@
+import Tensor
+import RStat
 import ML.Metrics
 import ML.Preprocess
 import ML.LinearModel

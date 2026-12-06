@@ -88,8 +88,8 @@
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | 15 種分佈 d/p/q/r、描述統計、`t.test`、117 頭 SciPy 比對 | — |
-| 🔄 ml 搬遷 | RNG/抽樣/Scaler 進 rstat、ml 改用 tensor、刪 solveLinearSystem | 待做 |
-| ⬜ 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor | 待做 |
+| ✅ ml 搬遷 | RNG/抽樣/Scaler 進 rstat（PCG32 與 Python 參考實作逐值一致）、ml 改用 tensor、刪 solveLinearSystem、12 項測試全過 | 完成 |
+| 🔄 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor（Scaler 已隨搬遷完成） | 進行中 |
 | ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
 | ⬜ 第三階段 | 八種假設檢定 | 待做 |
 | ⬜ 第四階段 | lm + summary + predict | 待做 |
