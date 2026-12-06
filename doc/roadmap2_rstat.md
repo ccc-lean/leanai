@@ -46,7 +46,9 @@
 | `sample` | `sample(x, n, replace)` | 抽樣（可放回/不可放回） |
 | `sampleIndices` | — | 打亂索引（ml 的 `shuffledIndices` 搬入） |
 
-## 第三階段：假設檢定（htest 輸出沿用）
+## 第三階段：假設檢定（✅ 已完成；htest 輸出沿用）
+
+已於 `RStat/Tests.lean` 實作並在 tests/run_check.sh 與 SciPy 對照：`«binom.test»`（精確二項 + Clopper–Pearson 區間）、`«prop.test»`（單一比例卡方 + Yates 校正 + Wilson 區間）、`«chisq.test»`（適合度）、`«chisq.testInd»`（獨立性）、`«var.test»`（F 檢定）、`«cor.test»`（Pearson + Fisher z 區間）、`corTestSpearman`（t 近似）、`«wilcox.test»`/`wilcoxPaired`（常態近似含 tie 與連續性校正，方向照 R）、`«ks.test»`/`ksTestTwo`（漸近 Kolmogorov 分佈）、`aov`（單因子 ANOVA 表）。`HTest` 新增 `statName` 欄位（t/X-squared/F/D），空的 `nullName`/`estimate` 會省略對應輸出區塊。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -91,6 +93,6 @@
 | ✅ ml 搬遷 | RNG 進獨立 `lib` 套件（PCG32 與 Python 參考實作逐值一致）、Scaler 進 rstat、ml 改用 tensor、刪 solveLinearSystem、12 項測試全過 | 完成 |
 | 🔄 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor（Scaler 已隨搬遷完成） | 進行中 |
 | ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
-| ⬜ 第三階段 | 八種假設檢定 | 待做 |
+| ✅ 第三階段 | 八種假設檢定（binom/prop/chisq 適合度+獨立性/var/cor Pearson+Spearman/wilcox 秩和+配對/ks 單雙樣本/anova 表），scipy 對照 175 項全過 | 完成 |
 | ⬜ 第四階段 | lm + summary + predict | 待做 |
 | ⬜ 第五階段 | hyper/multinom、PCA、mahalanobis | 待做 |

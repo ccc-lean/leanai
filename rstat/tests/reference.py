@@ -1,5 +1,6 @@
 """以 SciPy 計算參考值，並與 Lean 端 tests/Check.lean 的輸出逐項比對。"""
 import os
+import math
 import sys
 import numpy as np
 from scipy import stats
@@ -69,12 +70,71 @@ xr = np.array([1.0, 2.0, 2.0, 4.0, 5.0, 5.0, 5.0, 8.0])
 put("skewness_x", stats.skew(xr, bias=True))
 put("kurtosis_x", stats.kurtosis(xr, fisher=True, bias=True))
 put("iqr_x", stats.iqr(xr))
-put("mad_x", stats.median_abs_deviation(xr, scale="normal"))
+put("mad_x", 1.4826 * stats.median_abs_deviation(xr))  # R 的 mad 常數
 Xm = np.column_stack([before, after])
 put("covmat_00", np.cov(Xm, rowvar=False)[0, 0])
 put("covmat_01", np.cov(Xm, rowvar=False)[0, 1])
 put("covmat_11", np.cov(Xm, rowvar=False)[1, 1])
 put("cormat_01", np.corrcoef(Xm, rowvar=False)[0, 1])
+# 敘述統計補完：rank 與 table
+for i, rv in enumerate(stats.rankdata(xr, method="average")):
+    put(f"rank_{i}", rv)
+for v, c in zip(*np.unique(xr, return_counts=True)):
+    put(f"tbl_c_{int(v)}", c)
+# 假設檢定
+bt = stats.binomtest(65, 100, 0.5)
+put("binom stat", 65)
+put("binom df", 100)
+put("binom p", bt.pvalue)
+ci_cp = bt.proportion_ci(method="exact")
+put("binom lo", ci_cp.low)
+put("binom hi", ci_cp.high)
+O = [80.0, 20.0]; E = [50.0, 50.0]
+stat_prop = sum((o - e) ** 2 / e for o, e in zip(O, E))
+put("prop stat", stat_prop)
+put("prop df", 1)
+put("prop p", 1 - stats.chi2.cdf(stat_prop, 1))
+phat, zq, nn = 0.8, stats.norm.ppf(0.975), 100
+denom = 1 + zq ** 2 / nn
+center = phat + zq ** 2 / (2 * nn)
+half = zq * math.sqrt(phat * (1 - phat) / nn + zq ** 2 / (4 * nn ** 2))
+put("prop lo", (center - half) / denom)
+put("prop hi", (center + half) / denom)
+put("chisqgof stat", stats.chisquare([10, 20, 30]).statistic)
+put("chisqgof df", 2)
+put("chisqgof p", stats.chisquare([10, 20, 30]).pvalue)
+put("chisqgof lo", 0)
+put("chisqgof hi", 0)
+cind = stats.chi2_contingency([[10, 20], [20, 30]], correction=False)
+put("chisqind stat", cind.statistic)
+put("chisqind df", 1)
+put("chisqind p", cind.pvalue)
+put("chisqind lo", 0)
+put("chisqind hi", 0)
+F_v = np.var(before, ddof=1) / np.var(after, ddof=1)
+put("vartest stat", F_v)
+put("vartest df", 9)
+put("vartest p", 2 * min(stats.f.cdf(F_v, 9, 9), 1 - stats.f.cdf(F_v, 9, 9)))
+put("vartest lo", F_v / stats.f.ppf(0.975, 9, 9))
+put("vartest hi", F_v / stats.f.ppf(0.025, 9, 9))
+xp5 = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+yp5 = np.array([2.0, 1.0, 4.0, 3.0, 5.0])
+pr = stats.pearsonr(xp5, yp5)
+put("cortest stat", pr.statistic * math.sqrt(3 / (1 - pr.statistic ** 2)))  # t 統計量
+put("cortest df", 3)
+put("cortest p", pr.pvalue)
+z_f = math.atanh(pr.statistic)
+se_f = 1 / math.sqrt(5 - 3)
+put("cortest lo", math.tanh(z_f - stats.norm.ppf(0.975) * se_f))
+put("cortest hi", math.tanh(z_f + stats.norm.ppf(0.975) * se_f))
+put("spearman_p", stats.spearmanr(xp5, yp5).pvalue)
+put("wilcox_p", stats.mannwhitneyu([1., 2., 3., 4., 5.], [2., 3., 4., 5., 6.], method="asymptotic").pvalue)
+put("wilcoxp_p", stats.wilcoxon([1., 2., 3., 4., 5.], [2., 1., 4., 3., 5.], correction=True, mode="asymptotic").pvalue)
+ksr = stats.kstest([1., 2., 3., 4., 5.], "norm", method="asymp")
+put("ks_stat", ksr.statistic)
+put("ks_p", ksr.pvalue)
+put("anova_f", stats.f_oneway([1., 2., 3.], [2., 3., 4.], [5., 6., 7.]).statistic)
+put("anova_p", stats.f_oneway([1., 2., 3.], [2., 3., 4.], [5., 6., 7.]).pvalue)
 
 tt("t1", stats.ttest_1samp(before, 0))
 tt("t1mu", stats.ttest_1samp(before, 5.5))

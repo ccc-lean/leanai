@@ -79,6 +79,21 @@ def main : IO Unit := do
   IO.println s!"rbinom(10, 0.3) 10000 樣本 均值 {fmtFixed (mean (ks.map (fun (k : Nat) => k.toFloat))) 6}               -- 理論 3"
   IO.println ""
 
+  IO.println "=== 假設檢定（第三階段；輸出格式與 R 相近）==="
+  showTest («binom.test» 65 100 0.5)
+  showTest («prop.test» 80 100 0.5)
+  showTest («chisq.test» #[10.0, 20.0, 30.0])
+  showTest («chisq.testInd» #[#[10.0, 20.0], #[20.0, 30.0]])
+  showTest («var.test» #[1.0, 2.0, 3.0, 4.0, 5.0] #[2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+  showTest («cor.test» #[1.0, 2.0, 3.0, 4.0, 5.0] #[2.0, 1.0, 4.0, 3.0, 5.0])
+  showTest (corTestSpearman #[1.0, 2.0, 3.0, 4.0, 5.0] #[2.0, 1.0, 4.0, 3.0, 5.0])
+  showTest («wilcox.test» #[1.0, 2.0, 3.0, 4.0, 5.0] #[2.0, 3.0, 4.0, 5.0, 6.0])
+  showTest (wilcoxPaired #[1.0, 2.0, 3.0, 4.0, 5.0] #[2.0, 1.0, 4.0, 3.0, 5.0])
+  showTest («ks.test» #[1.0, 2.0, 3.0, 4.0, 5.0] (fun v => pnorm v))
+  match aov #[#[1.0, 2.0, 3.0], #[2.0, 3.0, 4.0], #[5.0, 6.0, 7.0]] with
+  | .ok a => IO.println a
+  | .error e => IO.println s!"錯誤：{e}"
+
   IO.println "=== t 檢定（輸出格式與 R 相近）==="
   showTest («t.test» before (some after))
   showTest («t.test» before (some after) (varEqual := true))

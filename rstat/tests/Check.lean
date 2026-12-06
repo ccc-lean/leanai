@@ -81,28 +81,56 @@ def main : IO Unit := do
   line "dnbinom_4_5_0.3" (dnbinom 4 5 0.3)
   line "pnbinom_6_5_0.3" (pnbinom 6 5 0.3)
   line "qnbinom_0.5_5_0.3" (qnbinom 0.5 5 0.3).toFloat
-  -- 敘述統計補完（rank/skewness/kurtosis/IQR/mad/covMatrix/corMatrix）
+  -- 敘述統計補完（rank/skewness/kurtosis/IQR/mad/table/covMatrix/corMatrix）
   let xr : Array Float := #[1.0, 2.0, 2.0, 4.0, 5.0, 5.0, 5.0, 8.0]
   let rk := rank xr
-  results := results.push (← check "rank（并列平均）"
-    (rk.size == 8 && closeTo rk[0]! 1 && closeTo rk[1]! 2.5 && closeTo rk[4]! 6 && closeTo rk[7]! 8))
+  for i in [0:rk.size] do
+    line s!"rank_{i}" rk[i]!
   line "skewness_x" (skewness xr)
   line "kurtosis_x" (kurtosis xr)
   line "iqr_x" (IQR xr)
   line "mad_x" (mad xr)
   let tbl := table xr
-  results := results.push (← check "table 次數表"
-    (tbl.size == 5 && tbl[0]!.1 == 1.0 && tbl[0]!.2 == 1 && tbl[3]!.1 == 5.0 && tbl[3]!.2 == 3))
+  for p in tbl do
+    line s!"tbl_c_{fmtFixed p.1 0}" p.2.toFloat
   let Xm : Array (Array Float) := (Array.range before.size).map fun i => #[before[i]!, after[i]!]
-  let cm2 ← run (covMatrix Xm)
-  results := results.push (← check "covMatrix 對角 = var、非對角 = cov"
-    (closeTo cm2[0]![0]! (var before) && closeTo cm2[1]![1]! (var after) &&
-     closeTo cm2[0]![1]! (cov before after)))
-  line "covmat_00" cm2[0]![0]!
-  line "covmat_01" cm2[0]![1]!
-  line "covmat_11" cm2[1]![1]!
-  let rm2 ← run (corMatrix Xm)
-  line "cormat_01" rm2[0]![1]!
+  match covMatrix Xm with
+  | .ok cm2 => do
+    line "covmat_00" cm2[0]![0]!
+    line "covmat_01" cm2[0]![1]!
+    line "covmat_11" cm2[1]![1]!
+  | .error e => IO.println s!"covMatrix ERR {e}"
+  match corMatrix Xm with
+  | .ok rm2 => line "cormat_01" rm2[0]![1]!
+  | .error e => IO.println s!"corMatrix ERR {e}"
+  let xp5 : Array Float := #[1.0, 2.0, 3.0, 4.0, 5.0]
+  let yp5 : Array Float := #[2.0, 1.0, 4.0, 3.0, 5.0]
+  -- 假設檢定（第三階段）
+  tline "binom" («binom.test» 65 100 0.5)
+  tline "prop" («prop.test» 80 100 0.5 false)
+  tline "chisqgof" («chisq.test» #[10.0, 20.0, 30.0])
+  tline "chisqind" («chisq.testInd» #[#[10.0, 20.0], #[20.0, 30.0]])
+  tline "vartest" («var.test» before after)
+  tline "cortest" («cor.test» xp5 yp5)
+  match corTestSpearman xp5 yp5 with
+  | .ok sp2 => line "spearman_p" sp2.pValue
+  | .error e => IO.println s!"spearman ERR {e}"
+  match «wilcox.test» xp5 #[2.0, 3.0, 4.0, 5.0, 6.0] with
+  | .ok wt2 => line "wilcox_p" wt2.pValue
+  | .error e => IO.println s!"wilcox ERR {e}"
+  match wilcoxPaired xp5 yp5 with
+  | .ok wp2 => line "wilcoxp_p" wp2.pValue
+  | .error e => IO.println s!"wilcoxPaired ERR {e}"
+  match «ks.test» xp5 (fun v => pnorm v) with
+  | .ok ks1 => do
+    line "ks_stat" ks1.statistic
+    line "ks_p" ks1.pValue
+  | .error e => IO.println s!"ks ERR {e}"
+  match aov #[#[1.0, 2.0, 3.0], #[2.0, 3.0, 4.0], #[5.0, 6.0, 7.0]] with
+  | .ok a1 => do
+    line "anova_f" a1.fStat
+    line "anova_p" a1.pValue
+  | .error e => IO.println s!"aov ERR {e}"
   tline "t1" («t.test» before)
   tline "t1mu" («t.test» before (mu := 5.5))
   tline "t1less" («t.test» before (alternative := .less))

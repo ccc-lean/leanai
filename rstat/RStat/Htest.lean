@@ -15,13 +15,14 @@ inductive Alt where
 structure HTest where
   method : String
   dataName : String
+  statName : String      -- 統計量的名稱（t、X-squared、F、D…）
   statistic : Float
   parameter : Float
   pValue : Float
   confInt : Float × Float
   confLevel : Float
   estimate : List (String × Float)
-  nullName : String
+  nullName : String      -- 空字串時不印 alternative 行（卡方／KS 等檢定）
   nullValue : Float
   alternative : Alt
   stdErr : Float
@@ -52,28 +53,33 @@ def altLine (h : HTest) : String :=
 def padLeft (s : String) (w : Nat) : String :=
   String.join (List.replicate (w - s.length) " ") ++ s
 
-/-- 以與 R 相近的版面輸出 htest 結果。 -/
+/-- 以與 R 相近的版面輸出 htest 結果。卡方／KS 等檢定以空的 `nullName`
+    略過 alternative 行、空的 `estimate` 略過估計值區塊。 -/
 def HTest.format (h : HTest) : String :=
   let (lo, hi) := h.confInt
   let cols := h.estimate.map fun (nm, v) =>
     let vs := fmtSig v 4
     let w := if nm.length > vs.length then nm.length else vs.length
     (padLeft nm w, padLeft vs w)
-  String.intercalate "\n" [
+  let head : Array String := #[
     "",
     "\t" ++ h.method,
     "",
     "data:  " ++ h.dataName,
-    "t = " ++ fmtNum h.statistic 4 ++ ", df = " ++ fmtNum h.parameter 4
-      ++ ", p-value = " ++ fmtPval h.pValue,
-    "alternative hypothesis: " ++ altLine h,
-    fmtNum (h.confLevel * 100) 4 ++ " percent confidence interval:",
-    " " ++ fmtSig lo 4 ++ " " ++ fmtSig hi 4,
-    "sample estimates:",
-    String.intercalate " " (cols.map (·.1)),
-    String.intercalate " " (cols.map (·.2)),
-    ""
-  ]
+    h.statName ++ " = " ++ fmtNum h.statistic 4 ++ ", df = " ++ fmtNum h.parameter 4
+      ++ ", p-value = " ++ fmtPval h.pValue]
+  let altPart : Array String :=
+    if h.nullName == "" then #[] else #["alternative hypothesis: " ++ altLine h]
+  let ciPart : Array String :=
+    if h.confInt.1 == 0 && h.confInt.2 == 0 then #[]
+    else #[fmtNum (h.confLevel * 100) 4 ++ " percent confidence interval:",
+      " " ++ fmtSig lo 4 ++ " " ++ fmtSig hi 4]
+  let estPart : Array String :=
+    if h.estimate.isEmpty then #[]
+    else #["sample estimates:",
+      String.intercalate " " (cols.map (·.1)),
+      String.intercalate " " (cols.map (·.2))]
+  String.intercalate "\n" ((head ++ altPart ++ ciPart ++ estPart ++ #[""]).toList)
 
 instance : ToString HTest := ⟨HTest.format⟩
 
@@ -89,7 +95,7 @@ def oneSampleTest (x : Array Float) (mu conf : Float) (alt : Alt)
   let (p, ci) := tPvalCI t df se mu conf alt
   pure { method := method, dataName := dataName, statistic := t, parameter := df,
          pValue := p, confInt := ci, confLevel := conf, estimate := [(estName, m)],
-         nullName := nullName, nullValue := mu, alternative := alt, stdErr := se }
+         statName := "t", nullName := nullName, nullValue := mu, alternative := alt, stdErr := se }
 
 /-- 雙樣本 t 檢定：`varEqual = false` 時為 Welch 檢定。 -/
 def twoSampleTest (x y : Array Float) (mu conf : Float) (alt : Alt) (varEqual : Bool) :
@@ -118,7 +124,7 @@ def twoSampleTest (x y : Array Float) (mu conf : Float) (alt : Alt) (varEqual : 
   pure { method := method, dataName := "x and y", statistic := t, parameter := df,
          pValue := p, confInt := ci, confLevel := conf,
          estimate := [("mean of x", mx), ("mean of y", my)],
-         nullName := "difference in means", nullValue := mu, alternative := alt, stdErr := se }
+         statName := "t", nullName := "difference in means", nullValue := mu, alternative := alt, stdErr := se }
 
 /-- 成對 t 檢定：對差值 x - y 做單樣本檢定。 -/
 def pairedTest (x y : Array Float) (mu conf : Float) (alt : Alt) : Except String HTest := do
