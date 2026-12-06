@@ -4,15 +4,22 @@ import NN.Layers
 namespace NN
 open Tensor
 
-/-- SGD 更新：p ← p - lr · g。 -/
-def sgdUpdate (lr : Float) (params grads : List (NDArray Float)) :
+/-- SGD 更新（含 L2 weight decay）：p ← p − lr · (g + wd · p)；
+    `wd = 0` 時即一般 SGD。 -/
+def sgdUpdateWd (lr wd : Float) (params grads : List (NDArray Float)) :
     Except String (List (NDArray Float)) :=
   match params, grads with
   | p :: ps, g :: gs => do
-    let p' ← NDArray.zipWith (fun (a b : Float) => a - lr * b) p g
-    let rest ← sgdUpdate lr ps gs
+    let g' ← NDArray.zipWith (fun (a b : Float) => a + wd * b) g p
+    let p' ← NDArray.zipWith (fun (a b : Float) => a - lr * b) p g'
+    let rest ← sgdUpdateWd lr wd ps gs
     pure (p' :: rest)
   | _, _ => pure []
+
+/-- SGD 更新：p ← p - lr · g。 -/
+def sgdUpdate (lr : Float) (params grads : List (NDArray Float)) :
+    Except String (List (NDArray Float)) :=
+  sgdUpdateWd lr 0 params grads
 
 /-- 以 MSE 為損失的前向圖。 -/
 def mseGraph (model : Sequential) (x y : NDArray Float) : M Var := do
@@ -113,5 +120,13 @@ def fitMiniBatch (model : Sequential) (lr : Float) (x y : NDArray Float)
       tot := tot + l
     hist := hist.push (tot / batches.size.toFloat)
   return { model := m, losses := hist, lastLoss := hist.getD (hist.size - 1) 0 }
+
+/-! ## 學習率排程 -/
+
+/-- 簡單的階梯學習率排程（StepLR）：第 `step` 步（從 1 起算）的學習率為
+    `baseLR · gamma^(step / stepSize)`；`stepSize = 0` 時不衰減。 -/
+def stepLR (baseLR : Float) (stepSize : Nat) (gamma : Float) (step : Nat) : Float :=
+  if stepSize == 0 then baseLR
+  else baseLR * Float.pow gamma ((step / stepSize).toFloat)
 
 end NN

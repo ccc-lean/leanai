@@ -23,6 +23,23 @@ def linearLayer (inF outF seed : Nat) : Layer :=
   let b : NDArray Float := NDArray.zeros #[outF]
   .linear w b
 
+/-! ### Dropout -/
+
+/-- 產生 inverted dropout 遮罩：以保留機率 `1 − pDrop` 取 1，保留值再乘上
+    `1/(1 − pDrop)`（期望值不變）；`pDrop = 0` 時全為 1（恆等）。 -/
+def dropoutMask (shape : Array Nat) (pDrop : Float) (rng : Lib.Rng) :
+    NDArray Float × Lib.Rng :=
+  let pKeep := 1.0 - pDrop
+  let (m, r') := bernoulliMask shape pKeep rng
+  (m.map fun v => if v == 0 then 0 else v / pKeep, r')
+
+/-- 對 `a` 施加 dropout：遮罩（由 `dropoutMask` 產生）以常數 `input` 進計算圖，
+    前向為 `a · mask`，反向經 `mul` 的梯度規則自動正確。
+    推論時傳全 1 遮罩（或 `pDrop = 0` 的遮罩）即為恆等。 -/
+def dropoutVar (a : Var) (mask : NDArray Float) : M Var := do
+  let mv ← input mask
+  mul a mv
+
 /-- 依序套用各層的前向計算，參數節點在此建立。 -/
 def forwardLayers : List Layer → Var → M Var
   | [], x => pure x

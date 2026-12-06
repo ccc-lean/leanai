@@ -81,7 +81,18 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 | `trainStepBatch` | 單批訓練 | 現有 `trainStep` 本來就吃任意 [N,·]，直接重用 |
 | `fitMiniBatch` | 迭代 epoch | 每 epoch 洗牌 → 逐批更新 → 回報平均 loss；回傳最終模型與 loss 歷史 |
 
-## 第三階段：正規化與優化器補完
+## 第三階段：正規化與優化器補完（✅ 已完成）
+
+已於 `NN/Layers.lean`、`NN/Optim.lean`、`NN/Adam.lean` 實作：
+`dropoutMask`（inverted dropout 遮罩，保留值乘 `1/(1-pDrop)`）、
+`dropoutVar`（遮罩以常數 `input` 進圖，反向經 `mul` 自動正確；推論傳全 1 遮罩即恆等）、
+`sgdUpdateWd`（L2 weight decay，`sgdUpdate` 變成 `wd=0` 的特例）、
+`adamParamWd`/`adamStepWd`（AdamW 的 decoupled weight decay，動量不含 wd）、
+`AdamCfg` 新增 `wd` 欄位（預設 0，行為不變；`gptTrainStep` 改走 AdamW）、
+`stepLR`（階梯排程 `baseLR · gamma^(step/stepSize)`）。
+驗證：dropout 梯度檢查 loss=52、dL/dx=[4,0,12,16] 與手算一致；
+SGD/AdamW 零梯度時參數收縮至 0.95 且動量保持 0；`stepLR(0.1,100,0.5)` 在
+step 1/100/250 為 0.1/0.05/0.025；`mnist` 與 `gpt` 執行檔行為不變。
 
 | 項目 | PyTorch 對應 | 說明 |
 |---|---|---|
@@ -97,7 +108,7 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 | ✅ 第 0 階段 | `Tensor.Random`（rand/randn/uniform/bernoulliMask/randPerm/xavier/heNormal，包裝 Lib.Rng） | 完成 |
 | ✅ 第一階段 | nn 移除自帶 LCG，初始化與生成改用 `Tensor.Random`/`Lib.Rng` | 完成 |
 | ✅ 第二階段 | minibatch 訓練（splitBatches、trainStepBatch、fitMiniBatch + loss 歷史） | 完成 |
-| ⬜ 第三階段 | dropout、weight decay、學習率排程 | 待做 |
+| ✅ 第三階段 | dropoutMask/dropoutVar、sgdUpdateWd、AdamW（adamStepWd + AdamCfg.wd）、stepLR | 完成 |
 | ❌ 不做 | GPU/FFI、多頭注意力與KV快取、ONNX 匯出、混合精度 | 不做 |
 
 （`roadmap4_ml.md` 第五階段維持不做：digits、Pipeline、核 SVM、GBDT。）

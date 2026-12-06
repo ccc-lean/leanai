@@ -46,3 +46,38 @@ def fitMb' : Except String FitResult := fitMiniBatch mlp 0.5 xorX xorY 2 1500 42
 #eval fitMb.toOption.map (·.losses) == fitMb'.toOption.map (·.losses)
 -- 最終預測應接近 [0, 1, 1, 0]
 #eval fitMb.toOption.bind fun r => (predict r.model xorX).toOption
+
+-- 5. 正規化與排程（第三階段）
+-- 5a. 學習率排程（StepLR）：每 100 步乘 0.5
+#eval (stepLR 0.1 100 0.5 1, stepLR 0.1 100 0.5 100, stepLR 0.1 100 0.5 250)
+-- 預期 (0.1, 0.05, 0.025)
+
+-- 5b. weight decay（SGD）：零梯度時參數應向 0 收縮：1 − 0.1·(0 + 0.5·1) = 0.95
+#eval ((sgdUpdateWd 0.1 0.5 [{ shape := #[1], data := #[1.0] }]
+         [{ shape := #[1], data := #[0.0] }]).toOption.map (fun ps => ps.head!.data.toList))
+
+-- 5c. AdamW（decoupled）：零梯度時動量不受 wd 影響、參數收縮：1 − 0.1·0.5·1 = 0.95
+#eval ((adamParamWd 0.1 0.9 0.999 1e-8 0.5 1
+         { shape := #[1], data := #[1.0] } { shape := #[1], data := #[0.0] }
+         { shape := #[1], data := #[0.0] } { shape := #[1], data := #[0.0] }).toOption.map
+         fun r => (r.1.data.toList, r.2.1.data.toList, r.2.2.data.toList))
+-- 預期 ([0.95], 動量仍為 [0, 0])
+
+-- 5d. dropout 梯度檢查：loss = Σ maskᵢ·xᵢ²，dL/dxᵢ = maskᵢ·2xᵢ
+--     遮罩 [2,0,2,2]（pDrop=0.5 的 inverted 遮罩，一個位置丟掉）
+def dropoutGradDemo : Except String (List (Array Float)) := do
+  let mask : NDArray Float := { shape := #[2, 2], data := #[2.0, 0.0, 2.0, 2.0] }
+  let act : M Var := do
+    let x ← param { shape := #[2, 2], data := #[1.0, 2.0, 3.0, 4.0] }
+    let d ← dropoutVar x mask
+    let e ← mul d x
+    sum e
+  let (loss, tape) ← act.run #[]
+  let grads ← backward tape loss
+  pure (paramGrads tape grads |>.map (fun g => g.data))
+-- 前向 loss = 2·(1+9+16) = 52；梯度 = [2·2·1, 0, 2·2·3, 2·2·4] = [4, 0, 12, 16]
+#eval dropoutGradDemo
+#eval dropoutGradDemo.toOption.bind (fun gs => gs.head?.map (fun g => g.toList))
+
+-- 5e. dropoutMask：值只會是 0 或 1/(1-pDrop)
+#eval (dropoutMask #[4] 0.5 (Lib.Rng.setSeed 3)).1.data.toList

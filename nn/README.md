@@ -43,8 +43,8 @@ project/
     │   ├── Autograd.lean     # 計算圖、可微分運算、backward（含 gather）
     │   ├── Functional.lean   # mseLoss、logSoftmax、softmax、交叉熵
     │   ├── Layers.lean       # Layer、Sequential、參數初始化（Tensor.Random 的 Xavier 均勻）
-    │   ├── Optim.lean        # SGD、trainStep、fit、predict
-    │   ├── Adam.lean         # Adam、GPT 單步訓練
+    │   ├── Optim.lean        # SGD（含 weight decay）、minibatch 訓練（fitMiniBatch）、StepLR、predict
+    │   ├── Adam.lean         # Adam／AdamW、GPT 單步訓練
     │   ├── Transformer.lean  # 小型 GPT（因果注意力）、生成
     │   ├── Text.lean         # 字元字彙表、切行、EOS
     │   └── MNIST.lean        # MLP／CNN 模型、IDX 讀取、訓練、評估
