@@ -103,6 +103,12 @@ def makeFrozenLake (renderMode : RenderMode := .ansi) (grid : FrozenLake.Grid :=
       throw (IO.userError "FrozenLake: 回合已結束，請先呼叫 reset")
     unless a < 4 do
       throw (IO.userError s!"FrozenLake: 動作 {a} 超出範圍 0..3")
+    let n ← steps.get
+    -- gym 的 TimeLimit：200 步未到目標即結束（獎勵 0）
+    if n ≥ 200 then
+      doneR.set true
+      outcomeR.set "步數用盡"
+      return (0.0, true)
     let s ← st.get
     let k2 ← IO.rand 0 2
     let act : FrozenLake.Action := match a with
@@ -110,7 +116,6 @@ def makeFrozenLake (renderMode : RenderMode := .ansi) (grid : FrozenLake.Grid :=
     let r := if isSlippery then FrozenLake.stepSlippery grid s act k2
              else FrozenLake.step grid s act
     st.set r.state
-    let n ← steps.get
     steps.set (n + 1)
     total.modify (· + r.reward)
     if r.done then

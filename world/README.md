@@ -66,38 +66,38 @@ IO.println (← env2.render)
 回合結束後再 `step` 會擲出錯誤、`policy` 提供預設策略（動畫迴圈用）、
 `close` 保留介面。
 
-## 瀏覽器動畫（`World.Animate`，`render_mode="human"`）
+## 執行檔：`render_mode` 由命令列決定
 
-前置：`leanweb` 以 git submodule 放在本 repo 的 `leanweb/`，其 TLS 後端需先建置
-（即使只用 HTTP，連結時仍需要這些符號）：
-
-```bash
-git submodule update --init   # 首次
-sh leanweb/tls/build.sh       # 需要 Rust（cargo）
-```
-
-啟動：
+兩個環境各有獨立執行檔（共用 `World/WebAnim.lean` 的呈現工具），用法相同：
 
 ```bash
 cd world
-lake build animate
-lake exe animate 8765    # 或 ./.lake/build/bin/animate 8765
+sh ../leanweb/tls/build.sh   # 前置：leanweb 的 TLS 後端（需 Rust；只需一次）
+
+lake exe frozenlake [render_mode] [參數]
+lake exe cartpole   [render_mode] [參數]
 ```
 
-開啟 <http://127.0.0.1:8765/> 可看到兩個即時動畫面板：
-
-| 面板 | WebSocket 端點 | 內容 |
+| render_mode | 行為 | 第二參數 |
 |---|---|---|
-| FrozenLake（打滑版） | `/ws/lake` | canvas 繪製 4x4 地圖與代理人；以「朝目標走＋偶爾隨機」的策略逐幀更新（每步 250ms），回合結束顯示結果並自動重開 |
-| CartPole（平衡策略） | `/ws/cart` | canvas 繪製小車與倒立竿，以 `policyBalance` 策略逐步模擬（每步 30ms） |
+| `ansi`（預設） | 終端機文字動畫（ANSI 清屏碼逐幀重繪） | 回合數（預設 3） |
+| `human` | 瀏覽器動畫：啟動 leanweb WebSocket 伺服器、自動開瀏覽器，canvas 逐幀繪製 | 埠號（FrozenLake 預設 8765、CartPole 8766） |
+| `none` | 不渲染，每回合結束印一行摘要（步數、累計獎勵、結果） | 回合數（預設 3） |
 
+範例：
+
+```bash
+lake exe cartpole ansi 1          # 終端機看平衡策略（可撐滿 500 步）
+lake exe frozenlake none 5        # 只看 5 回合的統計（通常掉進洞）
+lake exe cartpole human 8766      # 瀏覽器動畫（http://127.0.0.1:8766/）
+lake exe frozenlake human         # 瀏覽器動畫（http://127.0.0.1:8765/）
+```
+
+`human` 模式的頁面按鈕透過 WebSocket 送 JSON 指令 `{"cmd": "..."}`：
+`restart`（重開回合）、`pause`（暫停／繼續）、`slow`／`fast`（放慢／加快）。
 伺服器以 `World.make id (renderMode := "human")` 建立環境，通用動畫迴圈為
-「`env.render` 送幀 → `env.step (← env.policy)` → …」。
-
-頁面上的按鈕透過 WebSocket 送出 JSON 指令
-`{"cmd": "..."}`：`restart`（重開回合）、`pause`（暫停／繼續）、
-`slow`／`fast`（放慢／加快）。伺服器端每條連線有獨立的環境物件，
-斷線時傳送迴圈結束。
+「`env.render` 送幀 → `env.step (← env.policy)` → …」；每條連線有獨立的環境物件，
+斷線時傳送迴圈結束；瀏覽器斷線後會自動重連。
 
 ## 設計說明
 

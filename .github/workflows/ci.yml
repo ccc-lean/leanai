@@ -87,13 +87,15 @@ jobs:
         run: sh tls/build.sh
         working-directory: leanweb
 
-      - name: world 動畫伺服器冒煙測試
+      - name: world 動畫伺服器冒煙測試（frozenlake 與 cartpole 的 human 模式）
         run: |
-          lake build animate
-          ./.lake/build/bin/animate 8799 &
-          sleep 3
-          curl -sf http://127.0.0.1:8799/ > /dev/null && echo "world animate OK"
-          kill %1
+          lake build frozenlake cartpole
+          ./.lake/build/bin/frozenlake human 8797 &
+          ./.lake/build/bin/cartpole human 8798 &
+          sleep 4
+          curl -sf http://127.0.0.1:8797/ > /dev/null && echo "frozenlake human OK"
+          curl -sf http://127.0.0.1:8798/ > /dev/null && echo "cartpole human OK"
+          kill %1 %2
         working-directory: world
 
       - name: rplot 測試
