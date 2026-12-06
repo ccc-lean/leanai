@@ -112,6 +112,41 @@ def main : IO Unit := do
     (Xtr.size + Xte.size == Xc.size && ytr.size == Xtr.size && yte.size == Xte.size &&
      Xtr == Xtr2 && Xte == Xte2 && ytr == ytr2 && yte == yte2))
 
+  -- 資料集（roadmap4 第一階段）
+  let iris := ML.Datasets.loadIris
+  results := results.push (← check "loadIris 150 筆 × 4 特徵、每類 50 筆"
+    (iris.X.size == 150 && iris.featureNames.size == 4 &&
+     (iris.y.filter (fun c => c == 0)).size == 50 && (iris.y.filter (fun c => c == 1)).size == 50 &&
+     (iris.y.filter (fun c => c == 2)).size == 50))
+  -- 已知統計量：setosa sepal_length 均值 = 5.006
+  let setosaMean := ((Array.range 50).map (fun i => iris.X[i]![0]!)).foldl (· + ·) 0 / 50
+  results := results.push (← check "iris setosa sepal_length 均值 = 5.006" (closeTo setosaMean 5.006))
+  let wine := ML.Datasets.loadWine
+  results := results.push (← check "loadWine 178 筆、各類 59/71/48"
+    (wine.X.size == 178 && (wine.y.filter (fun c => c == 0)).size == 59 &&
+     (wine.y.filter (fun c => c == 1)).size == 71 && (wine.y.filter (fun c => c == 2)).size == 48))
+  let diab := ML.Datasets.loadDiabetes
+  let yMean := diab.yReg.foldl (· + ·) 0 / diab.yReg.size.toFloat
+  results := results.push (← check "loadDiabetes 442 筆 × 10 特徵、y 均值 ≈ 152.13"
+    (diab.X.size == 442 && diab.featureNames.size == 10 && closeTo yMean 152.13348416289594))
+  -- 合成資料可重現
+  let blobs1 := ML.Datasets.makeBlobs 20 2 3 0.5
+  let blobs2 := ML.Datasets.makeBlobs 20 2 3 0.5
+  results := results.push (← check "makeBlobs 同種子可重現"
+    (blobs1.X == blobs2.X && blobs1.y == blobs2.y))
+  -- 訓練基準：kNN 在 iris 的 70/30 切分準確率 ≥ 0.9
+  let (Xtr, Xte, ytr, yte) ← run (trainTestSplit iris.X iris.y 0.3 7)
+  let knnIris ← run (KNeighborsClassifier.fit { k := 3 } Xtr ytr)
+  let irisPred ← run (knnIris.predictAll Xte)
+  let irisAcc ← run (accuracyScore yte irisPred)
+  results := results.push (← check s!"kNN 在 iris 切分集準確率 ≥ 0.9（實得 {irisAcc}）"
+    (irisAcc ≥ 0.9))
+  -- 訓練基準：LinearRegression 在 diabetes 全資料 R² ≈ 0.5（0.4–0.6）
+  let diabReg ← run (LinearRegression.fit diab.X diab.yReg)
+  let diabPred ← run (diabReg.predict diab.X)
+  let diabR2 ← run (r2Score diab.yReg diabPred)
+  results := results.push (← check s!"LinearRegression 在 diabetes R² ≈ 0.5（實得 {diabR2}）"
+    (diabR2 > 0.4 && diabR2 < 0.6))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

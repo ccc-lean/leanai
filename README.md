@@ -79,7 +79,7 @@
 │   └── tests/
 ├── ml/                     # 機器學習（scikit-learn 風格 API，依賴 lib、tensor、rstat、rplot）
 │   ├── README.md
-│   ├── ML/                 # Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
+│   ├── ML/                 # Datasets（內嵌 iris/wine/diabetes）、Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
 │   ├── tests/Check.lean    # 12 項結構性測試
 │   ├── Demo.lean           # 終端機示範
 │   └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示

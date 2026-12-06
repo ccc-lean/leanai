@@ -9,6 +9,19 @@ def run (e : Except String α) : IO α :=
   | .error s => throw (IO.userError s)
 
 def main : IO Unit := do
+  -- 0. 資料集（roadmap4 第一階段）
+  let iris := ML.Datasets.loadIris
+  IO.println "── 資料集"
+  IO.println s!"  iris：{iris.X.size} 筆 × {iris.featureNames.size} 特徵、{iris.targetNames.size} 類"
+  let diab := ML.Datasets.loadDiabetes
+  let yMean := diab.yReg.foldl (· + ·) 0 / diab.yReg.size.toFloat
+  IO.println s!"  diabetes：{diab.X.size} 筆 × {diab.featureNames.size} 特徵、y 均值 = {yMean}"
+  let blobs := ML.Datasets.makeBlobs 60 2 3 0.8 42
+  let blobsPred ← run (KNeighborsClassifier.fit { k := 3 } blobs.X blobs.y)
+  let blobPred ← run (blobsPred.predictAll blobs.X)
+  let blobAcc ← run (accuracyScore blobs.y blobPred)
+  IO.println s!"  makeBlobs 60×2×3 + kNN 自檢準確率 = {blobAcc}（合成資料應 ≈ 1）"
+
   -- 1. 線性迴歸：y = 2x + 1 + 雜訊（種子固定，可重現）
   let mut rng := Lib.Rng.setSeed 42
   let mut X : Array (Array Float) := #[]

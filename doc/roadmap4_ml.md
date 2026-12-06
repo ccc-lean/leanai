@@ -20,7 +20,9 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 - 驗證方式：`tests/Check.lean` 結構性測試（既有 12 項）+ 各資料集上訓練/評分的
   已知基準（如 iris 的 logistic 準確率、diabetes 的線性迴歸 R²）。
 
-## 第一階段：資料集（`ML.Datasets`）
+## 第一階段：資料集（✅ 已完成；`ML.Datasets`）
+
+已實作：`loadIris`/`loadWine`/`loadDiabetes`（內嵌 UCI/Fisher 原文資料，`ML/Datasets/Data.lean` 共 794 行字面值）與 `makeBlobs`/`makeRegression`/`makeClassification`（`Lib.Rng` 可重現）。統一回傳 `Dataset` 結構（X/y/yReg/featureNames/targetNames/description）。已知基準驗證：iris 各類 50 筆且 setosa sepal_length 均值 5.006、wine 各類 59/71/48、diabetes y 均值 152.133；訓練基準：kNN 在 iris 70/30 切分準確率 0.933、LinearRegression 在 diabetes R² 0.518。
 
 | 函數 | sklearn 對應 | 說明 |
 |---|---|---|
@@ -75,7 +77,7 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | Linear/Logistic Regression、kNN、DecisionTree、kMeans、trainTestSplit、Metrics、ML.Plot | — |
-| ⬜ 第一階段 | loadIris/loadWine/loadDiabetes/makeBlobs/makeRegression/makeClassification | 待做 |
+| ✅ 第一階段 | loadIris/loadWine/loadDiabetes（內嵌原文資料）+ makeBlobs/makeRegression/makeClassification（Lib.Rng 可重現）；kNN iris 0.933、diabetes R² 0.518 | 完成 |
 | ⬜ 第二階段 | GaussianNB、LinearSVC、RandomForestClassifier | 待做 |
 | ⬜ 第三階段 | PolynomialFeatures、Lasso、Ridge 獨立化、PCA 包裝、KMeans.predict | 待做 |
 | ⬜ 第四階段 | crossValScore、gridSearch、MAE、classificationReport、Classifier/Regressor 介面 | 待做 |
