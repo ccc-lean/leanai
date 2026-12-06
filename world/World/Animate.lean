@@ -1,18 +1,21 @@
 import LeanWeb
-import World.FrozenLake
-import World.CartPole
+import World.Env
 
 /-! # 瀏覽器動畫（leanweb WebSocket）
+
+等同 `gym.make("FrozenLake-v1", render_mode="human")` 的呈現方式：
+`World.make` 以 `"human"` 模式建立環境，本伺服器把 `env.render` 產生的 JSON 幀
+透過 WebSocket 送給瀏覽器 canvas 繪製。
 
 啟動 `lake exe animate [埠號]`（預設 8765）後開啟 http://127.0.0.1:8765/：
 
 - **FrozenLake**：`/ws/lake` 每一步送出 JSON 狀態（格子地圖＋代理人位置＋結果），
-  瀏覽器以 canvas 繪製；回合結束（到達目標／掉進洞）後自動重新開始。
+  回合結束（到達目標／掉進洞）後自動重新開始。
 - **CartPole**：`/ws/cart` 以 30ms 間隔送出車位置與竿角度，繪成小車＋倒立竿。
 
-客戶端可送 JSON 指令 `{"game": "...", "cmd": "..."}`：
-`restart`（FrozenLake 立即重開）、`pause`（CartPole 暫停／繼續）、
-`slow`／`fast`（CartPole 放慢／加快）。斷線時傳送端以例外結束迴圈。 -/
+客戶端可送 JSON 指令 `{"cmd": "..."}`：
+`restart`（立即重開回合）、`pause`（暫停／繼續）、`slow`／`fast`（放慢／加快）。
+斷線時傳送端以例外結束迴圈。 -/
 
 namespace World.Animate
 open LeanWeb Lean
@@ -32,7 +35,7 @@ def indexHtml : String := r##"<!doctype html>
         border-radius:4px;cursor:pointer}
  button:hover{background:#3a4a70}
 </style></head><body>
-<h1>world：FrozenLake 與 CartPole 動畫（Lean + leanweb WebSocket）</h1>
+<h1>world：FrozenLake 與 CartPole 動畫（render_mode="human"）</h1>
 <div class="panel"><h2>FrozenLake（打滑版）</h2>
  <canvas id="lakeC" width="320" height="320"></canvas>
  <div class="stat" id="lakeS">連線中…</div>
@@ -54,7 +57,7 @@ function connect(name, onFrame) {
 }
 function ctl(game, cmd) {
   const s = sockets[game];
-  if (s && s.readyState === 1) s.send(JSON.stringify({game: game, cmd: cmd}));
+  if (s && s.readyState === 1) s.send(JSON.stringify({cmd: cmd}));
 }
 const sockets = {};
 
@@ -108,81 +111,42 @@ const onCartFrame = f => {
 sockets.cart = connect('cart', onCartFrame);
 </script></body></html>"##
 
-/-! ## JSON 訊框 -/
-
-open World.FrozenLake (defaultGrid stepSlippery)
-open World.CartPole (init step isDone policyBalance maxSteps)
-
-def tileCode : FrozenLake.Tile → Nat
-  | .start => 0 | .frozen => 1 | .hole => 2 | .goal => 3
-
-def gridJson (g : FrozenLake.Grid) : Json := toJson (g.map (fun row => row.map tileCode))
-
-def lakeFrame (g : FrozenLake.Grid) (s : FrozenLake.State) (steps : Nat) (reward : Float)
-    (done : Bool) (outcome : String) : Json :=
-  Json.mkObj [("game", toJson "lake"), ("grid", gridJson g),
-              ("row", toJson s.row), ("col", toJson s.col),
-              ("steps", toJson steps), ("reward", toJson reward),
-              ("done", toJson done), ("outcome", toJson outcome)]
-
-def cartFrame (s : CartPole.State) (steps : Nat) (done : Bool) (outcome : String) : Json :=
-  Json.mkObj [("game", toJson "cart"), ("x", toJson s.x), ("xDot", toJson s.xDot),
-              ("theta", toJson s.theta), ("thetaDot", toJson s.thetaDot),
-              ("steps", toJson steps), ("done", toJson done),
-              ("reward", toJson steps.toFloat), ("outcome", toJson outcome)]
-
-/-! ## 客戶端指令 -/
+/-! ## 客戶端指令與動畫迴圈 -/
 
 structure Ctl where
   paused : Bool := false
   restart : Bool := false
-  delayMs : Nat := 0   -- 0 表示用該遊戲的預設值
+  delayMs : Nat := 0   -- 0 表示用環境的 defaultDelayMs
 
 /-- 處理一則客戶端指令；格式錯誤時忽略。 -/
-def applyCmd (game : String) (ctl : IO.Ref Ctl) (s : String) : IO Unit := do
+def applyCmd (ctl : IO.Ref Ctl) (s : String) : IO Unit := do
   match Json.parse s with
   | .error _ => pure ()
   | .ok j =>
-    let gOk := (j.getObjVal? "game").toOption == some (Json.str game)
     let cmd? := (j.getObjVal? "cmd").toOption >>= (fun v => (v.getStr?).toOption)
-    if gOk then
-      let c ← ctl.get
-      match cmd? with
-      | some "restart" => ctl.set { c with restart := true }
-      | some "pause"   => ctl.set { c with paused := !c.paused }
-      | some "slow"    => ctl.set { c with delayMs := 120 }
-      | some "fast"    => ctl.set { c with delayMs := 12 }
-      | _ => pure ()
+    let c ← ctl.get
+    match cmd? with
+    | some "restart" => ctl.set { c with restart := true }
+    | some "pause"   => ctl.set { c with paused := !c.paused }
+    | some "slow"    => ctl.set { c with delayMs := 120 }
+    | some "fast"    => ctl.set { c with delayMs := 12 }
+    | _ => pure ()
 
 /-- 接收迴圈：持續讀取客戶端指令（連線關閉時結束）。 -/
-partial def recvCmds (ws : WSConn) (game : String) (ctl : IO.Ref Ctl) : IO Unit := do
+partial def recvCmds (ws : WSConn) (ctl : IO.Ref Ctl) : IO Unit := do
   match ← ws.recv with
   | none => pure ()
-  | some (.text s) => applyCmd game ctl s; recvCmds ws game ctl
-  | some (.binary _) => recvCmds ws game ctl
-
-/-! ## FrozenLake 傳送迴圈 -/
-
-/-- 簡單策略：大多數時候朝目標（右／下）走，偶爾隨機（製造打滑風險）。 -/
-def lakePolicy (s : FrozenLake.State) (k : Nat) : FrozenLake.Action :=
-  if k % 10 < 7 then
-    if s.row < 3 && s.col < 3 then (if k % 2 == 0 then .right else .down)
-    else if s.col < 3 then .right
-    else if s.row < 3 then .down
-    else .up
-  else match k % 4 with
-    | 0 => .left | 1 => .down | 2 => .right | _ => .up
+  | some (.text s) => applyCmd ctl s; recvCmds ws ctl
+  | some (.binary _) => recvCmds ws ctl
 
 /-- 傳送一幀；客戶端已斷線（佇列滿／關閉）時拋出例外。 -/
-def sendLake (ws : WSConn) (f : Json) : IO Unit := ws.sendText (Json.compress f)
+def sendFrame (ws : WSConn) (s : String) : IO Unit := ws.sendText s
 
-/-- FrozenLake 動畫主迴圈：一回合接一回合，直到連線結束（`sendLake` 拋出例外）。 -/
-partial def lakeLoop (ws : WSConn) (ctl : IO.Ref Ctl) : IO Unit := do
-  let g := defaultGrid
-  let mut s : FrozenLake.State := ⟨0, 0⟩
-  let mut steps := 0
-  let mut outcome := ""
-  sendLake ws (lakeFrame g s 0 0 false "")
+/-- 通用動畫迴圈：render → step(env.policy) → render → …，
+    回合結束顯示結果後自動重開（`render_mode = "human"` 的環境）。 -/
+partial def animateLoop (ws : WSConn) (env : Env) (ctl : IO.Ref Ctl) : IO Unit := do
+  env.reset
+  sendFrame ws (← env.render)
   while true do
     let c ← ctl.get
     if c.restart then
@@ -191,71 +155,40 @@ partial def lakeLoop (ws : WSConn) (ctl : IO.Ref Ctl) : IO Unit := do
     if c.paused then
       IO.sleep (120 : UInt32)
       continue
-    let k1 ← IO.rand 0 9
-    let k2 ← IO.rand 0 2
-    let r := stepSlippery g s (lakePolicy s k1) k2
-    s := r.state
-    steps := steps + 1
-    if r.done then
-      outcome := if r.reward > 0 then "成功到達目標！" else "掉進洞了"
-      sendLake ws (lakeFrame g s steps r.reward true outcome)
+    let a ← env.policy
+    let _ ← env.step a
+    sendFrame ws (← env.render)
+    if (← env.outcome) != "" then
       break
-    sendLake ws (lakeFrame g s steps r.reward false "")
-    IO.sleep ((if c.delayMs == 0 then 250 else c.delayMs).toUInt32)
+    IO.sleep ((if c.delayMs == 0 then env.defaultDelayMs else c.delayMs).toUInt32)
   -- 讓觀眾看清結果再重開（按「重新開始」時 outcome 為空，直接重來）
-  if outcome != "" then
+  if (← env.outcome) != "" then
     IO.sleep (1500 : UInt32)
-  lakeLoop ws ctl
-
-/-! ## CartPole 傳送迴圈 -/
-
-def sendCart (ws : WSConn) (f : Json) : IO Unit := ws.sendText (Json.compress f)
-
-/-- CartPole 動畫主迴圈：以平衡策略一回合接一回合，直到連線結束。 -/
-partial def cartLoop (ws : WSConn) (ctl : IO.Ref Ctl) : IO Unit := do
-  let mut s := init
-  let mut steps := 0
-  let mut outcome := ""
-  sendCart ws (cartFrame s 0 false "")
-  while true do
-    let c ← ctl.get
-    if c.restart then
-      ctl.set { c with restart := false }
-      break
-    if c.paused then
-      IO.sleep (120 : UInt32)
-      continue
-    s := step s (policyBalance s)
-    steps := steps + 1
-    if isDone s steps then
-      outcome := if steps >= maxSteps then "撐滿 500 步！" else "倒了／出軌"
-    sendCart ws (cartFrame s steps (isDone s steps) outcome)
-    if outcome != "" then break
-    IO.sleep ((if c.delayMs == 0 then 30 else c.delayMs).toUInt32)
-  IO.sleep (1500 : UInt32)
-  cartLoop ws ctl
+  animateLoop ws env ctl
 
 /-! ## WebSocket 端點與應用 -/
 
-/-- 共用的 ws 端點：啟動接收指令的 fiber，再跑該遊戲的傳送迴圈。 -/
-def wsGame (game : String) (loop : WSConn → IO.Ref Ctl → IO Unit) : WSHandler := fun _ ws => do
+/-- 共用的 ws 端點：以 `render_mode="human"` 建立環境、啟動接收指令的 fiber，
+    再跑通用動畫迴圈。 -/
+def wsGame (id : String) (seed : Option Nat := none) : WSHandler := fun _ ws => do
+  let env ← World.make id (renderMode := "human") (seed := seed)
   let ctl : IO.Ref Ctl ← IO.mkRef { }
-  let _ ← IO.asTask (recvCmds ws game ctl)
+  let _ ← IO.asTask (recvCmds ws ctl)
   try
-    loop ws ctl
+    animateLoop ws env ctl
   catch _ =>
     pure ()   -- 客戶端斷線（outbox 關閉或滿），結束動畫
 
 def app : App :=
   App.empty
   |>.get "/" (fun _ => pure (Response.html indexHtml))
-  |>.ws "/ws/lake" (wsGame "lake" lakeLoop)
-  |>.ws "/ws/cart" (wsGame "cart" cartLoop)
+  |>.ws "/ws/lake" (wsGame "FrozenLake-v1")
+  |>.ws "/ws/cart" (wsGame "CartPole-v1")
 
 /-- 用法：`lake exe animate [埠號]`，預設 8765。 -/
 def main (args : List String) : IO Unit := do
   let port := ((args.headD "8765").toNat!).toUInt16
-  IO.println s!"world 動畫：開啟 http://127.0.0.1:{port}/"
+  IO.println s!"world 動畫（render_mode=human）：開啟 http://127.0.0.1:{port}/"
   app.run port
 
 end World.Animate

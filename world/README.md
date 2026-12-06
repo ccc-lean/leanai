@@ -28,14 +28,45 @@ open World.FrozenLake (defaultGrid)
 ## 檢查指令
 
 ```bash
-# 文字示範（凍湖成功／失敗路線、打滑、倒立擺推到底與平衡策略）
+# 文字示範（凍湖成功／失敗路線、打滑、倒立擺推到底與平衡策略、render_mode）
 lake env lean Demo.lean
 
 # 執行檔：隨機策略模擬（預設 5 回合）
 lake exe world 5
 ```
 
-## 瀏覽器動畫（`World.Animate`）
+## gym 風格：`World.make` 與 `render_mode`（`World.Env`）
+
+`World/Env.lean` 提供對應 `gym.make(id, render_mode=...)` 的環境物件：
+
+```lean
+import World.Env
+
+-- 文字模式（預設 "ansi"）
+let env ← World.make "CartPole-v1" (renderMode := "ansi") (seed := some 7)
+env.reset
+let (reward, done) ← env.step 1     -- 0=左推、1=右推
+IO.println (← env.render)           -- 文字畫面（含步數與結果）
+
+-- 動畫模式："human" 的 render 回傳 JSON 狀態幀
+let env2 ← World.make "FrozenLake-v1" (renderMode := "human")
+env2.reset
+IO.println (← env2.render)
+```
+
+| render_mode | `env.render` 的輸出 |
+|---|---|
+| `"ansi"`（預設） | 文字畫面（`#eval`／終端機檢查） |
+| `"human"` | JSON 狀態幀（`World.Animate` 的 WebSocket 直接送瀏覽器 canvas） |
+| `"none"` | 空字串 |
+
+其他對應：`isSlippery := false` 即 `gym.make("FrozenLake-v1", is_slippery=False)`；
+`seed := some n` 設定 `IO` 亂數種子；未知環境或 render_mode 會擲出例外（同 gym）。
+環境有內部狀態：`reset` 重開回合、`step` 回傳（獎勵、是否結束）、
+回合結束後再 `step` 會擲出錯誤、`policy` 提供預設策略（動畫迴圈用）、
+`close` 保留介面。
+
+## 瀏覽器動畫（`World.Animate`，`render_mode="human"`）
 
 前置：`leanweb` 以 git submodule 放在本 repo 的 `leanweb/`，其 TLS 後端需先建置
 （即使只用 HTTP，連結時仍需要這些符號）：
@@ -60,9 +91,12 @@ lake exe animate 8765    # 或 ./.lake/build/bin/animate 8765
 | FrozenLake（打滑版） | `/ws/lake` | canvas 繪製 4x4 地圖與代理人；以「朝目標走＋偶爾隨機」的策略逐幀更新（每步 250ms），回合結束顯示結果並自動重開 |
 | CartPole（平衡策略） | `/ws/cart` | canvas 繪製小車與倒立竿，以 `policyBalance` 策略逐步模擬（每步 30ms） |
 
+伺服器以 `World.make id (renderMode := "human")` 建立環境，通用動畫迴圈為
+「`env.render` 送幀 → `env.step (← env.policy)` → …」。
+
 頁面上的按鈕透過 WebSocket 送出 JSON 指令
-`{"game": "...", "cmd": "..."}`：`restart`（重開回合）、`pause`（CartPole 暫停／繼續）、
-`slow`／`fast`（CartPole 放慢／加快）。伺服器端每條連線有獨立的回合狀態，
+`{"cmd": "..."}`：`restart`（重開回合）、`pause`（暫停／繼續）、
+`slow`／`fast`（放慢／加快）。伺服器端每條連線有獨立的環境物件，
 斷線時傳送迴圈結束。
 
 ## 設計說明

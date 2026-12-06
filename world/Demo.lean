@@ -1,5 +1,6 @@
 import World.FrozenLake
 import World.CartPole
+import World.Env
 
 open World.FrozenLake (defaultGrid)
 open World.CartPole (init policyBalance)
@@ -54,3 +55,41 @@ def cartTrace (n : Nat) (maxRender : Nat)
 
 -- 小車倒立擺：平衡策略，可撐滿 500 步
 #eval IO.println (cartTrace 500 8 (fun s _ => policyBalance s))
+
+-- ── gym 風格：World.make + render_mode ──
+
+/-- `renderMode = "ansi"`（預設）：render 回傳文字畫面。 -/
+def envDemo : IO Unit := do
+  let env ← World.make "CartPole-v1" (renderMode := "ansi") (seed := some 7)
+  env.reset
+  for _ in [0:2] do
+    let (r, _) ← env.step 1   -- 0=左推、1=右推
+    IO.println (← env.render)
+    IO.println s!"reward = {r}"
+  -- 打滑版凍湖；isSlippery := false 對應 gym 的 is_slippery=False
+  let lake ← World.make "FrozenLake-v1" (seed := some 3)
+  lake.reset
+  let _ ← lake.step 2
+  IO.println (← lake.render)
+  let lake2 ← World.make "FrozenLake-v1" (isSlippery := false)
+  lake2.reset
+  let _ ← lake2.step 2
+  IO.println (← lake2.render)
+  -- 未知環境或 render_mode 會像 gym 一樣報錯
+  try
+    let _ ← World.make "CartPole-v1" (renderMode := "canvas")
+  catch e => IO.println s!"錯誤（如預期）：{e}"
+  try
+    let _ ← World.make "LunarLander-v2"
+  catch e => IO.println s!"錯誤（如預期）：{e}"
+
+#eval envDemo
+
+/-- `renderMode = "human"`：render 回傳 JSON 幀（`World.Animate` 的 WebSocket 直接送瀏覽器）。 -/
+def humanFrameDemo : IO Unit := do
+  let env ← World.make "CartPole-v1" (renderMode := "human") (seed := none)
+  env.reset
+  let _ ← env.step 1
+  IO.println (← env.render)
+
+#eval humanFrameDemo
