@@ -135,6 +135,24 @@ put("ks_stat", ksr.statistic)
 put("ks_p", ksr.pvalue)
 put("anova_f", stats.f_oneway([1., 2., 3.], [2., 3., 4.], [5., 6., 7.]).statistic)
 put("anova_p", stats.f_oneway([1., 2., 3.], [2., 3., 4.], [5., 6., 7.]).pvalue)
+# 第五階段：超幾何、多項、PCA、馬氏距離
+from scipy.stats import hypergeom, multinomial
+from scipy import spatial
+put("dhyper_2_8_4_5", hypergeom.pmf(2, 12, 8, 5))
+put("phyper_2_8_4_5", hypergeom.cdf(2, 12, 8, 5))
+put("qhyper_09_8_4_5", hypergeom.ppf(0.9, 12, 8, 5))
+put("dmultinom_211", multinomial.pmf([2, 1, 1], 4, [0.5, 0.3, 0.2]))
+Xp = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0], [1.2, 1.4],
+               [2.8, 2.6], [3.5, 3.9], [4.2, 4.1]])
+covp = np.cov(Xp, rowvar=False)
+vals_p, vecs_p = np.linalg.eigh(covp)
+put("pca_sdev0", np.sqrt(vals_p[::-1])[0])
+put("pca_sdev1", np.sqrt(vals_p[::-1])[1])
+put("pca_abs0", np.abs(vecs_p[0, 1]))
+put("pca_abs1", np.abs(vecs_p[1, 1]))
+put("pca_prop0", vals_p[::-1][0] / vals_p.sum())
+cov2 = np.array([[1.0, 0.5], [0.5, 1.0]])
+put("mahal_2_2", spatial.distance.mahalanobis([2.0, 2.0], [0.0, 0.0], np.linalg.inv(cov2)))
 # 線性模型 lm（R 的 F 檢定分子自由度不含截距）
 Xl = np.array([[0.0], [1.0], [2.0], [3.0], [4.0]])
 yl = np.array([1.1, 2.9, 5.3, 6.7, 9.1])

@@ -131,6 +131,26 @@ def main : IO Unit := do
     line "anova_f" a1.fStat
     line "anova_p" a1.pValue
   | .error e => IO.println s!"aov ERR {e}"
+  -- 超幾何、多項分佈、PCA、馬氏距離（第五階段）
+  line "dhyper_2_8_4_5" (dhyper 2 8 4 5)
+  line "phyper_2_8_4_5" (phyper 2 8 4 5)
+  line "qhyper_09_8_4_5" (qhyper 0.9 8 4 5).toFloat
+  match dmultinom #[2, 1, 1] #[0.5, 0.3, 0.2] with
+  | .ok v => line "dmultinom_211" v
+  | .error e => IO.println s!"dmultinom ERR {e}"
+  let pcaX : Array (Array Float) := #[#[1.0, 1.0], #[2.0, 2.0], #[3.0, 3.0], #[4.0, 4.0],
+    #[1.2, 1.4], #[2.8, 2.6], #[3.5, 3.9], #[4.2, 4.1]]
+  match prcomp pcaX with
+  | .ok pca => do
+    line "pca_sdev0" pca.sdev[0]!
+    line "pca_sdev1" pca.sdev[1]!
+    line "pca_abs0" (if pca.loadings[0]![0]! < 0 then -pca.loadings[0]![0]! else pca.loadings[0]![0]!)
+    line "pca_abs1" (if pca.loadings[1]![0]! < 0 then -pca.loadings[1]![0]! else pca.loadings[1]![0]!)
+    line "pca_prop0" pca.proportionVar[0]!
+  | .error e => IO.println s!"prcomp ERR {e}"
+  match mahalanobis #[2.0, 2.0] #[0.0, 0.0] #[#[1.0, 0.5], #[0.5, 1.0]] with
+  | .ok d => line "mahal_2_2" d
+  | .error e => IO.println s!"mahalanobis ERR {e}"
   -- 線性模型 lm（第四階段）
   let lmx : Array (Array Float) := #[#[0.0], #[1.0], #[2.0], #[3.0], #[4.0]]
   let lmy : Array Float := #[1.1, 2.9, 5.3, 6.7, 9.1]

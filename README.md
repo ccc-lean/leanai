@@ -10,7 +10,7 @@
 | `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式 | 見下方說明 |
 | `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
-| `rstat/` | 類似 R 的機率統計函式庫，函式名稱與參數對齊 R：描述統計、15 種連續與離散分佈的 d/p/q/r 函數、`t.test` | [`rstat/README.md`](rstat/README.md) |
+| `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
@@ -67,17 +67,17 @@
 │   ├── MnistMain.lean      # 執行檔 mnist：MNIST（MLP／CNN）
 │   ├── input.txt           # GPT 的訓練語料
 │   └── data/               # MNIST 的 IDX 資料檔
-├── rstat/                  # 機率統計（R 風格 API）
+├── rstat/                  # 機率統計（R 風格 API，依賴 tensor 與 lib）
 │   ├── README.md
-│   ├── RStat/              # Special、Descriptive、Format、Htest
-│   ├── tests/              # 與 SciPy 比對的驗證
+│   ├── RStat/              # Special、Descriptive、Format、Htest、Dist、Tests、Lm、Multivar、Scaler
+│   ├── tests/              # 與 SciPy 比對的驗證（207 項）
 │   └── Demo.lean
 ├── rplot/                  # SVG 繪圖（R 風格 API，依賴 rstat）
 │   ├── README.md
 │   ├── RPlot/              # Core、Render、Api、Server（瀏覽器 GUI）
 │   ├── examples/           # Demo.lean（SVG 檔）、GuiDemo.lean（GUI）與產生的 SVG 範例
 │   └── tests/
-├── ml/                     # 機器學習（scikit-learn 風格 API，依賴 rplot）
+├── ml/                     # 機器學習（scikit-learn 風格 API，依賴 lib、tensor、rstat、rplot）
 │   ├── README.md
 │   ├── ML/                 # Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、Plot
 │   ├── tests/Check.lean    # 12 項結構性測試

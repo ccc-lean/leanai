@@ -333,4 +333,72 @@ def rnbinom (size : Nat) (prob : Float) : IO Nat := do
     k := k + (← rgeom prob)
   pure k
 
-end RStat
+/-! ### 超幾何分佈 hyper(m, nn, kk)：母體 m 成功、nn 失敗，不放回抽 kk 個 -/
+
+/-- 超幾何的機率質量，等同 R 的 `dhyper(k, m, nn, kk)`。 -/
+def dhyper (k m nn kk : Nat) : Float :=
+  if k > kk || k > m then 0.0
+  else if kk - k > nn then 0.0
+  else Float.exp (lchoose m k + lchoose nn (kk - k) - lchoose (m + nn) kk)
+
+/-- 超幾何的累積分佈，等同 R 的 `phyper(k, m, nn, kk)`。 -/
+def phyper (k m nn kk : Nat) : Float := Id.run do
+  let hi := min kk m
+  let mut acc := 0.0
+  for i in [0:hi + 1] do
+    if i <= k then acc := acc + dhyper i m nn kk
+  return acc
+
+/-- 超幾何分位數（最小 k 使 CDF ≥ p），類似 R 的 `qhyper(p, m, nn, kk)`。 -/
+def qhyper (p : Float) (m nn kk : Nat) : Nat := Id.run do
+  let hi := min kk m
+  let mut acc := 0.0
+  for i in [0:hi + 1] do
+    acc := acc + dhyper i m nn kk
+    if acc >= p then return i
+  return hi
+
+/-- 超幾何亂數（反變換法），類似 R 的 `rhyper(nn, m, nn, kk)`。 -/
+def rhyper (m nn kk : Nat) : IO Nat := do
+  let p := (← IO.rand 0 4294967295).toFloat / 4294967296.0
+  return qhyper p m nn kk
+
+/-! ### 多項分佈 multinom(prob) -/
+
+/-- 多項分佈的機率質量，等同 R 的 `dmultinom(x, prob)`（prob 會正規化）。
+
+```lean
+#eval dmultinom #[2, 1, 1] #[0.5, 0.3, 0.2]   -- 4 次試驗的結果 [2,1,1]
+``` -/
+def dmultinom (x : Array Nat) (prob : Array Float) : Except String Float := do
+  unless x.size == prob.size && x.size > 0 do
+    throw "dmultinom: x 與 prob 需等長且非空"
+  let sp := prob.foldl (· + ·) 0
+  unless sp > 0 do throw "dmultinom: prob 總和需 > 0"
+  if (prob.zip x).any (fun q => q.1 <= 0 && q.2 > 0) then
+    return 0.0
+  let n := (x.foldl (· + ·) 0).toFloat
+  let lg := lgamma (n + 1) - x.foldl (fun acc k => acc + lgamma (k + 1).toFloat) 0
+  let lp := (Array.range x.size).foldl (fun acc i =>
+    let pi := prob[i]! / sp
+    if x[i]! == 0 then acc else acc + x[i]!.toFloat * Float.log pi) 0
+  return Float.exp (lg + lp)
+
+/-- 多項亂數（逐類別二項抽樣：剩餘數量、剩餘機率），
+    回傳各類別次數，類似 R 的 `rmultinom(1, n, prob)`。 -/
+def rmultinom (n : Nat) (prob : Array Float) : IO (Array Nat) := do
+  -- prob 總和為 0 時行為未定義（避免在 IO 中拋出例外，由呼叫端確保）
+  let sp := prob.foldl (· + ·) 0
+  let mut remaining := n
+  let mut pRem := sp
+  let mut out : Array Nat := Array.replicate prob.size 0
+  for i in [0:prob.size] do
+    if i == prob.size - 1 then
+      out := out.set! i remaining
+    else
+      let pi := prob[i]! / pRem
+      let k ← rbinom remaining pi
+      out := out.set! i k
+      remaining := remaining - k
+      pRem := pRem - prob[i]!
+  return out

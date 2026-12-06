@@ -26,7 +26,9 @@
 
 搬遷後的依賴關係：`rstat` 依賴 `tensor`（需要矩陣運算時）；`ml` 依賴 `tensor` 與 `rstat`（與現行依賴 `rplot→rstat` 併存）。
 
-## 第一階段：敘述統計補完
+## 第一階段：敘述統計補完（✅ 已完成）
+
+已於 `RStat/Descriptive.lean` 實作並與 SciPy 對照：`rank`（并列平均，= `rankdata(method="average")`）、`skewness`/`kurtosis`（g1/g2 母體動差版）、`IQR`、`mad`（R 常數 1.4826）、`table`、`covMatrix`/`corMatrix`（= `np.cov`/`np.corrcoef`）。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -37,7 +39,9 @@
 | `table` | `table(x)` | 次數表（值 → 出現次數） |
 | `covMatrix` / `corMatrix` | `cov(X)` / `cor(X)` | 變異數/相關矩陣（輸入為列 = 觀測的矩陣） |
 
-## 第二階段：可重現亂數與抽樣
+## 第二階段：可重現亂數與抽樣（✅ 已完成；實作於獨立 `lib` 套件）
+
+`Lib.Rng`（PCG32，與官方 pcg_basic 演算法一致、Python 參考實作逐值相同）：`setSeed`、`runifWith`/`rnormWith`/`rexpWith`/`rpoisWith`/`rbinomWith`/`rgeomWith`/`rmultinomWith`、`sampleWith`（可/不可放回）、`shuffledIndices`。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -77,7 +81,15 @@
 
 （`ml.LinearRegression` 只有擬合與預測、無推論，兩者互補不重複。）
 
-## 第五階段：更多分佈與多元統計
+## 第五階段：更多分佈與多元統計（✅ 已完成）
+
+已實作並與 scipy/numpy 對照：
+
+- `dhyper`/`phyper`/`qhyper`（`RStat.Dist`）+ `rhyper`（IO）：對照 `scipy.stats.hypergeom` ✓
+- `dmultinom`/`rmultinom`（`RStat.Dist`）+ `rmultinomWith`（`Lib.Rng`）：對照 `scipy.stats.multinomial` ✓
+- `prcomp`（`RStat.Multivar.lean`）：共變異矩陣 + tensor 的 `eigSym`，輸出 sdev/loadings/scores/解釋變異比例，sdev 與 `np.linalg.eigh` 完全一致 ✓
+- `mahalanobis`/`mahalanobisAll`：用 `tensor.inv`，與 `scipy.spatial.distance.mahalanobis` 一致 ✓
+- `glm`（binomial 推論）：暫緩（ml 已有預測版，避免重複）
 
 | 項目 | R 對應 | 說明 |
 |---|---|---|
@@ -93,8 +105,8 @@
 |---|---|---|
 | ✅ 已完成 | 15 種分佈 d/p/q/r、描述統計、`t.test`、117 頭 SciPy 比對 | — |
 | ✅ ml 搬遷 | RNG 進獨立 `lib` 套件（PCG32 與 Python 參考實作逐值一致）、Scaler 進 rstat、ml 改用 tensor、刪 solveLinearSystem、12 項測試全過 | 完成 |
-| 🔄 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor（Scaler 已隨搬遷完成） | 進行中 |
-| ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
+| ✅ 第一階段 | rank（并列平均）、skewness/kurtosis（g1/g2）、IQR、mad、table、covMatrix/corMatrix | 完成 |
+| ✅ 第二階段 | PCG32 `Rng`、seed 版 `r*With`、`sample`/`shuffledIndices`（已移至獨立 lib 套件） | 完成 |
 | ✅ 第三階段 | 八種假設檢定（binom/prop/chisq 適合度+獨立性/var/cor Pearson+Spearman/wilcox 秩和+配對/ks 單雙樣本/anova 表），scipy 對照 175 項全過 | 完成 |
 | ✅ 第四階段 | lm（SVD 求解）、summary.lm 版面、係數 SE/t/p、R²/adj R²/F、predict 信賴/預測區間；矩陣運算用 tensor；scipy 對照 197 項全過 | 完成 |
-| ⬜ 第五階段 | hyper/multinom、PCA、mahalanobis | 待做 |
+| ✅ 第五階段 | hyper/multinom、PCA、mahalanobis | 完成 |

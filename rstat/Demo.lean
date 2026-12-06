@@ -94,6 +94,24 @@ def main : IO Unit := do
   | .ok a => IO.println a
   | .error e => IO.println s!"錯誤：{e}"
 
+  IO.println "=== 多元統計（第五階段）==="
+  IO.println s!"dhyper(2, 8, 4, 5) = {dhyper 2 8 4 5}、phyper = {phyper 2 8 4 5}、qhyper(0.9) = {qhyper 0.9 8 4 5}"
+  match dmultinom #[2, 1, 1] #[0.5, 0.3, 0.2] with
+  | .ok v => IO.println s!"dmultinom [2,1,1] = {v}"
+  | .error e => IO.println s!"dmultinom 錯誤：{e}"
+  let counts ← rmultinom 1000 #[0.5, 0.3, 0.2]
+  IO.println s!"rmultinom 1000 = {counts}（理論 [500, 300, 200]）"
+  let pcaX : Array (Array Float) := #[#[1.0, 1.0], #[2.0, 2.0], #[3.0, 3.0], #[4.0, 4.0],
+    #[1.2, 1.4], #[2.8, 2.6], #[3.5, 3.9], #[4.2, 4.1]]
+  match prcomp pcaX with
+  | .ok pca => do
+    IO.println s!"prcomp：sdev = {pca.sdev}、解釋變異比例 = {pca.proportionVar}"
+    IO.println s!"loadings = {pca.loadings}"
+  | .error e => IO.println s!"prcomp 錯誤：{e}"
+  match mahalanobis #[2.0, 2.0] #[0.0, 0.0] #[#[1.0, 0.5], #[0.5, 1.0]] with
+  | .ok d => IO.println s!"mahalanobis = {d}"
+  | .error e => IO.println s!"mahalanobis 錯誤：{e}"
+
   IO.println "=== 線性模型 lm（第四階段；summary 版面與 R 相近）==="
   match lm (before.map (fun v => #[v])) after with
   | .ok m => IO.println m

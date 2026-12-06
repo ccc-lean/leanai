@@ -109,6 +109,26 @@ def rgeomWith (r : Rng) (prob : Float) : Nat × Rng := Id.run do
     if u < prob then ok := true else k := k + 1
   return (k, r')
 
+/-- 多項亂數（逐類別二項抽樣：剩餘數量、剩餘機率）的帶狀態版本，
+    回傳各類別次數。 -/
+def rmultinomWith (r : Rng) (n : Nat) (prob : Array Float) : Array Nat × Rng := Id.run do
+  let sp := prob.foldl (· + ·) 0
+  let mut remaining := n
+  let mut pRem := sp
+  let mut out : Array Nat := Array.replicate prob.size 0
+  let mut r' := r
+  for i in [0:prob.size] do
+    if i == prob.size - 1 then
+      out := out.set! i remaining
+    else
+      let pi := prob[i]! / pRem
+      let (k, r'') := rbinomWith r' remaining pi
+      out := out.set! i k
+      remaining := remaining - k
+      pRem := pRem - prob[i]!
+      r' := r''
+  return (out, r')
+
 /-- 抽樣：從 `x` 抽 `n` 個（`replace` = true 可放回、false 不可放回），
     類似 R 的 `sample(x, n, replace)`。不可放回時超過母體大小則取全部。 -/
 def sampleWith (r : Rng) (x : Array Float) (n : Nat) (replace : Bool := false) :
