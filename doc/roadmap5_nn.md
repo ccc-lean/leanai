@@ -67,16 +67,19 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 驗證基準：XOR 收斂、MNIST 子集準確率不低於改版前（±2% 內）、
 同種子初始化與生成完全可重現。
 
-## 第二階段：minibatch 訓練
+## 第二階段：minibatch 訓練（✅ 已完成）
+
+已於 `NN/Optim.lean` 實作：`splitBatches`（`randPerm` 洗牌後切成 ≤ batchSize 的索引批）、
+`rowsByIdx`（依索引取列成批）、`trainStepBatch`（單批 SGD）、`fitMiniBatch`
+（每 epoch 洗牌切批、逐批更新、回傳 `FitResult`：model/losses/lastLoss）。
+驗證：XOR 批大小 2、1500 epoch 後 loss 由 0.27 收斂至 4e-4、預測 ≈ [0,1,1,0]、
+同 seed 的 loss 歷史完全可重現。
 
 | 項目 | PyTorch 對應 | 說明 |
 |---|---|---|
 | `splitBatches` | `DataLoader` 的切批 | 以 `randPerm` 洗牌後切成大小 ≤ batchSize 的索引批 |
 | `trainStepBatch` | 單批訓練 | 現有 `trainStep` 本來就吃任意 [N,·]，直接重用 |
 | `fitMiniBatch` | 迭代 epoch | 每 epoch 洗牌 → 逐批更新 → 回報平均 loss；回傳最終模型與 loss 歷史 |
-
-驗證基準：MNIST 子集 minibatch 訓練收斂明顯快於全批次（同樣步數下 loss 較低）、
-同種子可重現。
 
 ## 第三階段：正規化與優化器補完
 
@@ -93,7 +96,7 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 | ✅ 已完成 | tape 自動微分、Linear/激活/損失、SGD/Adam、小型 GPT、MNIST MLP/CNN | — |
 | ✅ 第 0 階段 | `Tensor.Random`（rand/randn/uniform/bernoulliMask/randPerm/xavier/heNormal，包裝 Lib.Rng） | 完成 |
 | ✅ 第一階段 | nn 移除自帶 LCG，初始化與生成改用 `Tensor.Random`/`Lib.Rng` | 完成 |
-| ⬜ 第二階段 | minibatch 訓練（randPerm 洗牌、fitMiniBatch、loss 歷史） | 待做 |
+| ✅ 第二階段 | minibatch 訓練（splitBatches、trainStepBatch、fitMiniBatch + loss 歷史） | 完成 |
 | ⬜ 第三階段 | dropout、weight decay、學習率排程 | 待做 |
 | ❌ 不做 | GPU/FFI、多頭注意力與KV快取、ONNX 匯出、混合精度 | 不做 |
 

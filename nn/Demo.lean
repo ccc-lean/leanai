@@ -34,3 +34,15 @@ def gradDemo : Except String (List (Array Float)) := do
   pure (paramGrads tape grads |>.map (fun g => g.data))
 -- 預期輸出 [#[22.0, 44.0]]：dL/dw = 2·y·x，y = 11
 #eval gradDemo
+
+-- 4. minibatch 訓練：XOR 改用 fitMiniBatch（批大小 2、每 epoch 以 randPerm 洗牌）
+def fitMb : Except String FitResult := fitMiniBatch mlp 0.5 xorX xorY 2 1500 42
+def fitMb' : Except String FitResult := fitMiniBatch mlp 0.5 xorX xorY 2 1500 42
+
+-- 每 epoch 平均 loss 的前 3 與後 3 值（應遞減收斂）
+#eval fitMb.toOption.map fun r =>
+  (r.losses.toList.take 3, r.losses.toList.drop (r.losses.size - 3))
+-- 同 seed 完全可重現
+#eval fitMb.toOption.map (·.losses) == fitMb'.toOption.map (·.losses)
+-- 最終預測應接近 [0, 1, 1, 0]
+#eval fitMb.toOption.bind fun r => (predict r.model xorX).toOption
