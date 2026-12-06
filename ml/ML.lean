@@ -11,4 +11,5 @@ import ML.Cluster
 import ML.NaiveBayes
 import ML.Svm
 import ML.Forest
+import ML.Decompose
 import ML.Plot

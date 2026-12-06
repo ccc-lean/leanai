@@ -25,4 +25,30 @@ def trainTestSplit (X : Array (Array Float)) (y : Array Nat)
   let yte := testIdx.map (y[·]!)
   return (Xtr, Xte, ytr, yte)
 
+/-- 產生多項式與交互特徵，等同 sklearn 的 `PolynomialFeatures(degree, include_bias)`。
+    特徵順序對齊 sklearn：[偏誤?, x0, x1, …, x0², x0x1, x1², …]（索引組合按字典序）。 -/
+def polyFeatures (X : Array (Array Float)) (degree : Nat := 2)
+    (includeBias : Bool := true) : Except String (Array (Array Float)) := do
+  if X.size == 0 then throw "polyFeatures: 沒有樣本"
+  let p := X[0]!.size
+  unless X.all (fun row => row.size == p) do
+    throw "polyFeatures: 各列特徵數不一致"
+  -- 生成所有特徵索引組合（非遞減索引、長度 1..degree），按字典序
+  let combos : Array (Array Nat) := Id.run do
+    let mut cur : Array (Array Nat) := (Array.range p).map (fun j => #[j])
+    let mut all := cur
+    for _ in [1:degree] do
+      let mut next : Array (Array Nat) := #[]
+      for c in cur do
+        let last := c[c.size - 1]!
+        for j in [last:p] do
+          next := next.push (c.push j)
+      all := all ++ next
+      cur := next
+    return all
+  let full := if includeBias then (#[#[]] ++ combos) else combos
+  return X.map fun row =>
+    full.map fun combo =>
+      combo.foldl (fun acc j => acc * row[j]!) 1.0
+
 end ML

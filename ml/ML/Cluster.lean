@@ -69,4 +69,21 @@ def kMeans (X : Array (Array Float)) (k : Nat)
     if converged then break
   return { centroids, labels, inertia, nIter := it }
 
-end ML
+namespace KMeansResult
+
+/-- 將單筆資料分派到最近的群心，等同 `kmeans.predict(x)`。 -/
+def predict (res : KMeansResult) (x : Array Float) : Nat := Id.run do
+  let mut best := 0
+  let mut bestD := sqDist x res.centroids[0]!
+  for ci in [1:res.centroids.size] do
+    let d := sqDist x res.centroids[ci]!
+    if d < bestD then
+      bestD := d
+      best := ci
+  return best
+
+/-- 將多筆資料分派到最近的群心。 -/
+def predictAll (res : KMeansResult) (X : Array (Array Float)) : Array Nat :=
+  X.map res.predict
+
+end KMeansResult

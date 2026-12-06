@@ -167,6 +167,49 @@ def main : IO Unit := do
   let rfSplitAcc ← run (rfSplit.score Xte yte)
   results := results.push (← check s!"RandomForest iris 測試準確率 ≥ 0.85（實得 {rfSplitAcc}）"
     (rfSplitAcc ≥ 0.85))
+  -- 經典迴歸與前處理（roadmap4 第三階段）
+  -- PolynomialFeatures：degree 2、含偏誤 → [1, x0, x1, x0², x0x1, x1²]
+  let poly ← run (polyFeatures #[#[2.0, 3.0]] 2 true)
+  results := results.push (← check "polyFeatures degree=2 特徵順序對齊 sklearn"
+    (poly == #[#[1.0, 2.0, 3.0, 4.0, 6.0, 9.0]]))
+  let polyNb ← run (polyFeatures #[#[2.0, 3.0]] 2 false)
+  results := results.push (← check "polyFeatures includeBias=false 不含偏誤項"
+    (polyNb == #[#[2.0, 3.0, 4.0, 6.0, 9.0]]))
+  -- Ridge 獨立模型：λ 大時係數收縮、λ 小時接近最小平方法
+  let rBig ← run (Ridge.fit X0 y0 10)
+  let rSmall ← run (Ridge.fit X0 y0 0.01)
+  results := results.push (← check "Ridge.fit 係數收縮（α=10 < 2；α=0.01 ≈ 2）"
+    (rBig.coef[0]! < 2 && Float.abs (rSmall.coef[0]! - 2) < 0.01))
+  -- Lasso：無雜訊直線應還原斜率；含雜訊特徵係數應為 0；α 極大時全為 0
+  let laLine ← run (Lasso.fit X0 y0 0.0001)
+  results := results.push (← check "Lasso 還原 y = 2x + 1（α=0.0001）"
+    (Float.abs (laLine.coef[0]! - 2) < 1e-3 && Float.abs (laLine.intercept - 1) < 1e-3))
+  let Xsp : Array (Array Float) :=
+    #[#[1.0, 0.3], #[2.0, -0.2], #[3.0, 0.5], #[4.0, -0.4], #[5.0, 0.1]]
+  let ysp : Array Float := #[2.1, 4.0, 5.9, 8.2, 10.1]  -- ≈ 2x + 0
+  let laSparse ← run (Lasso.fit Xsp ysp 0.1)
+  results := results.push (← check "Lasso 特徵選擇：雜訊特徵係數 = 0、x0 係數 ≈ 2"
+    (laSparse.coef[1]! == 0 && Float.abs (laSparse.coef[0]! - 2) < 0.1))
+  let laZero ← run (Lasso.fit Xsp ysp 100)
+  results := results.push (← check "Lasso α 極大時係數全為 0、截距 = mean(y)"
+    (laZero.coef.all (fun c => c == 0) && closeTo laZero.intercept (30.3 / 5)))
+  -- PCA：iris 第一主成分解釋變異比例 ≈ 0.9246
+  let pcaIris ← run (PCAModel.fit iris.X 2)
+  results := results.push (← check "PCA iris 第一主成分解釋變異比例 ≈ 0.9246"
+    (pcaIris.nComponents == 2 && Float.abs (pcaIris.explainedVarianceRatio[0]! - 0.9246) < 1e-3 &&
+     Float.abs (pcaIris.explainedVarianceRatio.foldl (· + ·) 0 - 0.9777) < 1e-3))
+  -- PCA：全主成分 transform + inverseTransform 應還原原資料
+  let pcaFull ← run (PCAModel.fit iris.X 0)
+  let Z ← run (pcaFull.transform iris.X)
+  let Xrec ← run (pcaFull.inverseTransform Z)
+  let recErr := (iris.X.zip Xrec).foldl (fun acc q =>
+    (q.1.zip q.2).foldl (fun s t => max s (Float.abs (t.1 - t.2))) acc) 0
+  results := results.push (← check s!"PCA 全主成分重建誤差 < 1e-4（實得 {recErr}）"
+    (recErr < 1e-4))
+  -- KMeans.predict：對訓練資料的分派應與 fit 的 labels 一致
+  let kPredAll := res.predictAll Xc
+  results := results.push (← check "KMeans.predictAll 對訓練資料與 labels 一致"
+    (kPredAll == res.labels))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

@@ -7,11 +7,12 @@
 | 模組 | 內容 |
 |---|---|
 | `ML.Metrics` | `accuracyScore`、`meanSquaredError`、`r2Score`、`confusionMatrix`、precision / recall / F1（單類別與 macro） |
-| `ML.Preprocess` | `StandardScaler`、`MinMaxScaler`（fit / transform / fitTransform）、`trainTestSplit`、種子式偽亂數 |
-| `ML.LinearModel` | `LinearRegression`（正規方程，含 Ridge）、`LogisticRegression`（梯度下降、`predictProba`） |
+| `ML.Preprocess` | `StandardScaler`、`MinMaxScaler`（fit / transform / fitTransform）、`polyFeatures`（多項式特徵）、`trainTestSplit`、種子式偽亂數 |
+| `ML.LinearModel` | `LinearRegression`（正規方程）、`Ridge`（L2）、`Lasso`（L1 座標下降）、`LogisticRegression`（梯度下降、`predictProba`） |
 | `ML.Neighbors` | `KNeighborsClassifier`（歐氏距離、多數決） |
 | `ML.Tree` | `DecisionTreeClassifier`（CART、Gini 不純度、`maxDepth`、`minSamplesSplit`） |
-| `ML.Cluster` | `kMeans`（Lloyd 演算法，回傳 `centroids`、`labels`、`inertia`、`nIter`） |
+| `ML.Cluster` | `kMeans`（Lloyd 演算法，回傳 `centroids`、`labels`、`inertia`、`nIter`；`predict`/`predictAll` 分派新資料） |
+| `ML.Decompose` | `PCAModel`（包裝 `RStat.prcomp`：`fit`/`transform`/`inverseTransform`、解釋變異比例） |
 | `ML.Plot` | `scatterLabeled`（類別上色散佈圖）、`plotRegression`（資料點＋預測線）、`plotClusters`（分群＋群心十字）、`plotDecisionBoundary`（網格決策邊界）；搭配 `RPlot.showPlots` 在瀏覽器顯示 |
 
 ## 使用範例

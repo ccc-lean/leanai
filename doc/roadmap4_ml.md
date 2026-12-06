@@ -45,7 +45,14 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 | `LinearSVC` | `svm.LinearSVC` | 線性支援向量機：hinge loss + 次梯度下降（二元；多元用 one-vs-rest） |
 | `RandomForestClassifier` | `ensemble.RandomForestClassifier` | 決策樹 bagging：bootstrap 抽樣 + 特徵子隨機 + 多數決（重用 `Tree` 的 split） |
 
-## 第三階段：經典迴歸與前處理
+## 第三階段：經典迴歸與前處理（✅ 已完成）
+
+已於 `ML/Preprocess.lean`、`ML/LinearModel.lean`、`ML/Decompose.lean`、`ML/Cluster.lean` 實作：
+`polyFeatures`（特徵順序對齊 sklearn，iris 已測）、`Lasso`（中心化 + 座標下降 soft-threshold，
+還原直線、特徵選擇與 α 極大收縮皆通過）、`Ridge` 獨立模型（重用正規方程）、
+`PCAModel`（包裝 `rstat.prcomp`，iris 第一主成分解釋變異比例 ≈ 0.9246 與 sklearn 一致、
+全主成分 transform + inverseTransform 可無損重建）、`KMeansResult.predict`/`predictAll`
+（新資料分派到最近群心，訓練資料與 `labels` 一致）。
 
 | 項目 | sklearn 對應 | 說明 |
 |---|---|---|
@@ -81,6 +88,6 @@ confusionMatrix/precision/recall/F1/macroF1）、繪圖工具（`ML.Plot`）。
 | ✅ 已完成 | Linear/Logistic Regression、kNN、DecisionTree、kMeans、trainTestSplit、Metrics、ML.Plot | — |
 | ✅ 第一階段 | loadIris/loadWine/loadDiabetes（內嵌原文資料）+ makeBlobs/makeRegression/makeClassification（Lib.Rng 可重現）；kNN iris 0.933、diabetes R² 0.518 | 完成 |
 | ✅ 第二階段 | GaussianNB（iris 0.96）、LinearSVC（iris 0.967）、RandomForestClassifier（訓練 1.0） | 完成 |
-| ⬜ 第三階段 | PolynomialFeatures、Lasso、Ridge 獨立化、PCA 包裝、KMeans.predict | 待做 |
+| ✅ 第三階段 | polyFeatures（sklearn 順序）、Lasso（座標下降）、Ridge 獨立化、PCAModel（iris PC1 比例 0.9246）、KMeans.predict | 完成 |
 | ⬜ 第四階段 | crossValScore、gridSearch、MAE、classificationReport、Classifier/Regressor 介面 | 待做 |
 | ❌ 第五階段 | digits、Pipeline、核 SVM、GBDT | 不做 |

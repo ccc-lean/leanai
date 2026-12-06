@@ -54,6 +54,97 @@ def predict (model : LinearRegression) (X : Array (Array Float)) :
 
 end LinearRegression
 
+/-- Ridge 迴歸模型，等同 sklearn 的 `linear_model.Ridge`
+（L2 正規化線性迴歸，截距不正規化）。 -/
+structure Ridge where
+  coef : Array Float
+  intercept : Float
+
+namespace Ridge
+
+/-- 以正規方程擬合 `y = X · coef + intercept`，懲罰項 `alpha · ‖coef‖²`
+（內部重用 `LinearRegression.fit` 的正規方程 + ridge 項）。 -/
+def fit (X : Array (Array Float)) (y : Array Float) (alpha : Float := 1.0) :
+    Except String Ridge := do
+  let m ← LinearRegression.fit X y alpha
+  return { coef := m.coef, intercept := m.intercept }
+
+/-- 預測多筆資料。 -/
+def predict (model : Ridge) (X : Array (Array Float)) :
+    Except String (Array Float) :=
+  LinearRegression.predict { coef := model.coef, intercept := model.intercept } X
+
+end Ridge
+
+/-- Lasso 迴歸模型，等同 sklearn 的 `linear_model.Lasso`
+（L1 正規化線性迴歸，以座標下降 + soft-threshold 求解，截距不正規化）。 -/
+structure Lasso where
+  coef : Array Float
+  intercept : Float
+  nIter : Nat
+
+namespace Lasso
+
+/-- 以座標下降（soft-thresholding）擬合
+    `min (1/(2n))‖y − Xw − b‖² + alpha·‖w‖₁`。
+    先對 X 與 y 中心化（截距不在懲罰項內，同 sklearn 的 `fit_intercept=True`），
+    中心化後以座標下降解 `w`，截距由 `b = ȳ − w·x̄` 回推。 -/
+def fit (X : Array (Array Float)) (y : Array Float) (alpha : Float := 1.0)
+    (maxIter : Nat := 1000) (tol : Float := 1e-4) : Except String Lasso := do
+  if X.size == 0 then throw "Lasso.fit: 沒有樣本"
+  unless X.size == y.size do
+    throw s!"Lasso.fit: X 與 y 長度不符（{X.size} 與 {y.size}）"
+  let p := X[0]!.size
+  unless X.all (fun row => row.size == p) do
+    throw "Lasso.fit: 各列特徵數不一致"
+  let n := X.size.toFloat
+  -- 中心化
+  let xMean : Array Float := (Array.range p).map fun j =>
+    X.foldl (fun acc row => acc + row[j]!) 0 / n
+  let yMean := y.foldl (· + ·) 0 / n
+  let Xc := X.map fun row => (Array.range p).map fun j => row[j]! - xMean[j]!
+  let yc := y.map (· - yMean)
+  -- 座標下降：r = yc − Xc·w
+  let mut w : Array Float := Array.replicate p 0
+  let mut r : Array Float := yc
+  let mut it := 0
+  for _ in [0:maxIter] do
+    it := it + 1
+    let mut maxDelta : Float := 0
+    for j in [0:p] do
+      -- ρ = (1/n) Σ xᵢⱼ (rᵢ + xᵢⱼ wⱼ)、z = (1/n) Σ xᵢⱼ²
+      let (rho, z) := (Xc.zip r).foldl (fun acc q =>
+        let xj := q.1[j]!
+        (acc.1 + xj * (q.2 + xj * w[j]!), acc.2 + xj * xj)) (0, 0)
+      let rhoN := rho / n
+      let zN := z / n
+      -- soft-threshold：wⱼ = S(ρ, alpha) / z
+      let wjNew :=
+        if zN == 0 then 0
+        else if rhoN > alpha then (rhoN - alpha) / zN
+        else if rhoN < -alpha then (rhoN + alpha) / zN
+        else 0
+      let dw := wjNew - w[j]!
+      if dw != 0 then
+        maxDelta := max maxDelta (Float.abs dw)
+        w := w.set! j wjNew
+        r := (Xc.zip r).map fun q =>
+          q.2 - q.1[j]! * dw
+    if maxDelta < tol then break
+  return { coef := w, nIter := it,
+           intercept := yMean - (w.zip xMean).foldl (fun acc q => acc + q.1 * q.2) 0 }
+
+/-- 預測多筆資料。 -/
+def predict (model : Lasso) (X : Array (Array Float)) :
+    Except String (Array Float) := do
+  unless X.all (fun row => row.size == model.coef.size) do
+    throw "Lasso.predict: 特徵數不符"
+  return X.map fun row =>
+    let lin := (row.zip model.coef).foldl (fun acc q => acc + q.1 * q.2) 0
+    model.intercept + lin
+
+end Lasso
+
 /-- 羅吉斯迴歸模型（二元分類，標籤 0/1），等同 sklearn 的 `LogisticRegression`。 -/
 structure LogisticRegression where
   coef : Array Float
