@@ -302,6 +302,29 @@ def main : IO Unit := do
   IO.println s!"GD 收斂：w ≈ 4, b ≈ 0 → w = {fmt6 w}, b = {fmt6 b}"
   IO.println ""
 
+  -- 稀疏矩陣（第六階段）
+  match CSR.ofDense ((NDArray.ofList2D [[1.0, 0.0, 2.0], [0.0, 3.0, 0.0], [4.0, 0.0, 5.0]]).toOption.get!) with
+  | .ok sa => do
+    IO.println s!"CSR: nnz = {CSR.nnz sa}（9 個元素中 5 個非零）、isValid = {sa.isValid}"
+    let b2 := (NDArray.ofList2D [[5.0, 4.0], [3.0, 2.0], [1.0, 0.0]]).toOption.get!
+    showN "CSR.toDense（還原原矩陣）" (pure (sa.toDense))
+    showN "CSR.matvec [1,1,1]" (CSR.matvec sa (NDArray.ofList [1.0, 1.0, 1.0]))
+    showN "CSR @ 稠密（= 稠密 matmul）" (CSR.matmulDense sa b2)
+    showN "稠密 matmul 對照" (NDArray.matmul ((NDArray.ofList2D [[1.0, 0.0, 2.0], [0.0, 3.0, 0.0], [4.0, 0.0, 5.0]]).toOption.get!) b2)
+    match CSR.ofDense b2 with
+    | .ok sb => do
+      let ab ← IO.ofExcept (CSR.matmul sa sb)
+      let st := CSR.transpose sa
+      let asum ← IO.ofExcept (CSR.add sa st)
+      showN "CSR @ CSR（轉回稠密）" (pure ab.toDense)
+      showN "CSR.add sa saᵀ（= sa + saᵀ）" (pure asum.toDense)
+      let sst ← IO.ofExcept (CSR.matmul sa st)
+      showN "CSR.transpose（轉回稠密）" (pure st.toDense)
+      IO.println s!"transpose 後 nnz = {CSR.nnz st}、sa @ saᵀ 的非零個數 = {(sst.toDense.data.filter (· != 0)).size}"
+    | .error e => IO.println s!"CSR 錯誤：{e}"
+  | .error e => IO.println s!"CSR 錯誤：{e}"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do
