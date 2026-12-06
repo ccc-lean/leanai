@@ -32,7 +32,9 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 實作要點：切片與 permute 都能用現有 `strides`/`unravel` 的索引換算完成；先做「拷貝式」實作（不做 view/惰性），與現有設計一致。
 
-## 第二階段：比較、邏輯與遮罩
+## 第二階段：比較、邏輯與遮罩（✅ 已完成）
+
+已於 `Tensor/UFunc.lean` 實作並在 `tensor/Demo.lean` 驗證：`gt`/`ge`/`lt`/`le`/`eqCmp`/`neqCmp`（廣播，回傳 `NDArray Bool`，限定 Float）、`logicalAnd`/`logicalOr`/`logicalNot`、`anyAll`/`allAll`/`anyAxis`/`allAxis`、`nonzero`/`countNonzero`、`whereMask`、`tanh`/`sigmoid`/`sign`、`maximum`/`minimum`（廣播）、`arcsin`/`arccos`/`arctan`/`arctan2`。
 
 | 函數 | NumPy 對應 | 說明 |
 |---|---|---|
@@ -102,7 +104,7 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | 階段 | 內容 | 對應 NumPy/SciPy 版圖 |
 |---|---|---|
 | ✅ 已完成 | 廣播、歸約、廣義轉置前的基本形狀、ufunc、det/inv/solve/cholesky/QR/LU/SVD/eig（實與複數） | numpy + numpy.linalg 核心 |
-| 🔄 第一、二階段 | ~~切片、串接~~（第一階段 ✅）、遮罩、邏輯 | numpy 日常操作補齊 |
+| 🔄 第一、二階段 | ~~切片、串接~~（✅）、~~遮罩、邏輯~~（✅） | numpy 日常操作補齊 |
 | ⬜ 第三、四階段 | 排序、lstsq/pinv/expm 等 | numpy.linalg + scipy.linalg 補完 |
 | ⬜ 第五階段 | FFT、積分、距離、多項式 | scipy.signal/fft/integrate/spatial |
 | ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |

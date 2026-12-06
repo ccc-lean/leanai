@@ -147,5 +147,104 @@ def argminAxis (a : NDArray Float) (axis : Nat) : Except String (NDArray Nat) :=
       return bestIdx
   return { shape := outShape, data := data }
 
+/-! ## 比較、邏輯與遮罩（第二階段） -/
+
+/-! ### 逐元素比較（支援廣播，回傳 `NDArray Bool`；目前限定 Float） -/
+
+/-- 逐元素 `a > b`，類似 `np.greater(a, b)`。 -/
+def gt (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· > ·) a b
+
+/-- 逐元素 `a ≥ b`，類似 `np.greater_equal(a, b)`。 -/
+def ge (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· ≥ ·) a b
+
+/-- 逐元素 `a < b`，類似 `np.less(a, b)`。 -/
+def lt (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· < ·) a b
+
+/-- 逐元素 `a ≤ b`，類似 `np.less_equal(a, b)`。 -/
+def le (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· ≤ ·) a b
+
+/-- 逐元素 `a = b`，類似 `np.equal(a, b)`。 -/
+def eqCmp (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· == ·) a b
+
+/-- 逐元素 `a ≠ b`，類似 `np.not_equal(a, b)`。 -/
+def neqCmp (a b : NDArray Float) : Except String (NDArray Bool) := zipWith (· != ·) a b
+
+/-! ### Bool 陣列邏輯運算 -/
+
+/-- 逐元素且，類似 `np.logical_and(a, b)`。 -/
+def logicalAnd (a b : NDArray Bool) : Except String (NDArray Bool) := zipWith (· && ·) a b
+
+/-- 逐元素或，類似 `np.logical_or(a, b)`。 -/
+def logicalOr (a b : NDArray Bool) : Except String (NDArray Bool) := zipWith (· || ·) a b
+
+/-- 逐元素反，類似 `np.logical_not(a)`。 -/
+def logicalNot (a : NDArray Bool) : NDArray Bool := a.map not
+
+/-! ### 判斷與遮罩 -/
+
+/-- 是否有任一元素為真，類似 `np.any(a)`。 -/
+def anyAll (a : NDArray Bool) : Bool := a.data.any (fun b => b)
+
+/-- 是否所有元素為真，類似 `np.all(a)`。 -/
+def allAll (a : NDArray Bool) : Bool := a.data.all (fun b => b)
+
+/-- 沿軸判斷是否有真，類似 `np.any(a, axis)`。 -/
+def anyAxis (a : NDArray Bool) (axis : Nat) : Except String (NDArray Bool) :=
+  reduceAxis (· || ·) false a axis
+
+/-- 沿軸判斷是否全真，類似 `np.all(a, axis)`。 -/
+def allAxis (a : NDArray Bool) (axis : Nat) : Except String (NDArray Bool) :=
+  reduceAxis (· && ·) true a axis
+
+/-- 非零元素的多維索引，類似 `np.nonzero(a)`。 -/
+def nonzero (a : NDArray Float) : Array (Array Nat) :=
+  (Array.range a.size).filterMap fun k =>
+    if a.data[k]! != 0 then some (unravel a.shape k) else none
+
+/-- 非零元素個數，類似 `np.count_nonzero(a)`。 -/
+def countNonzero (a : NDArray Float) : Nat :=
+  (a.data.filter (· != 0)).size
+
+/-- 用同形狀的 Bool 遮罩取值，回傳一維陣列，類似 `a[mask]`。 -/
+def whereMask [Inhabited α] (a : NDArray α) (mask : NDArray Bool) : Except String (NDArray α) := do
+  unless a.shape == mask.shape do
+    throw "whereMask: 遮罩與陣列形狀需相同"
+  let sel := (Array.range a.size).filterMap fun k =>
+    if mask.data[k]! then some a.data[k]! else none
+  return { shape := #[sel.size], data := sel }
+
+/-! ### 常用逐元素函數 -/
+
+/-- 雙曲正切，類似 `np.tanh(a)`。 -/
+def tanh (a : NDArray Float) : NDArray Float := a.map Float.tanh
+
+/-- sigmoid：`1 / (1 + e^{-x})`。 -/
+def sigmoid (a : NDArray Float) : NDArray Float :=
+  a.map fun x => 1 / (1 + Float.exp (-x))
+
+/-- 符號函數：正回 1、負回 -1、零回 0，類似 `np.sign(a)`。 -/
+def sign (a : NDArray Float) : NDArray Float :=
+  a.map fun x => if x > 0 then 1.0 else if x < 0 then -1.0 else 0.0
+
+/-- 逐元素取兩者較大（支援廣播），類似 `np.maximum(a, b)`。 -/
+def maximum [Inhabited α] [Max α] (a b : NDArray α) : Except String (NDArray α) :=
+  zipWith max a b
+
+/-- 逐元素取兩者較小（支援廣播），類似 `np.minimum(a, b)`。 -/
+def minimum [Inhabited α] [Min α] (a b : NDArray α) : Except String (NDArray α) :=
+  zipWith min a b
+
+/-- 反正弦，類似 `np.arcsin(a)`。 -/
+def arcsin (a : NDArray Float) : NDArray Float := a.map Float.asin
+
+/-- 反餘弦，類似 `np.arccos(a)`。 -/
+def arccos (a : NDArray Float) : NDArray Float := a.map Float.acos
+
+/-- 反正切，類似 `np.arctan(a)`。 -/
+def arctan (a : NDArray Float) : NDArray Float := a.map Float.atan
+
+/-- 兩參數反正切（支援廣播），類似 `np.arctan2(a, b)`。 -/
+def arctan2 (a b : NDArray Float) : Except String (NDArray Float) := zipWith Float.atan2 a b
+
 end NDArray
 end Tensor

@@ -122,6 +122,29 @@ def main : IO Unit := do
   IO.println s!"pad g 1（常數 0） = {NDArray.pad g 1 (0.0 : Float)}"
   IO.println ""
 
+  -- 比較、邏輯與遮罩（第二階段）
+  let h : NDArray Float := (NDArray.ofList2D [[1.0, 4.0], [2.0, 3.0]]).toOption.get!
+  IO.println s!"gt h (full 2) = {(NDArray.gt h (NDArray.full h.shape 2.0)).toOption.get!}"
+  IO.println s!"ge h 2 = {(NDArray.ge h (NDArray.full h.shape 2.0)).toOption.get!}"
+  IO.println s!"eqCmp h (full 3) = {(NDArray.eqCmp h (NDArray.full h.shape 3.0)).toOption.get!}"
+  let mask := (NDArray.gt h (NDArray.full h.shape 2.0)).toOption.get!
+  IO.println s!"logicalNot mask = {NDArray.logicalNot mask}"
+  IO.println s!"logicalOr mask (full true) = {(NDArray.logicalOr mask (NDArray.full mask.shape true)).toOption.get!}"
+  IO.println s!"anyAll mask = {NDArray.anyAll mask}、allAll mask = {NDArray.allAll mask}"
+  IO.println s!"anyAxis mask 0 = {(NDArray.anyAxis mask 0).toOption}"
+  IO.println s!"allAxis mask 0 = {(NDArray.allAxis mask 0).toOption}"
+  IO.println s!"nonzero h = {NDArray.nonzero h}（多維索引）"
+  IO.println s!"countNonzero h = {NDArray.countNonzero h}"
+  showN "whereMask h mask（大於 2 的元素）" (NDArray.whereMask h mask)
+  IO.println s!"tanh (full 1) = {NDArray.tanh (NDArray.full h.shape 1.0)}"
+  IO.println s!"sigmoid (full 0) = {NDArray.sigmoid (NDArray.full h.shape 0.0)}"
+  IO.println s!"sign xs = {NDArray.sign xs}"
+  showN "maximum h (full 2)" (NDArray.maximum h (NDArray.full h.shape 2.0))
+  showN "minimum h (full 2)" (NDArray.minimum h (NDArray.full h.shape 2.0))
+  IO.println s!"arcsin (full 0.5) = {NDArray.arcsin (NDArray.full h.shape 0.5)}"
+  IO.println s!"arctan2 (full 1) (full 1) = {(NDArray.arctan2 (NDArray.full h.shape 1.0) (NDArray.full h.shape 1.0)).toOption.get!}（應為 π/4 ≈ 0.785）"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do
