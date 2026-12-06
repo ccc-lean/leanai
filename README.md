@@ -7,7 +7,7 @@
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
 | `lib/` | 通用工具庫：PCG32 可重現亂數（`Lib.Rng`：`setSeed`、`sample`、`shuffledIndices`），tensor/rstat/ml 共用 | [`lib/Demo.lean`](lib/Demo.lean) |
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式 | 見下方說明 |
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式、隨機陣列（`rand`/`randn`/`randPerm`/初始化） | 見下方說明 |
 | `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
 | `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.md`](rstat/README.md) |
@@ -15,7 +15,7 @@
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex`；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`，因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex` 與 `lib`（`Tensor.Random` 的亂數核心）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`，因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
@@ -49,7 +49,7 @@
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
-│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix、Numerics、AutoDiff、Sparse、View
+│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix、Numerics、AutoDiff、Sparse、View、Random
 │   └── Demo.lean
 ├── complex/                # 複數（tensor 依賴它做複數特徵分解）
 │   ├── lakefile.lean

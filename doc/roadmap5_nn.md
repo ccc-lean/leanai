@@ -33,10 +33,14 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 - 驗證方式：tensor 以 `Demo.lean`/`#eval` 檢查統計性質（均值、變異數、可重現性）；
   nn 以訓練收斂基準（XOR、MNIST 子集）與 demo 輸出檢查。
 
-## 第 0 階段：`Tensor.Random`（前置工程）
+## 第 0 階段：`Tensor.Random`（前置工程，✅ 已完成）
 
-`tensor/lakefile.lean` 增加 `require lib from "../lib"`（lib 無依賴，不會成環），
-新增 `Tensor/Random.lean`，全部包裝 `Lib.Rng`：
+已於 `Tensor/Random.lean` 實作（`tensor/lakefile.lean` 新增 `require lib`，
+亂數核心只有 `Lib.Rng` 的 PCG32 一份）並在 `tensor/Demo.lean` 驗證：
+`rand` 100k 均值 0.499984（理論 0.5）、`randn` 100k 均值 8e-6/sd 1.0044、
+`bernoulliMask(p=0.7)` 保留比例 0.700030、`randPerm` 為完整排列、
+`xavierUniform` 全落在 ±sqrt(6/96)、`heNormal` sd 0.1817（理論 0.1768）、
+同種子完全可重現且序列與直接使用 `Lib.Rng` 一致。
 
 | 函數 | PyTorch 對應 | 說明 |
 |---|---|---|
@@ -87,7 +91,7 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | tape 自動微分、Linear/激活/損失、SGD/Adam、小型 GPT、MNIST MLP/CNN | — |
-| ⬜ 第 0 階段 | `Tensor.Random`（rand/randn/uniform/bernoulliMask/randPerm/xavier/heNormal，包裝 Lib.Rng） | 待做 |
+| ✅ 第 0 階段 | `Tensor.Random`（rand/randn/uniform/bernoulliMask/randPerm/xavier/heNormal，包裝 Lib.Rng） | 完成 |
 | ⬜ 第一階段 | nn 移除自帶 LCG，初始化與生成改用 `Tensor.Random`/`Lib.Rng` | 待做 |
 | ⬜ 第二階段 | minibatch 訓練（randPerm 洗牌、fitMiniBatch、loss 歷史） | 待做 |
 | ⬜ 第三階段 | dropout、weight decay、學習率排程 | 待做 |

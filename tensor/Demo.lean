@@ -430,3 +430,34 @@ def main : IO Unit := do
   match NDArray.eigC mf with
   | .ok (vals, _) => IO.println s!"eigC mf  → 特徵值 {vals}（理論值 [5, 2]，虛部應為 0）"
   | .error e => IO.println s!"eigC 錯誤：{e}"
+
+  -- ── Tensor.Random（包裝 Lib.Rng 的 PCG32，可重現）──
+  IO.println "── Tensor.Random ──"
+  -- 同種子完全可重現，且序列與直接使用 Lib.Rng 一致
+  let (r1, _) := rand #[3] (Lib.Rng.setSeed 42)
+  let (r2, _) := rand #[3] (Lib.Rng.setSeed 42)
+  let (u0, _) := (Lib.Rng.setSeed 42).nextFloat
+  IO.println s!"rand #[3] 同種子可重現 = {r1.data == r2.data}、與 Lib.Rng 一致 = {r1.data[0]! == u0}"
+  IO.println s!"  rand #[3] = {r1}"
+  -- randn：100k 樣本均值 ≈ 0、標準差 ≈ 1
+  let (g, _) := randn #[100000] 0 1 (Lib.Rng.setSeed 7)
+  let gmu := g.data.foldl (· + ·) 0 / 100000
+  let gsd := Float.sqrt
+    (g.data.foldl (fun acc v => acc + (v - gmu) * (v - gmu)) 0 / 99999)
+  IO.println s!"randn 100k：mean = {gmu}（≈0）、sd = {gsd}（≈1）"
+  -- randPerm：0..n-1 的隨機排列（minibatch 洗牌用）
+  let (perm, _) := randPerm 8 (Lib.Rng.setSeed 3)
+  IO.println s!"randPerm 8 = {perm}"
+  -- bernoulliMask：dropout 用的 0/1 遮罩，保留比例 ≈ pKeep
+  let (bm, _) := bernoulliMask #[100000] 0.7 (Lib.Rng.setSeed 5)
+  let keep := bm.data.foldl (· + ·) 0 / 100000
+  IO.println s!"bernoulliMask p=0.7 保留比例 = {keep}（≈0.7）"
+  -- 初始化：Xavier 均勻（界限 sqrt(6/(fanIn+fanOut))）與 He 常態
+  let (xw, _) := xavierUniform #[64, 32] 64 32 (Lib.Rng.setSeed 9)
+  let bnd := Float.sqrt (6.0 / 96.0)
+  IO.println s!"xavierUniform [64,32]：全部落在 [-{bnd}, {bnd}] = {xw.data.all (fun v => Float.abs v <= bnd)}"
+  let (hw, _) := heNormal #[64, 32] 64 (Lib.Rng.setSeed 11)
+  let hmu := hw.data.foldl (· + ·) 0 / 2048
+  let hsd := Float.sqrt
+    (hw.data.foldl (fun acc v => acc + (v - hmu) * (v - hmu)) 0 / 2047)
+  IO.println s!"heNormal [64,32]：sd = {hsd}（理論 sqrt(2/64) = {Float.sqrt (2.0/64.0)}）"
