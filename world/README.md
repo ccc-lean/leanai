@@ -1,6 +1,6 @@
 # world：強化學習環境（gym 風格）
 
-類似 Python `gym` 套件的強化學習環境庫，純 Lean 實作，不依賴其他子套件。所有環境都提供 `step`（單步轉移）、`reward`（獎勵）與文字版 `render`（渲染成字串，不繪圖），可用 `#eval` 或終端機檢查。
+類似 Python `gym` 套件的強化學習環境庫。所有環境都提供 `step`（單步轉移）、`reward`（獎勵）與文字版 `render`（渲染成字串），可用 `#eval` 或終端機檢查；另有 `World.Animate` 透過 [leanweb](https://github.com/ccc-lean/leanweb) 的 WebSocket 把動畫顯示在瀏覽器上。
 
 ## 內容
 
@@ -34,6 +34,36 @@ lake env lean Demo.lean
 # 執行檔：隨機策略模擬（預設 5 回合）
 lake exe world 5
 ```
+
+## 瀏覽器動畫（`World.Animate`）
+
+前置：`leanweb` 以 git submodule 放在本 repo 的 `leanweb/`，其 TLS 後端需先建置
+（即使只用 HTTP，連結時仍需要這些符號）：
+
+```bash
+git submodule update --init   # 首次
+sh leanweb/tls/build.sh       # 需要 Rust（cargo）
+```
+
+啟動：
+
+```bash
+cd world
+lake build animate
+lake exe animate 8765    # 或 ./.lake/build/bin/animate 8765
+```
+
+開啟 <http://127.0.0.1:8765/> 可看到兩個即時動畫面板：
+
+| 面板 | WebSocket 端點 | 內容 |
+|---|---|---|
+| FrozenLake（打滑版） | `/ws/lake` | canvas 繪製 4x4 地圖與代理人；以「朝目標走＋偶爾隨機」的策略逐幀更新（每步 250ms），回合結束顯示結果並自動重開 |
+| CartPole（平衡策略） | `/ws/cart` | canvas 繪製小車與倒立竿，以 `policyBalance` 策略逐步模擬（每步 30ms） |
+
+頁面上的按鈕透過 WebSocket 送出 JSON 指令
+`{"game": "...", "cmd": "..."}`：`restart`（重開回合）、`pause`（CartPole 暫停／繼續）、
+`slow`／`fast`（CartPole 放慢／加快）。伺服器端每條連線有獨立的回合狀態，
+斷線時傳送迴圈結束。
 
 ## 設計說明
 

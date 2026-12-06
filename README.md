@@ -15,9 +15,9 @@
 | `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
-| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
+| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查；`World.Animate` 搭配 leanweb（git submodule）用 WebSocket 在瀏覽器顯示動畫 | [`world/README.md`](world/README.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex` 與 `lib`（`Tensor.Random` 的亂數核心）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`，因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex` 與 `lib`（`Tensor.Random` 的亂數核心）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `leanweb`（以 git submodule 放在 `leanweb/`，其 TLS 後端需先 `sh leanweb/tls/build.sh` 用 Rust 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
@@ -89,9 +89,12 @@
     ├── README.md
     ├── lakefile.lean
     ├── lean-toolchain
-    ├── World/              # FrozenLake（凍湖）、CartPole（小車倒立擺）
+    ├── World/              # FrozenLake（凍湖）、CartPole（小車倒立擺）、Animate（瀏覽器動畫）
     ├── Demo.lean           # 文字示範（路線、打滑、平衡策略）
+    ├── AnimateMain.lean    # 執行檔 animate 進入點（root 需在 lib 外）
     └── Main.lean           # 執行檔 world：隨機策略模擬
+
+leanweb/                    # git submodule：Web 框架（WebSocket 動畫用；TLS 後端需 Rust）
 ```
 
 ## 環境需求
