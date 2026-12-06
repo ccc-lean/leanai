@@ -1,11 +1,12 @@
 # leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
 
-專案名稱為 `leanai`，由七個子專案組成：`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
+專案名稱為 `leanai`，由八個子專案組成：`lib`（通用工具）、`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 七個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部七個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 八個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部八個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
+| `lib/` | 通用工具庫：PCG32 可重現亂數（`Lib.Rng`：`setSeed`、`sample`、`shuffledIndices`），tensor/rstat/ml 共用 | [`lib/Demo.lean`](lib/Demo.lean) |
 | `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式 | 見下方說明 |
 | `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN） | [`nn/README.md`](nn/README.md) |
@@ -14,12 +15,13 @@
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole），`render` 輸出 ASCII 文字檢查 | [`world/README.md`](world/README.md) |
 
-`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`rstat` 依賴 `tensor`（矩陣運算）與 `tensor` 的 `complex`；`rplot` 依賴 `rstat`；`ml` 依賴 `tensor`、`rstat`（亂數、抽樣、縮放器）與 `rplot`，因此這些資料夾必須放在同一層。`complex` 本身沒有依賴，可以獨立使用。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex`；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`，因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
 | 子專案 | 資料夾 / 套件 | Lean 命名空間（import 名稱） |
 |---|---|---|
+| 通用工具 | `lib` | `Lib` |
 | 陣列 | `tensor` | `Tensor` |
 | 複數 | `complex` | `Complex` |
 | 神經網路 | `nn` | `NN` |
@@ -32,11 +34,17 @@
 
 ```
 (根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 七個子套件
+├── lakefile.lean           # 根套件 Leanai：require 八個子套件
 ├── lake-manifest.json      # 根套件的依賴鎖定檔
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
-├── Leanai.lean             # 總入口：import Tensor / Complex / NN / RStat / RPlot / ML / World
+├── Leanai.lean             # 總入口：import Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # 本文件
+├── lib/                    # 通用工具（PCG32 亂數、抽樣）
+│   ├── lakefile.lean
+│   ├── lean-toolchain
+│   ├── Lib.lean
+│   ├── Lib/                # Rng.lean：setSeed、sample、shuffledIndices
+│   └── Demo.lean
 ├── tensor/                 # 陣列函式庫
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
@@ -104,7 +112,7 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 
 `lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
 
-編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Tensor`、`import Complex`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
+編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Lib`、`import Tensor`、`import Complex`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
 
 ## 各範例指令一覽
 

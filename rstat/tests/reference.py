@@ -64,6 +64,17 @@ put("dgeom_3_0.25", stats.geom.pmf(4, 0.25)); put("pgeom_2_0.4", stats.geom.cdf(
 put("qgeom_0.9_0.3", stats.geom.ppf(0.9, 0.3) - 1)
 put("dnbinom_4_5_0.3", stats.nbinom.pmf(4, 5, 0.3)); put("pnbinom_6_5_0.3", stats.nbinom.cdf(6, 5, 0.3))
 put("qnbinom_0.5_5_0.3", stats.nbinom.ppf(0.5, 5, 0.3))
+# 敘述統計補完
+xr = np.array([1.0, 2.0, 2.0, 4.0, 5.0, 5.0, 5.0, 8.0])
+put("skewness_x", stats.skew(xr, bias=True))
+put("kurtosis_x", stats.kurtosis(xr, fisher=True, bias=True))
+put("iqr_x", stats.iqr(xr))
+put("mad_x", stats.median_abs_deviation(xr, scale="normal"))
+Xm = np.column_stack([before, after])
+put("covmat_00", np.cov(Xm, rowvar=False)[0, 0])
+put("covmat_01", np.cov(Xm, rowvar=False)[0, 1])
+put("covmat_11", np.cov(Xm, rowvar=False)[1, 1])
+put("cormat_01", np.corrcoef(Xm, rowvar=False)[0, 1])
 
 tt("t1", stats.ttest_1samp(before, 0))
 tt("t1mu", stats.ttest_1samp(before, 5.5))

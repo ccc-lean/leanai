@@ -16,7 +16,7 @@
 
 | ml 現有 | 去向 | 理由 |
 |---|---|---|
-| `Preprocess.nextRand` / `rand01` / `shuffledIndices`（LCG） | **搬 rstat**（併入第二階段，改用較佳的 PCG32） | 亂數與抽樣是統計工具；ml 的 `shuffledIndices` 改呼叫 rstat |
+| `Preprocess.nextRand` / `rand01` / `shuffledIndices`（LCG） | **搬獨立的 `lib` 套件**（`Lib.Rng`，改用較佳的 PCG32） | 亂數是通用工具，tensor/rstat/ml 都可能使用 |
 | `Preprocess.StandardScaler` / `MinMaxScaler` | **搬 rstat**（第一階段） | 純統計轉換：mean/sd/min/max 皆為 rstat 既有函數 |
 | `Preprocess.trainTestSplit` | 留 ml，改用 rstat 的抽樣 | 資料集切分是 ML 工作流 |
 | `LinearModel.solveLinearSystem` | **刪除**，改用 `tensor` 的 `solve` | tensor 已有（含選軸選主元） |
@@ -88,7 +88,7 @@
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | 15 種分佈 d/p/q/r、描述統計、`t.test`、117 頭 SciPy 比對 | — |
-| ✅ ml 搬遷 | RNG/抽樣/Scaler 進 rstat（PCG32 與 Python 參考實作逐值一致）、ml 改用 tensor、刪 solveLinearSystem、12 項測試全過 | 完成 |
+| ✅ ml 搬遷 | RNG 進獨立 `lib` 套件（PCG32 與 Python 參考實作逐值一致）、Scaler 進 rstat、ml 改用 tensor、刪 solveLinearSystem、12 項測試全過 | 完成 |
 | 🔄 第一階段 | rank、skewness、kurtosis、IQR、mad、table、矩陣版 cov/cor（Scaler 已隨搬遷完成） | 進行中 |
 | ⬜ 第二階段 | PCG32、seed 版 r*、sample | 待做 |
 | ⬜ 第三階段 | 八種假設檢定 | 待做 |

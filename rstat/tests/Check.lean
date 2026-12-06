@@ -81,6 +81,28 @@ def main : IO Unit := do
   line "dnbinom_4_5_0.3" (dnbinom 4 5 0.3)
   line "pnbinom_6_5_0.3" (pnbinom 6 5 0.3)
   line "qnbinom_0.5_5_0.3" (qnbinom 0.5 5 0.3).toFloat
+  -- 敘述統計補完（rank/skewness/kurtosis/IQR/mad/covMatrix/corMatrix）
+  let xr : Array Float := #[1.0, 2.0, 2.0, 4.0, 5.0, 5.0, 5.0, 8.0]
+  let rk := rank xr
+  results := results.push (← check "rank（并列平均）"
+    (rk.size == 8 && closeTo rk[0]! 1 && closeTo rk[1]! 2.5 && closeTo rk[4]! 6 && closeTo rk[7]! 8))
+  line "skewness_x" (skewness xr)
+  line "kurtosis_x" (kurtosis xr)
+  line "iqr_x" (IQR xr)
+  line "mad_x" (mad xr)
+  let tbl := table xr
+  results := results.push (← check "table 次數表"
+    (tbl.size == 5 && tbl[0]!.1 == 1.0 && tbl[0]!.2 == 1 && tbl[3]!.1 == 5.0 && tbl[3]!.2 == 3))
+  let Xm : Array (Array Float) := (Array.range before.size).map fun i => #[before[i]!, after[i]!]
+  let cm2 ← run (covMatrix Xm)
+  results := results.push (← check "covMatrix 對角 = var、非對角 = cov"
+    (closeTo cm2[0]![0]! (var before) && closeTo cm2[1]![1]! (var after) &&
+     closeTo cm2[0]![1]! (cov before after)))
+  line "covmat_00" cm2[0]![0]!
+  line "covmat_01" cm2[0]![1]!
+  line "covmat_11" cm2[1]![1]!
+  let rm2 ← run (corMatrix Xm)
+  line "cormat_01" rm2[0]![1]!
   tline "t1" («t.test» before)
   tline "t1mu" («t.test» before (mu := 5.5))
   tline "t1less" («t.test» before (alternative := .less))

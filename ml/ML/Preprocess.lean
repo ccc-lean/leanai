@@ -1,9 +1,9 @@
-import RStat
+import Lib
 
 namespace ML
 
 /-- 將資料切成訓練集與測試集，等同 sklearn 的 `train_test_split`
-（以 PCG32 種子決定洗牌順序；亂數實作在 `RStat.Rng`，相同種子可重現）。 -/
+（以 PCG32 種子決定洗牌順序；亂數實作在 `Lib.Rng`，相同種子可重現）。 -/
 def trainTestSplit (X : Array (Array Float)) (y : Array Nat)
     (testRatio : Float := 0.25) (seed : UInt64 := 42) :
     Except String (Array (Array Float) × Array (Array Float) × Array Nat × Array Nat) := do
@@ -16,7 +16,7 @@ def trainTestSplit (X : Array (Array Float)) (y : Array Nat)
   let mut nTest := (n.toFloat * testRatio).round.toUInt64.toNat
   if nTest == 0 then nTest := 1
   if nTest ≥ n then nTest := n - 1
-  let (perm, _) := RStat.Rng.shuffledIndicesWith (RStat.Rng.setSeed seed) n
+  let (perm, _) := Lib.Rng.shuffledIndicesWith (Lib.Rng.setSeed seed) n
   let testIdx := perm.take nTest
   let trainIdx := perm.drop nTest
   let Xtr := trainIdx.map (X[·]!)

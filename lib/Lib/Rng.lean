@@ -1,12 +1,11 @@
-import RStat.Special
 
-namespace RStat
+namespace Lib
 
 /-! ## 可重現亂數（PCG32）與抽樣
 
 `Rng` 是自帶狀態的 PCG32 偽亂數產生器，`setSeed` 對應 R 的 `set.seed` 精神：
 相同種子必產生相同序列。`r*With` 系列是 `Dist.lean` 中 `r*` 函數（`IO.rand` 版）
-的帶狀態版本；`sample`/`shuffledIndices` 對齊 R 的 `sample` 與 ml 需要的洗牌。 -/
+的帶狀態版本；`sample`/`shuffledIndices` 對齊 R 的 `sample` 與 ml 需要的洗牌。本模組放在獨立的 `lib` 套件，tensor/rstat/ml 都可使用。 -/
 
 /-- PCG32 亂數產生器狀態。 -/
 structure Rng where
@@ -63,7 +62,7 @@ def rnormWith (r : Rng) (mean : Float := 0) (sd : Float := 1) : Float × Rng :=
   let (u1, r1) := nextFloat r
   let (u2, r2) := nextFloat r1
   let u1 := if u1 == 0 then 1e-16 else u1
-  let z := Float.sqrt (-2 * Float.log u1) * Float.cos (2 * pi * u2)
+  let z := Float.sqrt (-2 * Float.log u1) * Float.cos (2 * 3.141592653589793 * u2)
   (mean + sd * z, r2)
 
 /-- 指數亂數（反變換法）的帶狀態版本。 -/
@@ -154,4 +153,4 @@ def shuffledIndices (n : Nat) (seed : UInt64) : Array Nat :=
 
 end Rng
 
-end RStat
+end Lib

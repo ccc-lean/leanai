@@ -4,6 +4,7 @@ open Lake DSL
 package «Leanai» where
   version := v!"0.1.0"
 
+require lib from "lib"
 require tensor from "tensor"
 require complex from "complex"
 require rstat from "rstat"
