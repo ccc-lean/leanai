@@ -98,9 +98,9 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | `polyval` | `np.polyval` | 多項式求值 |
 | `interp` | `np.interp` | 一維線性內插 |
 
-## 第六階段（大型，暫緩）
+## 第六階段（大型，部分完成）
 
-- `einsum` / `tensordot`：廣播式張量收縮；`tensordot` 可先做（reshape + matmul + permute 組合），`einsum` 需要小型表示式解析器。
+- ✅ `tensordot` / `tensordotN` / `einsum`（已於 `Tensor/Numerics.lean`）：einsum 支援 1–2 個運算元的完整標籤收縮，包括批次維（`bij,bjk->bik` 批次矩陣乘法，已手算驗證）、省略 `->` 的推斷、收縮後加總；限制：不支援同運算元內重複標籤（對角線）。
 - 稀疏矩陣（`scipy.sparse`）：CSR 三元組表示 + matvec/matmul；等有實際需求再做。
 - tensor 自動微分：`nn` 已有反向傳播；若要做，設計成 `grad : (NDArray Float → NDArray Float) → NDArray Float → NDArray Float` 的操作級 AD，與 nn 共存。
 - view/惰性求值：目前的切片都是拷貝；若效能成瓶頸再引入 stride-based view。
@@ -120,4 +120,4 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | 🔄 第一、二階段 | ~~切片、串接~~（✅）、~~遮罩、邏輯~~（✅） | numpy 日常操作補齊 |
 | ⬜ 第三、四階段 | ~~排序~~（✅）、~~lstsq/pinv/expm 等~~（✅） | numpy.linalg + scipy.linalg 補完 |
 | ⬜ 第五階段 | ~~FFT、積分、距離、多項式~~（✅） | scipy.signal/fft/integrate/spatial |
-| ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |
+| ⬜ 第六階段 | ~~einsum、tensordot~~（✅）、稀疏、AD、view | 進階 |

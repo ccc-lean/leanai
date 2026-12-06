@@ -197,5 +197,164 @@ def interp (xq : Float) (xp fp : NDArray Float) : Except String Float := do
     let t := (xq - xp.data[i - 1]!) / (xp.data[i]! - xp.data[i - 1]!)
     return fp.data[i - 1]! + t * (fp.data[i]! - fp.data[i - 1]!)
 
+/-! ### 張量收縮（np.tensordot / np.einsum，第六階段） -/
+
+/-- 在陣列中找值的位置。 -/
+def posOfOpt [BEq α] [Inhabited α] (arr : Array α) (v : α) : Option Nat :=
+  (Array.range arr.size).find? (fun i => arr[i]! == v)
+
+/-- 張量點積：把 `axesA` 與 `axesB` 指定的軸兩兩收縮（乘積求和），
+    類似 `np.tensordot(a, b, (axesA, axesB))`。 -/
+def tensordot (a b : NDArray Float) (axesA axesB : Array Nat) : Except String (NDArray Float) := do
+  unless axesA.size == axesB.size do
+    throw "tensordot: 兩邊的收縮軸數需相同"
+  unless (Array.range axesA.size).all (fun i =>
+    (Array.range axesA.size).all (fun j => i >= j || axesA[i]! != axesA[j]!)) do
+    throw "tensordot: 收縮軸不可重複"
+  unless axesA.all (· < a.ndim) && axesB.all (· < b.ndim) do
+    throw "tensordot: 收縮軸超出維度"
+  let dimsA := axesA.map (fun i => a.shape[i]!)
+  let dimsB := axesB.map (fun i => b.shape[i]!)
+  unless dimsA == dimsB do
+    throw "tensordot: 收縮軸大小需相同"
+  let restA := (Array.range a.ndim).filter (fun i => !axesA.contains i)
+  let restB := (Array.range b.ndim).filter (fun i => !axesB.contains i)
+  -- A 的收縮軸移到最後、B 的移到最前，再以矩陣乘法收縮
+  let pa ← permuteAxes a (restA ++ axesA)
+  let pb ← permuteAxes b (axesB ++ restB)
+  let k := dimsA.foldl (· * ·) 1
+  let p := restA.foldl (fun acc i => acc * a.shape[i]!) 1
+  let q := restB.foldl (fun acc i => acc * b.shape[i]!) 1
+  let ra ← pa.reshape #[p, k]
+  let rb ← pb.reshape #[k, q]
+  let r ← matmul ra rb
+  r.reshape (restA.map (fun i => a.shape[i]!) ++ restB.map (fun i => b.shape[i]!))
+
+/-- `tensordot` 的簡便版：收縮 a 的最後 n 個軸與 b 的最前 n 個軸，
+    類似 `np.tensordot(a, b, n)`。 -/
+def tensordotN (a b : NDArray Float) (n : Nat := 2) : Except String (NDArray Float) := do
+  unless n <= a.ndim && n <= b.ndim do
+    throw "tensordotN: n 超出維度"
+  tensordot a b ((Array.range a.ndim).extract (a.ndim - n) a.ndim) ((Array.range b.ndim).extract 0 n)
+
+/-- 解析 einsum 下標字串（去空白、需為字母、不可重複）。 -/
+def parseSub (s : String) : Except String (Array Char) := do
+  let cs := (s.toList.filter (· != ' ')).toArray
+  unless cs.all (fun c => c.isAlpha) do
+    throw s!"einsum: 下標「{s}」需為英文字母"
+  unless (Array.range cs.size).all (fun i =>
+    (Array.range cs.size).all (fun j => i >= j || cs[i]! != cs[j]!)) do
+    throw s!"einsum: 下標「{s}」有重複標籤（不支援對角線）"
+  return cs
+
+/-- Einstein 求和約定（支援 1 或 2 個運算元），類似 `np.einsum(spec, ...)`。
+    例：`einsum "ij,jk->ik" A B` 等於矩陣乘法、`einsum "i,i->" u v` 等於內積、
+    `einsum "i,j->ij" u v` 等於外積、`einsum "ij->i" A` 對行加總。
+    省略 `->` 時，輸出為出現恰好一次的標籤（按字母序）。
+    限制：不支援同一運算元內重複標籤（對角線），以及輸出標籤同時出現於兩個運算元的廣播式用法。 -/
+def einsum (spec : String) (a : NDArray Float) (b : Option (NDArray Float) := none) :
+    Except String (NDArray Float) := do
+  let pieces := spec.splitOn "->"
+  unless pieces.length == 1 || pieces.length == 2 do
+    throw "einsum: 規格需為「inputs」或「inputs->outputs」"
+  let ins ← ((pieces[0]!.splitOn ",").mapM parseSub : Except String (List (Array Char)))
+  let ins := ins.toArray
+  let allLabels := (ins.foldl (· ++ ·) #[]).qsort (fun x y => decide (x.toNat < y.toNat))
+  let countOf (c : Char) : Nat := (allLabels.filter (· == c)).size
+  let outLabels : Array Char ←
+    match pieces[1]? with
+    | some os => parseSub os
+    | none => pure (allLabels.filter (fun c => countOf c == 1))
+  match b, ins with
+  | none, #[subA] =>
+    unless subA.size == a.ndim do
+      throw s!"einsum: 下標數 {subA.size} 與維度 {a.ndim} 不符"
+    unless outLabels.all (subA.contains ·) do
+      throw "einsum: 輸出標籤需出現於運算元"
+    let freePos := outLabels.filterMap (posOfOpt subA)
+    let sumPos := (Array.range a.ndim).filter (fun i => !freePos.contains i)
+    if sumPos.isEmpty then
+      permuteAxes a freePos
+    else
+      let p := freePos.foldl (fun acc i => acc * a.shape[i]!) 1
+      let k := sumPos.foldl (fun acc i => acc * a.shape[i]!) 1
+      let pa ← permuteAxes a (freePos ++ sumPos)
+      let m2 ← pa.reshape #[p, k]
+      let summed ← reduceAxis (· + ·) 0 m2 1
+      summed.reshape (freePos.map (fun i => a.shape[i]!))
+  | some bv, #[subA, subB] =>
+    unless subA.size == a.ndim && subB.size == bv.ndim do
+      throw "einsum: 下標數與運算元維度不符"
+    let dimOf (sub : Array Char) (z : NDArray Float) (c : Char) : Option Nat :=
+      (posOfOpt sub c).map (fun i => z.shape[i]!)
+    unless outLabels.all (fun c =>
+      match dimOf subA a c, dimOf subB bv c with
+      | none, none => false
+      | some _, none => true
+      | none, some _ => true
+      | some d1, some d2 => d1 == d2) do
+      throw "einsum: 輸出標籤需出現於至少一個運算元且維度一致"
+    let shared := subA.filter (subB.contains ·)
+    unless shared.all (fun c =>
+      match dimOf subA a c, dimOf subB bv c with
+      | some d1, some d2 => d1 == d2
+      | _, _ => false) do
+      throw "einsum: 收縮標籤在兩個運算元的維度不一致"
+    -- 標籤分類：
+    --   sharedOut：兩邊都有且在輸出（保留並對齊，如批次維）
+    --   contracted：兩邊都有但不在輸出（收縮）
+    --   aOnly / bOnly：只在一邊（在輸出 → 保留；不在 → 加總）
+    let sharedOut := shared.filter outLabels.contains
+    let contracted := shared.filter (fun c => !outLabels.contains c)
+    let aOnly := subA.filter (fun c => !shared.contains c)
+    let bOnly := subB.filter (fun c => !shared.contains c)
+    let aKeep := outLabels.filter (aOnly.contains ·)
+    let bKeep := outLabels.filter (bOnly.contains ·)
+    let aSum := aOnly.filter (fun c => !outLabels.contains c)
+    let bSum := bOnly.filter (fun c => !outLabels.contains c)
+    let sDims := sharedOut.filterMap (dimOf subA a)
+    let sCount := sDims.foldl (· * ·) 1
+    let pa := aKeep.filterMap (dimOf subA a) |>.foldl (· * ·) 1
+    let pb := bKeep.filterMap (dimOf subB bv) |>.foldl (· * ·) 1
+    let k := contracted.filterMap (dimOf subA a) |>.foldl (· * ·) 1
+    let da := aSum.filterMap (dimOf subA a) |>.foldl (· * ·) 1
+    let db := bSum.filterMap (dimOf subB bv) |>.foldl (· * ·) 1
+    -- A → [sCount, pa, k, da]（批次維需在最前，切片才連續），先加總 da 軸 → [sCount, pa, k]
+    let aPerm := sharedOut.filterMap (posOfOpt subA)
+      ++ aKeep.filterMap (posOfOpt subA)
+      ++ contracted.filterMap (posOfOpt subA)
+      ++ aSum.filterMap (posOfOpt subA)
+    let pa2 ← permuteAxes a aPerm
+    let a4 ← pa2.reshape #[sCount, pa, k, da]
+    let a3 ← reduceAxis (· + ·) 0 a4 3
+    -- B → [sCount, k, db, pb]，加總 db 軸 → [sCount, k, pb]
+    let bPerm := sharedOut.filterMap (posOfOpt subB)
+      ++ contracted.filterMap (posOfOpt subB)
+      ++ bSum.filterMap (posOfOpt subB)
+      ++ bKeep.filterMap (posOfOpt subB)
+    let pb2 ← permuteAxes bv bPerm
+    let b4 ← pb2.reshape #[sCount, k, db, pb]
+    let b3 ← reduceAxis (· + ·) 0 b4 2
+    -- 對每個批次位置 s 做矩陣乘法
+    let blocks ← (Array.range sCount).mapM (fun s => do
+      let as : NDArray Float :=
+        { shape := #[pa, k], data := a3.data.extract (s * pa * k) ((s + 1) * pa * k) }
+      let bs : NDArray Float :=
+        { shape := #[k, pb], data := b3.data.extract (s * k * pb) ((s + 1) * k * pb) }
+      matmul as bs)
+    let r : NDArray Float :=
+      { shape := #[sCount, pa, pb], data := blocks.foldl (fun acc blk => acc ++ blk.data) #[] }
+    if outLabels.isEmpty then
+      return { shape := #[], data := r.data }
+    -- 把批次維 sCount 拆回各標籤維度，再依輸出順序排列
+    let finalShape := sharedOut.filterMap (dimOf subA a)
+      ++ aKeep.filterMap (dimOf subA a)
+      ++ bKeep.filterMap (dimOf subB bv)
+    let r2 ← r.reshape finalShape
+    let curLabels := sharedOut ++ aKeep ++ bKeep
+    let perm := outLabels.filterMap (posOfOpt curLabels)
+    permuteAxes r2 perm
+  | _, _ => throw "einsum: 運算元數量與下標組數不符"
+
 end NDArray
 end Tensor

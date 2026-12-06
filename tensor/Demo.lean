@@ -211,6 +211,32 @@ def main : IO Unit := do
   IO.println s!"interp -1（夾端點）= {(NDArray.interp (-1.0) xpv fpv).toOption.get!}、interp 5 = {(NDArray.interp 5.0 xpv fpv).toOption.get!}"
   IO.println ""
 
+  -- 張量收縮（第六階段）
+  let a3 : NDArray Float := (((NDArray.arange 24).map (·.toFloat)).reshape #[2, 3, 4]).toOption.get!
+  let b45 : NDArray Float := (((NDArray.arange 20).map (·.toFloat)).reshape #[4, 5]).toOption.get!
+  -- tensordotN：收縮 a3 的軸 2 與 b45 的軸 0 → 2×3×5，等於 einsum "ijk,kl->ijl"
+  showN "tensordotN a3 b45 1" (NDArray.tensordotN a3 b45 1)
+  showN "einsum ijk,kl->ijl（應與上相同）" (NDArray.einsum "ijk,kl->ijl" a3 (some b45))
+  -- einsum 對照矩陣乘法
+  showN "einsum ij,jk->ik（= matmul）" (NDArray.einsum "ij,jk->ik" mf (some (NDArray.eye 2)))
+  showN "einsum i,i->（= dot [1,2,3]·[4,5,6] = 32）" (NDArray.einsum "i,i->" (NDArray.ofList [1.0, 2.0, 3.0]) (some (NDArray.ofList [4.0, 5.0, 6.0])))
+  showN "einsum i,j->ij（= outer）" (NDArray.einsum "i,j->ij" (NDArray.ofList [1.0, 2.0]) (some (NDArray.ofList [3.0, 4.0, 5.0])))
+  showN "einsum ij->i（列加總）" (NDArray.einsum "ij->i" g)
+  showN "einsum ij->（總和）" (NDArray.einsum "ij->" g)
+  showN "einsum ij,jk（省略箭頭，推斷 ->ik）" (NDArray.einsum "ij,jk" mf (some (NDArray.eye 2)))
+  -- 三維批次矩陣乘法：bij,bjk->bik
+  let ba : NDArray Float := (((NDArray.arange 8).map (·.toFloat)).reshape #[2, 2, 2]).toOption.get!
+  showN "einsum bij,bjk->bik" (NDArray.einsum "bij,bjk->bik" ba (some ba))
+  IO.println s!"  攤平 = {(NDArray.einsum "bij,bjk->bik" ba (some ba)).toOption.get!.flatten.data}（應為 [2,3,6,11,46,55,66,79]）"
+  IO.println s!"  ba[0] = {(NDArray.sliceAxis ba 0 0 1).toOption.get!.flatten.data}"
+  IO.println s!"  批次 0 應為 ba[0] @ ba[0] = [[2, 3], [6, 11]]"
+  -- tensordot 與 einsum 結果逐元素一致
+  match NDArray.tensordotN a3 b45 1, NDArray.einsum "ijk,kl->ijl" a3 (some b45) with
+  | .ok x, .ok y =>
+    IO.println s!"tensordot 與 einsum 一致：{x.flatten.data == y.flatten.data}"
+  | _, _ => IO.println "比對失敗"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do
