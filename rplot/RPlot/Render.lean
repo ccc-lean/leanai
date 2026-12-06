@@ -172,6 +172,39 @@ def primSvg (sx sy : Float → Float) (ax ay : Axis) : Prim → String
     line ++ "<polygon points=\"" ++ fx t1x ++ "," ++ fx t1y ++ " " ++ fx t2x ++ "," ++ fx t2y
       ++ " " ++ fx t3x ++ "," ++ fx t3y ++ "\" fill=\"" ++ escapeXml col ++ "\"/>"
 
+/-- 圖例的繪製（框 + 樣式 + 標籤）。pos 為位置關鍵字
+（"topright"/"topleft"/"bottomright"/"bottomleft"/"top"/"bottom"/"left"/"right"）。 -/
+def legendSvg (W H ml mr mt mb : Float) (pos : String) (items : Array LegendItem) : String :=
+  Id.run do
+    let charW : Float := 7.0
+    let rowH : Float := 20.0
+    let padX : Float := 8.0
+    let swW : Float := 26.0
+    let maxLen := items.foldl (fun acc it => max acc it.label.length) 0
+    let boxW := Float.ofNat maxLen * charW + swW + 2 * padX
+    let boxH := Float.ofNat items.size * rowH + 8.0
+    let (x0, y0) : Float × Float :=
+      if pos == "topleft" then (ml + 10, mt + 10)
+      else if pos == "bottomright" then (W - mr - 10 - boxW, H - mb - 10 - boxH)
+      else if pos == "bottomleft" then (ml + 10, H - mb - 10 - boxH)
+      else if pos == "top" then ((ml + W - mr - boxW) / 2, mt + 10)
+      else if pos == "bottom" then ((ml + W - mr - boxW) / 2, H - mb - 10 - boxH)
+      else if pos == "left" then (ml + 10, (mt + H - mb - boxH) / 2)
+      else if pos == "right" then (W - mr - 10 - boxW, (mt + H - mb - boxH) / 2)
+      else (W - mr - 10 - boxW, mt + 10)
+    let box := "<rect x=\"" ++ fx x0 ++ "\" y=\"" ++ fx y0 ++ "\" width=\"" ++ fx boxW
+      ++ "\" height=\"" ++ fx boxH ++ "\" fill=\"white\" stroke=\"black\" stroke-width=\"1\"/>"
+    let rows := (Array.range items.size).map fun i =>
+      let it := items[i]!
+      let cy := y0 + 14.0 + Float.ofNat i * rowH
+      let sw := if it.kind == "p"
+        then pointShapeSvg (x0 + padX + 8) cy 4.5 it.col it.pch
+        else lineElStyled (x0 + padX) cy (x0 + padX + swW - 8) cy it.col it.lty 1.5
+      sw ++ "<text x=\"" ++ fx (x0 + padX + swW) ++ "\" y=\"" ++ fx (cy + 4)
+        ++ "\" font-size=\"12\" font-family=\"" ++ fontFamily
+        ++ "\" fill=\"black\">" ++ escapeXml it.label ++ "</text>"
+    return box ++ String.intercalate "\n" rows.toList
+
 /-- 把 `Plot` 渲染為 SVG 字串。 -/
 def renderSvg (p : Plot) : String := Id.run do
   let W : Float := 640
@@ -196,27 +229,53 @@ def renderSvg (p : Plot) : String := Id.run do
   out := out.push (textEl ((ml + W - mr) / 2) (H - 18) p.xlab "middle" 14)
   out := out.push (textEl 22 ((mt + H - mb) / 2) p.ylab "middle" 14
     (" transform=\"rotate(-90 22 " ++ fx ((mt + H - mb) / 2) ++ ")\""))
-  -- 坐標軸
-  out := out.push (lineEl ml (H - mb) (W - mr) (H - mb) "black")
-  out := out.push (lineEl ml mt ml (H - mb) "black")
-  for (v, lab) in ax.ticks do
-    if v >= ax.lo && v <= ax.hi then
-      out := out.push (lineEl (sx v) (H - mb) (sx v) (H - mb + 5) "black")
-      out := out.push (textEl (sx v) (H - mb + 20) lab "middle" 12)
-  for (v, lab) in ay.ticks do
-    if v >= ay.lo && v <= ay.hi then
-      out := out.push (lineEl (ml - 5) (sy v) ml (sy v) "black")
-      out := out.push (textEl (ml - 8) (sy v + 4) lab "end" 12)
+  -- 坐標軸（noAxes 時略過）
+  unless p.noAxes do
+    out := out.push (lineEl ml (H - mb) (W - mr) (H - mb) "black")
+    out := out.push (lineEl ml mt ml (H - mb) "black")
+    for (v, lab) in ax.ticks do
+      if v >= ax.lo && v <= ax.hi then
+        out := out.push (lineEl (sx v) (H - mb) (sx v) (H - mb + 5) "black")
+        out := out.push (textEl (sx v) (H - mb + 20) lab "middle" 12)
+    for (v, lab) in ay.ticks do
+      if v >= ay.lo && v <= ay.hi then
+        out := out.push (lineEl (ml - 5) (sy v) ml (sy v) "black")
+        out := out.push (textEl (ml - 8) (sy v + 4) lab "end" 12)
   -- 圖形元素（剪裁到繪圖區）
   out := out.push "<g clip-path=\"url(#plotarea)\">"
   for pr in p.prims do
     out := out.push (primSvg sx sy ax ay pr)
   out := out.push "</g>"
+  -- 圖例（置於繪圖區之上，不剪裁）
+  for (pos, items) in p.legends do
+    out := out.push (legendSvg W H ml mr mt mb pos items)
   out := out.push "</svg>"
   return String.intercalate "\n" out.toList
 
 /-- 把圖寫入 SVG 檔（可用瀏覽器開啟）。 -/
 def savePlot (p : Plot) (path : String) : IO Unit :=
   IO.FS.writeFile path (renderSvg p)
+
+/-- 多張子圖排成 rows×cols 的單頁 SVG（每張 640×460，以巢狀 `<svg>` 定位），
+    類似 R 的 `par(mfrow = c(rows, cols))`。 -/
+def renderGrid (plots : Array Plot) (rows : Nat) (cols : Nat) : String := Id.run do
+  let W : Nat := 640
+  let H : Nat := 460
+  let mut out : Array String := #[]
+  out := out.push s!"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{cols * W}\" height=\"{rows * H}\">"
+  out := out.push s!"<rect width=\"{cols * W}\" height=\"{rows * H}\" fill=\"white\"/>"
+  for k in [0:plots.size] do
+    if k < rows * cols then
+      let i := k / cols
+      let j := k % cols
+      let sub := renderSvg plots[k]!
+      let embedded := sub.replace "<svg " (s!"<svg x=\"{j * W}\" y=\"{i * H}\" ")
+      out := out.push embedded
+  out := out.push "</svg>"
+  return String.intercalate "\n" out.toList
+
+/-- 把多張子圖寫入單頁 SVG 檔。 -/
+def saveGrid (plots : Array Plot) (rows : Nat) (cols : Nat) (path : String) : IO Unit :=
+  IO.FS.writeFile path (renderGrid plots rows cols)
 
 end RPlot

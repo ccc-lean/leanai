@@ -16,6 +16,16 @@ def pchOfNat (n : Nat) : Pch :=
   | 18 => .diamondFill | 19 => .circleFill | 20 => .circleFill
   | _ => .circle
 
+
+/-- 圖例項目：標籤與樣式（kind = "p" 點、"l" 線）。 -/
+structure LegendItem where
+  label : String
+  kind : String := "l"
+  col : String := "black"
+  pch : Pch := Pch.circle
+  lty : Nat := 1
+deriving Inhabited, Repr
+
 /-- 資料座標系中的基本圖形元素。 -/
 inductive Prim where
   | point (x y : Float) (col : String) (pch : Pch) (cex : Float)
@@ -42,6 +52,10 @@ structure Plot where
   xTicks : Array (Float × String) := #[]
   /-- 自訂 y 軸刻度（位置, 標籤）；為空時自動選擇刻度。 -/
   yTicks : Array (Float × String) := #[]
+  /-- 不繪製座標軸（圓餅圖等使用）。 -/
+  noAxes : Bool := false
+  /-- 圖例（位置關鍵字, 項目），由 `legend` 加入。 -/
+  legends : Array (String × Array LegendItem) := #[]
   deriving Inhabited
 
 def fmin (a b : Float) : Float := if b < a then b else a
@@ -72,24 +86,6 @@ def extent (xs : Array Float) : Float × Float :=
   if xs.size == 0 then (0, 1)
   else (xs.foldl fmin xs[0]!, xs.foldl fmax xs[0]!)
 
-def primXY : Prim → Array Float × Array Float
-  | .point x y _ _ _ => (#[x], #[y])
-  | .polyline xs ys _ _ _ => (xs, ys)
-  | .rect x0 x1 y0 y1 _ _ => (#[x0, x1], #[y0, y1])
-  | .seg x0 y0 x1 y1 _ _ _ => (#[x0, x1], #[y0, y1])
-  | .abline _ _ _ _ _ => (#[], #[])
-  | .ablineH _ _ _ _ => (#[], #[])
-  | .ablineV _ _ _ _ => (#[], #[])
-  | .text _ _ _ _ => (#[], #[])
-  | .polygon xs ys _ _ => (xs, ys)
-  | .arrow _ _ _ _ _ => (#[], #[])
-
-/-- 所有圖形元素在資料座標上的 x、y 範圍。 -/
-def dataBounds (p : Plot) : (Float × Float) × (Float × Float) :=
-  let allX := p.prims.foldl (fun acc pr => acc ++ (primXY pr).1) #[]
-  let allY := p.prims.foldl (fun acc pr => acc ++ (primXY pr).2) #[]
-  (extent allX, extent allY)
-
 /-! ## 顏色與調色盤（近似 R 的 rainbow / heat.colors / terrain.colors / topo.colors） -/
 
 /-- 單一十六進位字元的數值。 -/
@@ -112,7 +108,7 @@ def rgbHex (r g b : Nat) : String := "#" ++ hex2 r ++ hex2 g ++ hex2 b
 /-- 解析 `#RRGGBB` 為 0–1 的 RGB。 -/
 def hexToRgb (s : String) : Float × Float × Float :=
   let cs := s.toList
-  if cs.length < 7 then (0, 0, 0)
+  if cs.length < 7 then (0.0, 0.0, 0.0)
   else
     let v (i : Nat) : Nat := hexVal cs[2 * i + 1]! * 16 + hexVal cs[2 * i + 2]!
     ((v 0).toFloat / 255, (v 1).toFloat / 255, (v 2).toFloat / 255)
@@ -172,5 +168,23 @@ def terrainColors (n : Nat) : Array String :=
 /-- 高程調色盤：藍→青→黃→白，近似 R 的 `topo.colors`。 -/
 def topoColors (n : Nat) : Array String :=
   paletteLerp n #[(0.0, "#4F4FFF"), (0.4, "#00C8C8"), (0.75, "#FDE47F"), (1.0, "#FFFFFF")]
+
+def primXY : Prim → Array Float × Array Float
+  | .point x y _ _ _ => (#[x], #[y])
+  | .polyline xs ys _ _ _ => (xs, ys)
+  | .rect x0 x1 y0 y1 _ _ => (#[x0, x1], #[y0, y1])
+  | .seg x0 y0 x1 y1 _ _ _ => (#[x0, x1], #[y0, y1])
+  | .abline _ _ _ _ _ => (#[], #[])
+  | .ablineH _ _ _ _ => (#[], #[])
+  | .ablineV _ _ _ _ => (#[], #[])
+  | .text _ _ _ _ => (#[], #[])
+  | .polygon xs ys _ _ => (xs, ys)
+  | .arrow _ _ _ _ _ => (#[], #[])
+
+/-- 所有圖形元素在資料座標上的 x、y 範圍。 -/
+def dataBounds (p : Plot) : (Float × Float) × (Float × Float) :=
+  let allX := p.prims.foldl (fun acc pr => acc ++ (primXY pr).1) #[]
+  let allY := p.prims.foldl (fun acc pr => acc ++ (primXY pr).2) #[]
+  (extent allX, extent allY)
 
 end RPlot

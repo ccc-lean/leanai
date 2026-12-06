@@ -44,7 +44,9 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 | `lwd` | `lwd` | 線寬 |
 | 調色盤 | `rainbow(n)`、`heat.colors(n)`、`terrain.colors(n)`、`topo.colors(n)` | 回傳顏色字串陣列，供多序列使用 |
 
-## 第三階段：圖例與多圖版面
+## 第三階段：圖例與多圖版面（✅ 已完成）
+
+已實作：`legend`（`Plot` 新增 `legends` 欄位，`Render` 的 `legendSvg` 支援 8 種位置關鍵字與點/線樣式）、`renderGrid`/`saveGrid`（巢狀 `<svg>` 定位，等似 `par(mfrow)`）、`pairs`（p×p 散佈圖矩陣，對角線為變數名）、`matplot`（多序列 + 自動 rainbow 配色與圖例）。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -53,7 +55,9 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 | `pairs` | `pairs(X)` | 散佈圖矩陣（p×p 版面，對角線為變數名） |
 | `matplot` | `matplot(X, Y)` | 多序列一次畫出（自動配 pch/col） |
 
-## 第四階段：統計圖
+## 第四階段：統計圖（✅ 已完成）
+
+已實作：`pie`（扇形 polygon + 標籤，`Plot` 新增 `noAxes`）、`qqnorm`/`qqline`（理論分位數用 `rstat.qnorm`，qqline 過 Q1/Q3）、`ecdf`（階梯圖）、`density`/`densityPlot`（高斯核 + Silverman 頻寬，積分 ≈ 1）、`lowess`/`lowessLines`（移動視窗最小平方法平滑）。
 
 | 函數 | R 對應 | 說明 |
 |---|---|---|
@@ -78,6 +82,6 @@ main/xlab/ylab/xlim/ylim/xTicks（y 軸刻度尚不支援自訂），輸出 SVG�
 | ✅ 已完成 | plot/lines/points/abline/hist/barplot/boxplot、SVG 渲染、showPlots GUI | — |
 | ✅ 第一階段 | text、ablineH/V、segments/arrows、polygon、curve、title、xlim/ylim、yTicks（mtext 暫緩） | 完成 |
 | ✅ 第二階段 | pch/cex/lty/lwd、rainbow/heat/terrain/topo 調色盤 | 完成 |
-| ⬜ 第三階段 | legend、多圖版面、pairs、matplot | 待做 |
-| ⬜ 第四階段 | pie、qqnorm、ecdf、density、lowess | 待做 |
-| ⬜ 第五階段 | 對數軸、mosaicplot、ggplot 風格、PNG | 暫緩 |
+| ✅ 第三階段 | legend、多圖版面（renderGrid/saveGrid）、pairs、matplot | 完成 |
+| ✅ 第四階段 | pie、qqnorm/qqline、ecdf、density、lowess | 完成 |
+| ❌ 第五階段 | 對數軸、mosaicplot、ggplot 風格、PNG | 不做（收工） |

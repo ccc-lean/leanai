@@ -91,6 +91,60 @@ def main : IO Unit := do
   let tc := terrainColors 4
   results := results.push (← check "terrainColors 4：首綠尾白"
     (tc[0]! == "#00A600" && tc[3]! == "#F7F7F7"))
+  -- 第三階段：legend / matplot / pairs / renderGrid
+  let items : Array LegendItem := #[
+    { label := "觀測值", kind := "p", col := "blue", pch := Pch.circleFill },
+    { label := "趨勢線", kind := "l", col := "red" }]
+  let pL := legend (plot #[1, 2, 3] #[1, 2, 3] "p" "圖例測試") "topright" items
+  results := results.push (← check "legend 渲染含標籤與框" ((renderSvg pL).contains "觀測值"))
+  match matplot #[1.0, 2.0, 3.0] #[#[1.0, 2.0, 3.0], #[3.0, 2.0, 1.0]] with
+  | .ok m =>
+    let nLines := m.prims.foldl (fun acc pr =>
+      match pr with | .polyline _ _ _ _ _ => acc + 1 | _ => acc) 0
+    results := results.push (← check "matplot 兩條折線 + 圖例"
+      (nLines == 2 && m.legends.size == 1))
+  | .error _ => results := results.push (← check "matplot" false)
+  let psM := pairs #[#[1.0, 2.0, 5.0], #[2.0, 1.0, 4.0], #[3.0, 4.0, 3.0]] #["a", "b", "c"]
+  results := results.push (← check "pairs 產生 3×3 = 9 張子圖" (psM.size == 9))
+  let grid := renderGrid psM 3 3
+  results := results.push (← check "renderGrid 產生 640×460 的 3×3 頁面"
+    (grid.contains "width=\"1920\"" && grid.contains "x=\"640\""))
+  -- 第四階段：pie / qqnorm+qqline / ecdf / density / lowess
+  let pie1 := pie #[30.0, 20.0, 10.0] #["甲", "乙", "丙"]
+  let nPoly := pie1.prims.foldl (fun acc pr =>
+    match pr with | .polygon _ _ _ _ => acc + 1 | _ => acc) 0
+  results := results.push (← check "pie 三個扇形且不畫軸"
+    (nPoly == 3 && pie1.noAxes))
+  let ys8 : Array Float := #[1.2, 2.3, 3.1, 4.8, 5.0, 6.9, 7.2, 8.8]
+  let q1p := qqline (qqnorm ys8) ys8
+  let nAb := q1p.prims.foldl (fun acc pr =>
+    match pr with | .abline _ _ _ _ _ => acc + 1 | _ => acc) 0
+  results := results.push (← check "qqline 加一條參考線" (nAb == 1))
+  let e1 := ecdf #[1.0, 2.0, 3.0]
+  let nSeg := e1.prims.foldl (fun acc pr =>
+    match pr with | .seg _ _ _ _ _ _ _ => acc + 1 | _ => acc) 0
+  results := results.push (← check "ecdf 階梯線段數 = 6" (nSeg == 6))
+  match density #[0.0, 0.1, -0.1, 0.2, -0.2, 0.05, -0.05, 0.15] 201 with
+  | .ok k =>
+    let dx := k.xs[1]! - k.xs[0]!
+    let integral := k.ys.foldl (· + ·) 0 * dx
+    results := results.push (← check "density 積分 ≈ 1"
+      (integral > 0.95 && integral < 1.05))
+  | .error _ => results := results.push (← check "density" false)
+  let xs30 : Array Float := (Array.range 30).map (fun i => Float.ofNat i)
+  let noisy : Array Float := xs30.map (fun x => 2.0 * x + 1.0 + 3.0 * Float.sin (x * 7.3))
+  let (sx, sy) := lowess xs30 noisy 0.3
+  let errsRaw : Array Float := (Array.range 30).map (fun i =>
+    let v := noisy[i]!
+    let truth := 2.0 * xs30[i]! + 1.0
+    (v - truth) * (v - truth))
+  let errRaw : Float := errsRaw.foldl (· + ·) 0.0 / 30.0
+  let errsSm : Array Float := (Array.range 30).map (fun i =>
+    let t := 2.0 * sx[i]! + 1.0
+    (sy[i]! - t) * (sy[i]! - t))
+  let errSm : Float := errsSm.foldl (· + ·) 0.0 / 30.0
+  results := results.push (← check "lowess 平滑後 MSE 明顯小於原始"
+    (errSm < errRaw))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")
