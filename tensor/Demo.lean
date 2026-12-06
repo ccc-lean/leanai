@@ -176,6 +176,41 @@ def main : IO Unit := do
   showN "solveTriangular U [3,4]（解 [1,1]）" (NDArray.solveTriangular utri (NDArray.ofList [3.0, 4.0]))
   IO.println ""
 
+  -- SciPy 經典功能（第五階段）
+  -- convolve：np.convolve([1,2,3], [0,1,0.5]) = [0, 1, 2.5, 4, 1.5]
+  let cv := (NDArray.ofList [1.0, 2.0, 3.0])
+  showN "convolve full（理論 [0,1,2.5,4,1.5]）" (NDArray.convolve cv (NDArray.ofList [0.0, 1.0, 0.5]))
+  showN "convolve same" (NDArray.convolve cv (NDArray.ofList [0.0, 1.0, 0.5]) "same")
+  showN "convolve valid" (NDArray.convolve cv (NDArray.ofList [0.0, 1.0, 0.5]) "valid")
+  -- FFT：[1,2,3,4] → [10, -2+2i, -2, -2-2i]；[1,1,1,1] → [4,0,0,0]
+  IO.println s!"fft [1,1,1,1] = {(NDArray.fft (NDArray.ofList [1.0, 1.0, 1.0, 1.0])).toOption.get!}"
+  IO.println s!"fft [1,2,3,4] = {(NDArray.fft (NDArray.ofList [1.0, 2.0, 3.0, 4.0])).toOption.get!}"
+  showN "ifft 還原 [1,2,3,4]" (do
+    let f ← NDArray.fft (NDArray.ofList [1.0, 2.0, 3.0, 4.0])
+    NDArray.ifftC f)
+  -- 積分：∫₀² x² dx = 8/3 ≈ 2.6667；梯形 [1,2,3] dx=1 → 4
+  IO.println s!"trapz [1,2,3] dx 1 = {NDArray.trapz cv}"
+  IO.println s!"trapz [1,2,3] x=[0,2,3] = {(NDArray.trapz cv (NDArray.ofList [0.0, 2.0, 3.0])).toOption.get!}（應為 5.5）"
+  IO.println s!"simpson x² 於 [0,1,2] = {(NDArray.simpson (NDArray.ofList [0.0, 1.0, 4.0])).toOption.get!}（8/3 ≈ 2.6667）"
+  IO.println s!"simpson [1,1,1] = {(NDArray.simpson (NDArray.ofList [1.0, 1.0, 1.0])).toOption.get!}（應為 2）"
+  -- cdist
+  showN "cdist 歐氏（[[0,0],[1,1]] vs [[0,0],[0,1]]）" (NDArray.cdist
+    ((NDArray.ofList2D [[0.0, 0.0], [1.0, 1.0]]).toOption.get!)
+    ((NDArray.ofList2D [[0.0, 0.0], [0.0, 1.0]]).toOption.get!))
+  showN "cdist 餘弦" (NDArray.cdist
+    ((NDArray.ofList2D [[1.0, 0.0], [1.0, 1.0]]).toOption.get!)
+    ((NDArray.ofList2D [[1.0, 0.0]]).toOption.get!) .cosine)
+  -- polyfit：三點 [0,1,2]、[1,3,7] 精確擬合 y = x² + x + 1 → [1,1,1]
+  showN "polyfit（理論 [1,1,1]）" (NDArray.polyfit (NDArray.ofList [0.0, 1.0, 2.0]) (NDArray.ofList [1.0, 3.0, 7.0]) 2)
+  IO.println s!"polyval [1,2,3] @ 2 = {NDArray.polyval (NDArray.ofList [1.0, 2.0, 3.0]) 2.0}（應為 11）"
+  showN "polyvalOn [1,2,3] @ [0,1,2]" (pure (NDArray.polyvalOn (NDArray.ofList [1.0, 2.0, 3.0]) (NDArray.ofList [0.0, 1.0, 2.0])))
+  -- interp：xp=[0,1,2] fp=[0,10,20]
+  let xpv := (NDArray.ofList [0.0, 1.0, 2.0])
+  let fpv := (NDArray.ofList [0.0, 10.0, 20.0])
+  IO.println s!"interp 0.5 = {(NDArray.interp 0.5 xpv fpv).toOption.get!}（應為 5）"
+  IO.println s!"interp -1（夾端點）= {(NDArray.interp (-1.0) xpv fpv).toOption.get!}、interp 5 = {(NDArray.interp 5.0 xpv fpv).toOption.get!}"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do

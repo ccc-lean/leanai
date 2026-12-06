@@ -6,4 +6,5 @@ import Tensor.UFunc
 import Tensor.Matrix
 import Tensor.Decomp
 import Tensor.CMatrix
+import Tensor.Numerics
 import Complex

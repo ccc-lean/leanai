@@ -41,7 +41,7 @@
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
-│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix
+│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix、Numerics
 │   └── Demo.lean
 ├── complex/                # 複數（tensor 依賴它做複數特徵分解）
 │   ├── lakefile.lean

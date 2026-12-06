@@ -76,7 +76,16 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | `schur` | `scipy.linalg.schur` | 實 Schur 形式，可由 `eigC` 的 QR 迭代順帶累積 Q |
 | `sqrtm` | `scipy.linalg.sqrtm` | 矩陣平方根（經 Schur 形式） |
 
-## 第五階段：SciPy 經典數值功能
+## 第五階段：SciPy 經典數值功能（✅ 已完成）
+
+已於新模組 `Tensor/Numerics.lean` 實作並在 `tensor/Demo.lean` 驗證：
+
+- `convolve`（full/same/valid，命中 `np.convolve([1,2,3],[0,1,0.5])` = [0,1,2.5,4,1.5]）
+- `fft`/`fftC`/`ifft`/`ifftC`（遞迴 Cooley-Tukey，長度需為 2 的冪；`fft([1,2,3,4])` = [10, -2+2i, -2, -2-2i]，ifft 完整還原）
+- `trapz`（可給取樣點 x 或間距 dx）、`simpson`（偶數個等距區間；∫₀²x²dx = 8/3）
+- `cdist`（euclidean / manhattan / cosine）
+- `polyfit`（Vandermonde + lstsq，三點二次擬合精確得 [1,1,1]）、`polyval`（霍納法）、`polyvalOn`
+- `interp`（線性內插，端點夾值，同 `np.interp`）
 
 | 函數 | 對應 | 說明 |
 |---|---|---|
@@ -110,5 +119,5 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | ✅ 已完成 | 廣播、歸約、廣義轉置前的基本形狀、ufunc、det/inv/solve/cholesky/QR/LU/SVD/eig（實與複數） | numpy + numpy.linalg 核心 |
 | 🔄 第一、二階段 | ~~切片、串接~~（✅）、~~遮罩、邏輯~~（✅） | numpy 日常操作補齊 |
 | ⬜ 第三、四階段 | ~~排序~~（✅）、~~lstsq/pinv/expm 等~~（✅） | numpy.linalg + scipy.linalg 補完 |
-| ⬜ 第五階段 | FFT、積分、距離、多項式 | scipy.signal/fft/integrate/spatial |
+| ⬜ 第五階段 | ~~FFT、積分、距離、多項式~~（✅） | scipy.signal/fft/integrate/spatial |
 | ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |
