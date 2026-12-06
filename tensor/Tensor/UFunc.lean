@@ -1,5 +1,6 @@
 import Tensor.Core
 import Tensor.Ops
+import Tensor.Shape
 
 namespace Tensor
 namespace NDArray
@@ -245,6 +246,80 @@ def arctan (a : NDArray Float) : NDArray Float := a.map Float.atan
 
 /-- 兩參數反正切（支援廣播），類似 `np.arctan2(a, b)`。 -/
 def arctan2 (a b : NDArray Float) : Except String (NDArray Float) := zipWith Float.atan2 a b
+
+/-! ## 排序與集合（第三階段） -/
+
+/-- 沿軸排序（遞增），類似 `np.sort(a, axis)`。 -/
+def sortAxis [Inhabited α] [LT α] [DecidableRel (fun (x y : α) => x < y)] (a : NDArray α) (axis : Nat) : Except String (NDArray α) := do
+  unless axis < a.ndim do
+    throw s!"sortAxis: 軸 {axis} 超出維度 {a.ndim}"
+  let rest := a.shape.extract 0 axis ++ a.shape.extract (axis + 1) a.shape.size
+  let restTotal := rest.foldl (· * ·) 1
+  let n := a.shape[axis]!
+  let st := strides a.shape
+  let stOut := strides a.shape
+  let data := Id.run do
+    let mut arr : Array α := Array.replicate a.size a.data[0]!
+    for r in [0:restTotal] do
+      let ri := unravel rest r
+      let elems := (Array.range n).map fun p =>
+        let full := ri.extract 0 axis ++ #[p] ++ ri.extract axis ri.size
+        a.data[rawFlat st full]!
+      let sortedE := elems.qsort (fun x y => decide (x < y))
+      for p in [0:n] do
+        let oi := ri.extract 0 axis ++ #[p] ++ ri.extract axis ri.size
+        arr := arr.set! (rawFlat stOut oi) sortedE[p]!
+    return arr
+  return { shape := a.shape, data := data }
+
+/-- 攤平後排序的索引（遞增，鍵值相同時順序不定），類似 `np.argsort(a.ravel())`。 -/
+def argsortAll [LT α] [Inhabited α] [DecidableRel (fun (x y : α) => x < y)] (a : NDArray α) : NDArray Nat :=
+  let pairs := (Array.range a.size).map fun k => (a.data[k]!, k)
+  let sorted := pairs.qsort (fun x y => decide (x.1 < y.1))
+  { shape := #[a.size], data := sorted.map (·.2) }
+
+/-- 沿軸排序的索引（遞增），類似 `np.argsort(a, axis)`。 -/
+def argsortAxis [LT α] [Inhabited α] [DecidableRel (fun (x y : α) => x < y)] (a : NDArray α) (axis : Nat) : Except String (NDArray Nat) := do
+  unless axis < a.ndim do
+    throw s!"argsortAxis: 軸 {axis} 超出維度 {a.ndim}"
+  let rest := a.shape.extract 0 axis ++ a.shape.extract (axis + 1) a.shape.size
+  let restTotal := rest.foldl (· * ·) 1
+  let n := a.shape[axis]!
+  let st := strides a.shape
+  let stOut := strides a.shape
+  let data := Id.run do
+    let mut arr : Array Nat := Array.replicate a.size 0
+    for r in [0:restTotal] do
+      let ri := unravel rest r
+      let pairs := (Array.range n).map fun p =>
+        let full := ri.extract 0 axis ++ #[p] ++ ri.extract axis ri.size
+        (a.data[rawFlat st full]!, p)
+      let sorted := pairs.qsort (fun x y => decide (x.1 < y.1))
+      for p in [0:n] do
+        let oi := ri.extract 0 axis ++ #[p] ++ ri.extract axis ri.size
+        arr := arr.set! (rawFlat stOut oi) sorted[p]!.2
+    return arr
+  return { shape := a.shape, data := data }
+
+/-- 去重並遞增排序，回傳一維陣列，類似 `np.unique(a)`。 -/
+def unique [LT α] [Inhabited α] [DecidableEq α] [DecidableRel (fun (x y : α) => x < y)] (a : NDArray α) : NDArray α := Id.run do
+  let s := a.flatten.data.qsort (fun x y => decide (x < y))
+  let mut out : Array α := #[]
+  let mut last : Option α := none
+  for v in s do
+    match last with
+    | none =>
+      out := out.push v
+      last := some v
+    | some prev =>
+      if prev != v then
+        out := out.push v
+        last := some v
+  return { shape := #[out.size], data := out }
+
+/-- 在已排序的一維陣列中回傳 `v` 的插入位置（最左），類似 `np.searchsorted(a, v)`。 -/
+def searchsorted [LT α] [DecidableRel (fun (x y : α) => x < y)] (sorted : NDArray α) (v : α) : Nat :=
+  (sorted.flatten.data.filter (fun w => decide (w < v))).size
 
 end NDArray
 end Tensor

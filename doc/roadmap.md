@@ -49,7 +49,9 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | `maximum`/`minimum` | `np.maximum` / `np.minimum` | 成對逐元素極值（支援廣播） |
 | `arcsin`/`arccos`/`arctan`/`arctan2` | — | 反三角函數 |
 
-## 第三階段：排序與集合
+## 第三階段：排序與集合（✅ 已完成）
+
+已於 `Tensor/UFunc.lean` 實作並在 `tensor/Demo.lean` 驗證：`sortAxis`、`argsortAll`、`argsortAxis`、`unique`、`searchsorted`（泛型 `[LT α]`，遞增排序；相同鍵值順序不定）。
 
 | 函數 | NumPy 對應 | 說明 |
 |---|---|---|
@@ -105,6 +107,6 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 |---|---|---|
 | ✅ 已完成 | 廣播、歸約、廣義轉置前的基本形狀、ufunc、det/inv/solve/cholesky/QR/LU/SVD/eig（實與複數） | numpy + numpy.linalg 核心 |
 | 🔄 第一、二階段 | ~~切片、串接~~（✅）、~~遮罩、邏輯~~（✅） | numpy 日常操作補齊 |
-| ⬜ 第三、四階段 | 排序、lstsq/pinv/expm 等 | numpy.linalg + scipy.linalg 補完 |
+| ⬜ 第三、四階段 | ~~排序~~（✅）、lstsq/pinv/expm 等 | numpy.linalg + scipy.linalg 補完 |
 | ⬜ 第五階段 | FFT、積分、距離、多項式 | scipy.signal/fft/integrate/spatial |
 | ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |

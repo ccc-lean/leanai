@@ -145,6 +145,17 @@ def main : IO Unit := do
   IO.println s!"arctan2 (full 1) (full 1) = {(NDArray.arctan2 (NDArray.full h.shape 1.0) (NDArray.full h.shape 1.0)).toOption.get!}（應為 π/4 ≈ 0.785）"
   IO.println ""
 
+  -- 排序與集合（第三階段）
+  let u : NDArray Float := (NDArray.ofList [3.0, 1.0, 2.0, 3.0, 1.0])
+  IO.println s!"u = {u}"
+  IO.println s!"sortAxis g axis 0 = {(NDArray.sortAxis g 0).toOption.get!}"
+  IO.println s!"sortAxis g axis 1 = {(NDArray.sortAxis g 1).toOption.get!}"
+  IO.println s!"argsortAll u = {NDArray.argsortAll u}（排序後 [1, 1, 2, 3, 3]）"
+  IO.println s!"argsortAxis g axis 1 = {(NDArray.argsortAxis g 1).toOption.get!}（g 的每列已遞增，應為 0 1 2 3）"
+  IO.println s!"unique u = {NDArray.unique u}（應為 [1, 2, 3]）"
+  IO.println s!"searchsorted [0,1,2,3] 2.5 = {NDArray.searchsorted ((NDArray.arange 4).map (·.toFloat)) 2.5}（應為 3）"
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do
