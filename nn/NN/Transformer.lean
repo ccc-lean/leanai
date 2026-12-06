@@ -26,17 +26,18 @@ def paramShapes (c : GPTConfig) : List (Array Nat) :=
    #[d, d], #[d, d], #[d, d], #[d, d],
    #[d, h], #[h], #[h, d], #[d], #[d, v], #[v]]
 
-/-- 初始化參數：矩陣為均勻隨機，偏置為零。 -/
+/-- 初始化參數：矩陣為 U[−0.1, 0.1) 均勻隨機（`Tensor.Random`，PCG32 可重現），
+偏置為零。 -/
 def initParams (c : GPTConfig) (seed : Nat) : List (NDArray Float) := Id.run do
-  let mut s := seed
+  let mut r := Lib.Rng.setSeed (UInt64.ofNat seed)
   let mut out : Array (NDArray Float) := #[]
   for shp in c.paramShapes do
     if shp.size == 1 then
       let z : NDArray Float := NDArray.zeros shp
       out := out.push z
     else
-      let (w, s') := randArray shp 0.1 s
-      s := s'
+      let (w, r') := uniform shp (-0.1) 0.1 r
+      r := r'
       out := out.push w
   return out.toList
 
@@ -129,11 +130,12 @@ def sampleIndex (probs : Array Float) (u : Float) : Nat := Id.run do
       return i
   return probs.size - 1
 
-/-- 自迴歸生成，最多 `n` 個 token；抽到 `eos` 即停止（不輸出 `eos`）。上下文超過 `ctx` 時只保留最後 `ctx` 個。 -/
+/-- 自迴歸生成，最多 `n` 個 token；抽到 `eos` 即停止（不輸出 `eos`）。
+上下文超過 `ctx` 時只保留最後 `ctx` 個。抽樣用 `Lib.Rng`（PCG32，可重現）。 -/
 def generate (c : GPTConfig) (params : List (NDArray Float)) (prompt : Array Nat)
     (n seed eos : Nat) : Except String (Array Nat) := do
   let mut ids := prompt
-  let mut s := seed
+  let mut rng := Lib.Rng.setSeed (UInt64.ofNat seed)
   for _ in [0:n] do
     let start := ids.size - min c.ctx ids.size
     let ctxIds := ids.extract start ids.size
@@ -142,8 +144,8 @@ def generate (c : GPTConfig) (params : List (NDArray Float)) (prompt : Array Nat
     let v := c.vocab
     let row := logits.data.extract ((t - 1) * v) (t * v)
     let probs := softmaxArr row
-    s := lcg s
-    let u := s.toFloat / 2147483648.0
+    let (u, rng') := rng.nextFloat
+    rng := rng'
     let tok := sampleIndex probs u
     if tok == eos then
       break

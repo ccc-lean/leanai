@@ -21,12 +21,13 @@ def main (args : List String) : IO Unit := do
   IO.println s!"模型：{model.name}，訓練樣本 {ntrain}，步數 {steps}，批次 32"
   let mut params := initModel model 7
   let mut st := initAdam params
-  let mut seed := 12345
+  let mut rng := Lib.Rng.setSeed 12345
   for t in [1:steps + 1] do
     let mut idxs : Array Nat := #[]
     for _ in [0:32] do
-      seed := lcg seed
-      idxs := idxs.push (seed % ntrain)
+      let (i, r') := Lib.Rng.nextBounded rng ntrain
+      rng := r'
+      idxs := idxs.push i
     let (xb, yb) := makeBatch train idxs
     let (ps', st', loss) ← runOrFail (trainBatch model acfg t params st xb yb)
     params := ps'

@@ -42,7 +42,7 @@ project/
     ├── NN/
     │   ├── Autograd.lean     # 計算圖、可微分運算、backward（含 gather）
     │   ├── Functional.lean   # mseLoss、logSoftmax、softmax、交叉熵
-    │   ├── Layers.lean       # Layer、Sequential、參數初始化
+    │   ├── Layers.lean       # Layer、Sequential、參數初始化（Tensor.Random 的 Xavier 均勻）
     │   ├── Optim.lean        # SGD、trainStep、fit、predict
     │   ├── Adam.lean         # Adam、GPT 單步訓練
     │   ├── Transformer.lean  # 小型 GPT（因果注意力）、生成

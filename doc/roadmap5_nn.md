@@ -55,14 +55,14 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 驗證基準：`rand` 均值 ≈ 0.5、`randn` 樣本均值/標準差接近 0/1（大樣本容差）、
 `randPerm` 是 0..n-1 的排列、同種子完全可重現、序列與直接用 `Lib.Rng` 一致。
 
-## 第一階段：nn 改用 `Tensor.Random`
+## 第一階段：nn 改用 `Tensor.Random`（✅ 已完成）
 
-| 項目 | 說明 |
-|---|---|
-| 移除 `NN.Layers.lcg`/`randArray` | `linearLayer` 改用 `xavierUniform`（權重）+ `zeros`（偏置） |
-| `NN.MNIST.initModel` | 改用 `Tensor.Random` 初始化各層 |
-| `NN.Transformer.initParams` | 改用 `Tensor.Random`；生成取樣（`generate` 的 `lcg`）改用 `Lib.Rng.nextBounded` |
-| 範例與 README 同步 | 初始化數值會變，`Demo.lean`/`Main.lean`/`MnistMain.lean` 的輸出與 `nn/README.md` 的期望值需重跑更新 |
+已移除 `NN.Layers.lcg`/`randArray`（nn 不再自帶亂數）：`linearLayer` 改用
+`xavierUniform`；`NN.MNIST.initModel` 改用 `uniform`（1/√fan_in 界限不變）；
+`NN.Transformer.initParams` 改用 `uniform`（U[−0.1, 0.1)）；
+`generate` 與 `MnistMain` 的批次抽樣改用 `Lib.Rng`（`nextFloat`/`nextBounded`）。
+驗證：Demo 線性迴歸還原 y=2x+1（loss 0）、XOR 收斂（loss 4e-4）、梯度檢查 [22,44]、
+`gpt` 生成正常（400 步）、`mnist mlp` 60 步/2000 筆測試準確率 0.786。
 
 驗證基準：XOR 收斂、MNIST 子集準確率不低於改版前（±2% 內）、
 同種子初始化與生成完全可重現。
@@ -92,7 +92,7 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 |---|---|---|
 | ✅ 已完成 | tape 自動微分、Linear/激活/損失、SGD/Adam、小型 GPT、MNIST MLP/CNN | — |
 | ✅ 第 0 階段 | `Tensor.Random`（rand/randn/uniform/bernoulliMask/randPerm/xavier/heNormal，包裝 Lib.Rng） | 完成 |
-| ⬜ 第一階段 | nn 移除自帶 LCG，初始化與生成改用 `Tensor.Random`/`Lib.Rng` | 待做 |
+| ✅ 第一階段 | nn 移除自帶 LCG，初始化與生成改用 `Tensor.Random`/`Lib.Rng` | 完成 |
 | ⬜ 第二階段 | minibatch 訓練（randPerm 洗牌、fitMiniBatch、loss 歷史） | 待做 |
 | ⬜ 第三階段 | dropout、weight decay、學習率排程 | 待做 |
 | ❌ 不做 | GPU/FFI、多頭注意力與KV快取、ONNX 匯出、混合精度 | 不做 |

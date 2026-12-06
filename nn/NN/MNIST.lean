@@ -71,9 +71,9 @@ def cnnModel (f : Nat) : Model :=
 
 /-! ## 參數初始化 -/
 
-/-- 矩陣以 1/√fan_in 為界均勻初始化，偏置為零。 -/
+/-- 矩陣以 1/√fan_in 為界均勻初始化（`Tensor.Random`，PCG32 可重現），偏置為零。 -/
 def initModel (m : Model) (seed : Nat) : List (NDArray Float) := Id.run do
-  let mut s := seed
+  let mut r := Lib.Rng.setSeed (UInt64.ofNat seed)
   let mut out : Array (NDArray Float) := #[]
   for shp in m.shapes do
     if shp.size == 1 then
@@ -81,8 +81,8 @@ def initModel (m : Model) (seed : Nat) : List (NDArray Float) := Id.run do
       out := out.push z
     else
       let bound := 1.0 / Float.sqrt shp[0]!.toFloat
-      let (w, s') := randArray shp bound s
-      s := s'
+      let (w, r') := uniform shp (-bound) bound r
+      r := r'
       out := out.push w
   return out.toList
 

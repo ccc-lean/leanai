@@ -16,24 +16,10 @@ structure Sequential where
   layers : List Layer
   deriving Inhabited
 
-/-- 線性同餘產生器（LCG），用於確定性的參數初始化。 -/
-def lcg (s : Nat) : Nat := (s * 1103515245 + 12345) % 2147483648
-
-/-- 在 [-bound, bound] 中均勻取樣的陣列，回傳陣列與新的種子。 -/
-def randArray (shape : Array Nat) (bound : Float) (seed : Nat) : NDArray Float × Nat := Id.run do
-  let n := shape.foldl (· * ·) 1
-  let mut s := seed
-  let mut out : Array Float := #[]
-  for _ in [0:n] do
-    s := lcg s
-    let u := s.toFloat / 2147483648.0 * 2.0 - 1.0
-    out := out.push (u * bound)
-  return ({ shape := shape, data := out }, s)
-
-/-- 線性層，權重以 Xavier 風格的範圍初始化。 -/
+/-- 線性層，權重以 Xavier 均勻初始化（`Tensor.Random`，亂數核心為 `Lib.Rng` 的
+PCG32；相同 `seed` 必得相同初始權重）。 -/
 def linearLayer (inF outF seed : Nat) : Layer :=
-  let bound := 1.0 / Float.sqrt inF.toFloat
-  let (w, _) := randArray #[inF, outF] bound seed
+  let (w, _) := xavierUniform #[inF, outF] inF outF (Lib.Rng.setSeed (UInt64.ofNat seed))
   let b : NDArray Float := NDArray.zeros #[outF]
   .linear w b
 
