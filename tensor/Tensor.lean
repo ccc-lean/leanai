@@ -7,4 +7,5 @@ import Tensor.Matrix
 import Tensor.Decomp
 import Tensor.CMatrix
 import Tensor.Numerics
+import Tensor.AutoDiff
 import Complex

@@ -17,6 +17,8 @@ def diagFlat (vals : Array Float) (rows cols : Nat) : NDArray Float :=
     data := (Array.range (rows * cols)).map fun k =>
       if k / cols == k % cols then vals[k / cols]! else 0.0 }
 
+def fmt6 (v : Float) : String := (Float.round (v * 10000) / 10000).toString
+
 def main : IO Unit := do
   -- 基本陣列（原本就有）
   IO.println s!"m = {m}"
@@ -235,6 +237,69 @@ def main : IO Unit := do
   | .ok x, .ok y =>
     IO.println s!"tensordot 與 einsum 一致：{x.flatten.data == y.flatten.data}"
   | _, _ => IO.println "比對失敗"
+  IO.println ""
+
+  -- 自動微分（第六階段）
+  match AD.run (do
+    -- y = x1·x2 + exp(x1)；∂y/∂x1 = x2 + e^{x1}、∂y/∂x2 = x1
+    let x1 ← AD.mkVar (NDArray.ofList [1.0, 2.0])
+    let x2 ← AD.mkVar (NDArray.ofList [3.0, 4.0])
+    let t1 ← AD.mul x1 x2
+    let t2 ← AD.exp x1
+    let y ← AD.add t1 t2
+    let g ← AD.grad y #[x1, x2]
+    pure (g[0]!, g[1]!)) with
+  | .ok ((d1, d2), _) =>
+    IO.println s!"AD: ∂(x1·x2+e^x1)/∂x1 = {d1}（理論 [5.718282, 11.389056]）"
+    IO.println s!"AD: ∂(x1·x2+e^x1)/∂x2 = {d2}（理論 [1, 2]）"
+  | .error e => IO.println s!"AD 錯誤：{e}"
+  -- 廣播：x [2,3] + y [3]，∂z/∂y 應為 [2,2,2]（沿列加總）
+  match AD.run (do
+    let x ← AD.mkVar (NDArray.full #[2, 3] 1.0)
+    let y ← AD.mkVar (NDArray.ofList [1.0, 1.0, 1.0])
+    let z ← AD.add x y
+    let g ← AD.grad z #[y]
+    pure g[0]!) with
+  | .ok (d, _) => IO.println s!"AD: 廣播加法的 ∂z/∂y = {d}（理論 [2, 2, 2]）"
+  | .error e => IO.println s!"AD 錯誤：{e}"
+  -- sigmoid/tanh/relu 在 0 的導數：0.25、1、0
+  match AD.run (do
+    let x ← AD.mkVar (NDArray.ofList [0.0, 0.0, -1.0, 2.0])
+    let s ← AD.sigmoid x
+    let t ← AD.tanh x
+    let r ← AD.relu x
+    let gs ← AD.grad s #[x]
+    let gt2 ← AD.grad t #[x]
+    let gr ← AD.grad r #[x]
+    pure (gs[0]!.data[0]!, gt2[0]!.data[1]!, gr[0]!.data[2]!, gr[0]!.data[3]!)) with
+  | .ok ((ds, dt, dr0, dr2), _) =>
+    IO.println s!"AD: sigmoid'(0) = {ds}（0.25）、tanh'(0) = {dt}（1）、relu'(-1) = {dr0}（0）、relu'(2) = {dr2}（1）"
+  | .error e => IO.println s!"AD 錯誤：{e}"
+  -- 梯度下降線性迴歸：資料 (0,1),(1,3),(2,7),(3,13) 的最小平方直線為 w=4, b=0
+  let xData : NDArray Float := (NDArray.ofList [0.0, 1.0, 2.0, 3.0])
+  let yData : NDArray Float := (NDArray.ofList [1.0, 3.0, 7.0, 13.0])
+  let mut w := 0.0
+  let mut b := 0.0
+  for step in [0:301] do
+    match AD.run (do
+      let wv ← AD.mkVar (NDArray.scalar w)
+      let bv ← AD.mkVar (NDArray.scalar b)
+      let xv ← AD.mkVar xData
+      let yv ← AD.mkVar yData
+      let wx ← AD.mul wv xv
+      let pred ← AD.add wx bv
+      let diff ← AD.sub pred yv
+      let sq ← AD.mul diff diff
+      let loss ← AD.sum sq
+      let g ← AD.grad loss #[wv, bv]
+      pure (g[0]!.data[0]!, g[1]!.data[0]!)) with
+    | .ok ((dw, db), _) =>
+      w := w - 0.01 * dw
+      b := b - 0.01 * db
+      if step % 150 == 0 then
+        IO.println s!"GD 第 {step} 步：w = {fmt6 w}, b = {fmt6 b}"
+    | .error e => IO.println s!"GD 錯誤：{e}"
+  IO.println s!"GD 收斂：w ≈ 4, b ≈ 0 → w = {fmt6 w}, b = {fmt6 b}"
   IO.println ""
 
   -- QR 分解
