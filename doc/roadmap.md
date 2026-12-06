@@ -60,7 +60,9 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 | `unique` | `np.unique(a)` | 去重並排序（回傳 1 維） |
 | `searchsorted` | `np.searchsorted(a, v)` | 在已排序陣列中插入位置 |
 
-## 第四階段：線性代數補完（numpy.linalg / scipy.linalg）
+## 第四階段：線性代數補完（✅ 已完成；numpy.linalg / scipy.linalg）
+
+已於 `Tensor/Decomp.lean` 實作並在 `tensor/Demo.lean` 驗證：`lstsq`（SVD 截斷，命中 NumPy 文件範例 [1, -0.95]）、`pinv`（A @ pinv A = I）、`matrixPower`（快速冪，支援負次方）、`expm`（平方縮放 + 泰勒級數 20 項）、`slogdet`（奇異回 (0, -inf)）、`cond`（2 範數條件數）、`solveTriangular`（前/反向代回）。
 
 | 函數 | 對應 | 說明 |
 |---|---|---|
@@ -107,6 +109,6 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 |---|---|---|
 | ✅ 已完成 | 廣播、歸約、廣義轉置前的基本形狀、ufunc、det/inv/solve/cholesky/QR/LU/SVD/eig（實與複數） | numpy + numpy.linalg 核心 |
 | 🔄 第一、二階段 | ~~切片、串接~~（✅）、~~遮罩、邏輯~~（✅） | numpy 日常操作補齊 |
-| ⬜ 第三、四階段 | ~~排序~~（✅）、lstsq/pinv/expm 等 | numpy.linalg + scipy.linalg 補完 |
+| ⬜ 第三、四階段 | ~~排序~~（✅）、~~lstsq/pinv/expm 等~~（✅） | numpy.linalg + scipy.linalg 補完 |
 | ⬜ 第五階段 | FFT、積分、距離、多項式 | scipy.signal/fft/integrate/spatial |
 | ⬜ 第六階段 | einsum、稀疏、AD、view | 進階 |

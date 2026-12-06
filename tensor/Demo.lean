@@ -156,6 +156,26 @@ def main : IO Unit := do
   IO.println s!"searchsorted [0,1,2,3] 2.5 = {NDArray.searchsorted ((NDArray.arange 4).map (·.toFloat)) 2.5}（應為 3）"
   IO.println ""
 
+  -- 線性代數補完（第四階段）
+  -- lstsq：擬合 y = 1·t - 0.95（NumPy 文件的經典範例）
+  let lsa := (NDArray.ofList2D [[0.0, 1.0], [1.0, 1.0], [2.0, 1.0], [3.0, 1.0]]).toOption.get!
+  let lsb := (NDArray.ofList [-1.0, 0.2, 0.9, 2.1])
+  showN "lstsq（最小平方，理論 [1, -0.95]）" (NDArray.lstsq lsa lsb)
+  showN "pinv mf（A @ pinv A 應為 I）" (do
+    let p ← NDArray.pinv mf
+    NDArray.matmul mf p)
+  showN "matrixPower mf 3" (NDArray.matrixPower mf 3)
+  showN "matrixPower mf 0（應為 I）" (NDArray.matrixPower mf 0)
+  showN "matrixPower mf (-1)（應等於 inv mf）" (NDArray.matrixPower mf (-1))
+  showN "expm diag(1,2)（對角 [e, e²]）" (NDArray.expm (diagFlat #[1.0, 2.0] 2 2))
+  IO.println s!"slogdet mf = {NDArray.slogdet mf}（det = 10，log|det| = 2.3026）"
+  IO.println s!"slogdet 奇異 = {NDArray.slogdet ((NDArray.ofList2D [[1.0, 2.0], [2.0, 4.0]]).toOption.get!)}"
+  IO.println s!"cond eye 3 = {NDArray.cond (NDArray.eye 3)}（應為 1）"
+  IO.println s!"cond diag(1,100) = {NDArray.cond (diagFlat #[1.0, 100.0] 2 2)}（應為 100）"
+  let utri := (NDArray.ofList2D [[2.0, 1.0], [0.0, 4.0]]).toOption.get!
+  showN "solveTriangular U [3,4]（解 [1,1]）" (NDArray.solveTriangular utri (NDArray.ofList [3.0, 4.0]))
+  IO.println ""
+
   -- QR 分解
   match NDArray.qr mf with
   | .ok (q, r) => do

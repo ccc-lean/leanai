@@ -235,5 +235,146 @@ def eig (a : NDArray Float) (iters : Nat := 1000) :
       cols := cols.set! r (cols[r]!.set! c x.data[r]!)
   return (vals, fromRows cols)
 
+/-! ### 線性代數補完（第四階段；numpy.linalg / scipy.linalg） -/
+
+/-- 最小平方解（SVD 截斷）：回傳 x 使 ‖A x - b‖ 最小，類似 `np.linalg.lstsq(a, b)`。
+    需要列數 ≥ 行數；`rtol` 為相對於最大奇異值的截斷門檻。 -/
+def lstsq (a : NDArray Float) (b : NDArray Float) (rtol : Float := 1e-10) :
+    Except String (NDArray Float) := do
+  unless a.ndim == 2 do
+    throw "lstsq: A 需要二維陣列"
+  let m := a.shape[0]!
+  let n := a.shape[1]!
+  unless m >= n do
+    throw "lstsq: 需要列數 ≥ 行數"
+  unless b.ndim == 1 && b.size == m do
+    throw "lstsq: b 需要長度相符的一維陣列"
+  let (u, σ, v) ← svd a
+  let cut := σ.data[0]! * rtol
+  -- y = diag(1/σ) Uᵀ b
+  let utb : Array Float := (Array.range n).map fun j =>
+    (Array.range m).foldl (fun acc i => acc + u.data[i * n + j]! * b.data[i]!) 0.0
+  let y : Array Float := (Array.range n).map fun j =>
+    let s := σ.data[j]!
+    let yj := utb[j]!
+    if s > cut && s > 0 then yj / s else 0.0
+  -- x = V y
+  let xdata : Array Float := (Array.range n).map fun i =>
+    (Array.range n).foldl (fun acc j => acc + v.data[i * n + j]! * y[j]!) 0.0
+  return { shape := #[n], data := xdata }
+
+/-- Moore-Penrose 偽反矩陣（SVD 截斷），類似 `np.linalg.pinv(a)`；需要列數 ≥ 行數。
+    回傳形狀為 n×m，使 A pinv A ≈ I_n（滿行秩時）。 -/
+def pinv (a : NDArray Float) (rtol : Float := 1e-10) : Except String (NDArray Float) := do
+  unless a.ndim == 2 do
+    throw "pinv: 需要二維陣列"
+  let m := a.shape[0]!
+  let n := a.shape[1]!
+  unless m >= n do
+    throw "pinv: 目前需要列數 ≥ 行數"
+  let (u, σ, v) ← svd a
+  let cut := if σ.data[0]! > 0 then σ.data[0]! * rtol else 0.0
+  let data := (Array.range (n * m)).map fun k =>
+    let i := k / m
+    let j := k % m
+    (Array.range n).foldl (fun acc p =>
+      let sp := σ.data[p]!
+      let invσ := if sp > cut && sp > 0 then 1 / sp else 0.0
+      acc + v.data[i * n + p]! * invσ * u.data[j * n + p]!) 0.0
+  return { shape := #[n, m], data := data }
+
+/-- 矩陣的整數次方（快速冪；負次方先取反矩陣），類似 `np.linalg.matrix_power(a, n)`。 -/
+def matrixPower (a : NDArray Float) (n : Int) : Except String (NDArray Float) := do
+  let sz ← checkSquare a "matrixPower"
+  let mut result := eye sz
+  let mut base ←
+    if n < 0 then inv a else pure a
+  let mut e := if n < 0 then (-n).toNat else n.toNat
+  while e > 0 do
+    if e % 2 == 1 then
+      result ← matmul result base
+    base ← matmul base base
+    e := e / 2
+  let _ := sz
+  return result
+
+/-- 矩陣指數（平方縮放 + 泰勒級數 20 項），類似 `scipy.linalg.expm(a)`。 -/
+def expm (a : NDArray Float) : Except String (NDArray Float) := do
+  let n ← checkSquare a "expm"
+  -- 縮放：使 ‖A/2^s‖（元素級 L1）≤ 0.5
+  let na := norm1 a
+  let s : Nat :=
+    if na <= 0.5 then 0 else ((Float.log2 na) + 1).ceil.toUInt64.toNat
+  let scaled := a.scale (1 / (2 ^ s).toFloat)
+  -- 泰勒級數 Σ A^k / k!，k = 0..20
+  let mut term := eye n
+  let mut sum := eye n
+  for k in [1:21] do
+    term ← matmul term scaled
+    term := term.scale (1 / k.toFloat)
+    sum ← NDArray.add sum term
+  -- 平方縮放還原
+  let mut out := sum
+  for _ in [0:s] do
+    out ← matmul out out
+  return out
+
+/-- 行列式的（符號, 絕對值對數），類似 `np.linalg.slogdet(a)`；奇異時回傳 (0, -inf)。 -/
+def slogdet (a : NDArray Float) : Except String (Float × Float) := do
+  let n ← checkSquare a "slogdet"
+  let (u, swaps) := gaussElim (← toRows a) 0
+  let mut sign := if swaps % 2 == 0 then 1.0 else -1.0
+  let mut logAbs := 0.0
+  for i in [0:n] do
+    let d := u[i]![i]!
+    if d == 0 then
+      return (0.0, negInf)
+    if d < 0 then
+      sign := -sign
+    logAbs := logAbs + Float.log d.abs
+  return (sign, logAbs)
+
+/-- 2 範數條件數 σ_max / σ_min，類似 `np.linalg.cond(a)`；奇異時為 inf。 -/
+def cond (a : NDArray Float) : Except String Float := do
+  unless a.ndim == 2 do
+    throw "cond: 需要二維陣列"
+  -- svd 需要列數 ≥ 行數；奇異值不因轉置改變
+  let σ ←
+    if a.shape[0]! >= a.shape[1]! then
+      (svd a).map (·.2.1)
+    else do
+      let atM ← a.transpose
+      (svd atM).map (·.2.1)
+  if σ.data.isEmpty then
+    return 1.0
+  let smax := σ.data[0]!
+  let smin := σ.data[σ.size - 1]!
+  if smin == 0 then
+    return posInf
+  return smax / smin
+
+/-- 解三角矩陣方程組（O(n²) 代回法），類似 `scipy.linalg.solve_triangular(a, b)`；
+    `upper = true` 為上三角（反向代回），否則下三角（前向代回）。 -/
+def solveTriangular (a : NDArray Float) (b : NDArray Float) (upper : Bool := true) :
+    Except String (NDArray Float) := do
+  let n ← checkSquare a "solveTriangular"
+  unless b.ndim == 1 && b.size == n do
+    throw "solveTriangular: b 需要長度相符的一維陣列"
+  let mut x : Array Float := Array.replicate n 0.0
+  if upper then
+    for ii in [0:n] do
+      let i := n - 1 - ii
+      let mut s := b.data[i]!
+      for j in [i + 1:n] do
+        s := s - a.data[i * n + j]! * x[j]!
+      x := x.set! i (s / a.data[i * n + i]!)
+  else
+    for i in [0:n] do
+      let mut s := b.data[i]!
+      for j in [0:i] do
+        s := s - a.data[i * n + j]! * x[j]!
+      x := x.set! i (s / a.data[i * n + i]!)
+  return { shape := #[n], data := x }
+
 end NDArray
 end Tensor
