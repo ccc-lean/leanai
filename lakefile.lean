@@ -4,7 +4,7 @@ open Lake DSL
 /-- leanai 單一套件：多個 lean_lib（資料夾即模組根，以 srcDir 指向各子目錄），
     下游只需 `require leanai`，不會有套件名衝突。 -/
 package leanai where
-  version := v!"0.1.0"
+  version := v!"1.0.0"
 
 /-- TLS 後端（leanweb/tls，rustls）的連結參數。需先 `sh leanweb/tls/build.sh`；
     只有執行檔需要連結，函式庫本身是純 Lean。 -/
