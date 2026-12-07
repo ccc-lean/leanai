@@ -1,155 +1,158 @@
 # nn
 
-以 Lean 4 實作的小型深度學習工具，包含三個部分：
+[English](README.md) | [繁體中文](README.tw.md)
 
-- **tensor**：類似 NumPy 的多維陣列函式庫（廣播、歸約、矩陣乘法）。
-- **nn**：類似 PyTorch 的反向模式自動微分與神經網路套件，包含 Linear、激活函式、損失函式、SGD／Adam、小型 GPT，以及 **PyTorch `.pt` 格式的模型存取**。
-- **範例**：線性迴歸、XOR、字元級 GPT、MNIST（MLP 與 CNN）。
+A small deep-learning toolkit implemented in Lean 4, consisting of three parts:
 
-所有數值計算都在 Lean 內完成，沒有外部的數值套件或 FFI。
+- **tensor**: A NumPy-like multidimensional array library (broadcasting, reductions, matrix multiplication).
+- **nn**: A PyTorch-like reverse-mode automatic differentiation and neural network package, including Linear layers, activation functions, loss functions, SGD/Adam, a small GPT, and **model I/O in the PyTorch `.pt` format**.
+- **Examples**: Linear regression, XOR, character-level GPT, MNIST (MLP and CNN).
 
-## 環境需求
+All numerical computation is done inside Lean, with no external numerical packages or FFI.
 
-- [elan](https://github.com/leanprover/elan)（Lean 的版本管理器）
-- Lean **4.36.0**（由 `lean-toolchain` 自動安裝）
+## Requirements
 
-安裝 elan：
+- [elan](https://github.com/leanprover/elan) (the Lean version manager)
+- Lean **4.36.0** (installed automatically by `lean-toolchain`)
+
+Install elan:
 
 ```bash
 # macOS / Linux
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 ```
 
-Windows 請到 elan 的 release 頁面下載安裝程式。安裝後重新開啟終端機，確認 `lake --version` 有輸出。
+On Windows, download the installer from the elan release page. After installing, reopen your terminal and confirm that `lake --version` produces output.
 
-## 目錄結構
+## Directory Layout
 
 ```
 project/
-├── tensor/                  # 陣列函式庫（nn 依賴它）
+├── tensor/                  # Array library (nn depends on it)
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Tensor.lean
 │   ├── Tensor/
-│   │   ├── Core.lean         # NDArray 結構、索引、reshape、map
-│   │   ├── Ops.lean          # 廣播、逐元素運算、軸向歸約、統計
-│   │   └── Linalg.lean       # matmul、dot、transpose
+│   │   ├── Core.lean         # NDArray struct, indexing, reshape, map
+│   │   ├── Ops.lean          # Broadcasting, elementwise ops, axis reductions, statistics
+│   │   └── Linalg.lean       # matmul, dot, transpose
 │   └── Demo.lean
 └── nn/
     ├── lakefile.lean         # require tensor from "../tensor"
     ├── lean-toolchain
-    ├── NN.lean           # 根模組
+    ├── NN.lean           # Root module
     ├── NN/
-    │   ├── Autograd.lean     # 計算圖、可微分運算、backward（含 gather）
-    │   ├── Functional.lean   # mseLoss、logSoftmax、softmax、交叉熵
-    │   ├── Layers.lean       # Layer、Sequential、參數初始化（Tensor.Random 的 Xavier 均勻）
-    │   ├── Optim.lean        # SGD（含 weight decay）、minibatch 訓練（fitMiniBatch）、StepLR、predict
-    │   ├── Adam.lean         # Adam／AdamW、GPT 單步訓練
-    │   ├── PT.lean           # PyTorch .pt 模型檔：saveParams／loadParams、Sequential.save／loadInto
-    │   ├── Transformer.lean  # 小型 GPT（因果注意力）、生成
-    │   ├── Text.lean         # 字元字彙表、切行、EOS
-    │   └── MNIST.lean        # MLP／CNN 模型、IDX 讀取、訓練、評估
-    ├── Demo.lean             # 線性迴歸、XOR、梯度檢查
-    ├── GptMain.lean           # 執行檔 gpt：字元級 GPT
-    ├── MnistMain.lean        # 執行檔 mnist：MNIST
-    ├── input.txt             # GPT 的訓練語料（147 行中文短句）
-    └── data/                 # MNIST 的四個 IDX 檔案（未壓縮）
+    │   ├── Autograd.lean     # Computation graph, differentiable ops, backward (incl. gather)
+    │   ├── Functional.lean   # mseLoss, logSoftmax, softmax, cross entropy
+    │   ├── Layers.lean       # Layer, Sequential, parameter init (Xavier uniform from Tensor.Random)
+    │   ├── Optim.lean        # SGD (with weight decay), minibatch training (fitMiniBatch), StepLR, predict
+    │   ├── Adam.lean         # Adam/AdamW, single-step GPT training
+    │   ├── PT.lean           # PyTorch .pt model files: saveParams/loadParams, Sequential.save/loadInto
+    │   ├── Transformer.lean  # Small GPT (causal attention), generation
+    │   ├── Text.lean         # Character vocabulary, line splitting, EOS
+    │   └── MNIST.lean        # MLP/CNN models, IDX parsing, training, evaluation
+    ├── Demo.lean             # Linear regression, XOR, gradient check
+    ├── GptMain.lean           # Executable gpt: character-level GPT
+    ├── MnistMain.lean        # Executable mnist: MNIST
+    ├── input.txt             # GPT training corpus (147 lines of short Chinese sentences)
+    └── data/                 # The four IDX files for MNIST (uncompressed)
 ```
 
-## 快速開始
+## Quick Start
 
 ```bash
 cd nn
 lake build
 ```
 
-`lake build` 會編譯 tensor 與 nn 的函式庫。`gpt` 與 `mnist` 兩個執行檔會在第一次執行 `lake exe` 時自動編譯；若想預先編譯，可執行 `lake build gpt mnist`。第一次編譯大約需要數分鐘，之後只會重新編譯有改動的檔案。
+`lake build` compiles the tensor and nn libraries. The `gpt` and `mnist` executables are built automatically the first time you run `lake exe`; to pre-build them, run `lake build gpt mnist`. The first build takes a few minutes; afterwards only changed files are recompiled.
 
-## 範例執行方法
+## Running the Examples
 
-### 1. tensor 陣列範例
+### 1. tensor Array Demo
 
 ```bash
 cd tensor
 lake env lean Demo.lean
 ```
 
-內容包含形狀、加總、軸向加總、轉置、矩陣乘法、廣播加法、平均值與開根號。
+Covers shapes, sums, axis sums, transpose, matrix multiplication, broadcast addition, mean, and square root.
 
-### 2. nn 自動微分與訓練範例
+### 2. nn Autodiff and Training Demo
 
 ```bash
 cd nn
 lake env lean Demo.lean
 ```
 
-這個範例是用直譯器執行，大約需要 20 秒。內容包括：
+This demo runs through the interpreter and takes about 20 seconds. It includes:
 
-- 線性迴歸：用 `y = 2x + 1` 的資料訓練一個 Linear 層。
-- XOR：用 tanh 隱藏層加 sigmoid 輸出的 MLP 學習異或。
-- 梯度檢查：`y = (x·w)²`，`x = [1, 2]`、`w = [3, 4]`，手算的 `dL/dw` 為 `[22, 44]`。
+- Linear regression: trains a Linear layer on data from `y = 2x + 1`.
+- XOR: an MLP with a tanh hidden layer and a sigmoid output learns XOR.
+- Gradient check: `y = (x·w)²` with `x = [1, 2]`, `w = [3, 4]`; the hand-computed `dL/dw` is `[22, 44]`.
 
-### 2b. 模型檔存取（PyTorch `.pt` 格式）
+### 2b. Model File I/O (PyTorch `.pt` Format)
 
 ```bash
 cd nn
-lake env lean --run tests/Check.lean     # 存取 roundtrip（含 ZIP／pickle 單元測試）
+lake env lean --run tests/Check.lean     # Save/load roundtrip (incl. ZIP/pickle unit tests)
 python3 tests/pt_cross.py && lake env lean --run tests/LoadTorch.lean
-                                         # 與 torch.save／torch.load 雙向互通（需 pip install torch）
+                                         # Two-way interop with torch.save/torch.load (requires pip install torch)
 ```
 
 ```lean
 import NN
 open NN
 
--- 整個模型：鍵名 "0.weight"、"0.bias"、"2.weight"…（linear 層序號）
+-- Whole model: keys "0.weight", "0.bias", "2.weight"… (linear layer indices)
 m.save "/tmp/model.pt"
 let m2 ← m.loadInto "/tmp/model.pt"
 
--- 自訂鍵名（對應 PyTorch 模型的 state_dict 鍵）：
+-- Custom key names (matching the state_dict keys of a PyTorch model):
 saveParams "/tmp/model.pt" #["layer.weight", "layer.bias"] params
 let loaded ← loadParams "/tmp/model.pt"   -- List (String × NDArray Float)
 ```
 
-格式為 `torch.save(state_dict, ...)` 的 zip+pickle（protocol 2）：Lean 端以 float32 寫出
-（`Float.toFloat32` 硬體捨入）、讀入 float32 自動升為 float64，支援 DoubleStorage 與
-非連續 stride 的視圖；與 PyTorch（≥1.6）雙向互通，已在 torch 2.12 驗證。
+The format is the zip+pickle (protocol 2) of `torch.save(state_dict, ...)`: the Lean side writes float32
+(rounded to hardware precision via `Float.toFloat32`), and reading float32 automatically promotes it to float64.
+DoubleStorage and views with non-contiguous strides are supported. It interoperates both ways with
+PyTorch (≥1.6) and has been verified against torch 2.12.
 
-### 3. 字元級 GPT（`gpt`）
+### 3. Character-level GPT (`gpt`)
 
 ```bash
 cd nn
 lake exe gpt input.txt 4000
 ```
 
-參數依序為語料路徑（預設 `input.txt`）與訓練步數（預設 `5000`）。
+The arguments are, in order, the corpus path (default `input.txt`) and the number of training steps (default `5000`).
 
-模型設定為：嵌入維度 16、單頭因果注意力、MLP 隱藏層 32、單一 Transformer 區塊、Adam（學習率 0.01）。訓練資料每行後面接上換行字元 `\n` 作為句子結束符號（EOS），生成遇到 `\n` 就停止，最多生成 40 個字元。
+The model configuration is: embedding dimension 16, single-head causal attention, MLP hidden size 32, a single Transformer block, Adam (learning rate 0.01). Each training line is terminated with a newline character `\n` acting as the end-of-sentence token (EOS); generation stops when it emits `\n`, producing at most 40 characters.
 
-換成自己的語料只要替換 `input.txt`，每行一句即可。
+To use your own corpus, just replace `input.txt` with one sentence per line.
 
-### 4. MNIST（`mnist`）
+### 4. MNIST (`mnist`)
 
 ```bash
 cd nn
-lake exe mnist mlp 1000 60000     # MLP，1000 步，全部 60000 筆訓練資料
-lake exe mnist cnn 1000 10000     # CNN，1000 步，10000 筆訓練資料
+lake exe mnist mlp 1000 60000     # MLP, 1000 steps, all 60000 training samples
+lake exe mnist cnn 1000 10000     # CNN, 1000 steps, 10000 training samples
 ```
 
-參數依序為模型（`mlp` 或 `cnn`）、訓練步數、訓練樣本數。預設值是 `mlp`、1000 步、60000 筆。
+The arguments are, in order, the model (`mlp` or `cnn`), the number of training steps, and the number of training samples. The defaults are `mlp`, 1000 steps, and 60000 samples.
 
-- MLP：784 → 64 → 10，ReLU。
-- CNN：3×3 卷積（8 個濾波器）→ ReLU → 2×2 平均池化 → 全連接層到 10 類。
-- 批次大小 32，Adam 學習率 0.002。
-- 評估使用測試集前 1000 筆。
+- MLP: 784 → 64 → 10, ReLU.
+- CNN: 3×3 convolution (8 filters) → ReLU → 2×2 average pooling → fully connected layer to 10 classes.
+- Batch size 32, Adam with learning rate 0.002.
+- Evaluation uses the first 1000 test samples.
 
-CNN 每步大約比 MLP 慢 3 倍，完整的 1000 步 CNN 大約需要 10 分鐘。建議先用較少的步數或樣本數試跑。
+Each CNN step is roughly 3× slower than an MLP step; a full 1000-step CNN run takes about 10 minutes. Try fewer steps or samples first.
 
-## 訓練結果
+## Results
 
-以下數字是在 Linux 容器中，以 Lean 4.36.0 實際執行的紀錄（非 macOS）。你的機器上數字會略有差異。
+The numbers below were recorded from actual runs on a Linux container with Lean 4.36.0 (not macOS). Your numbers will differ slightly.
 
-### tensor 範例
+### tensor Demo
 
 ```
 { shape := #[2, 3], data := #[1, 2, 3, 4, 5, 6] }
@@ -164,22 +167,22 @@ some { shape := #[2, 3], data := #[11, 12, 13, 14, 15, 16] }  -- 廣播加 10
 #[1.000000, 1.414214, 1.732051, 2.000000]         -- 開根號
 ```
 
-以上結果都與手算一致。
+All of the results above match hand calculations.
 
-### nn 範例（Demo.lean）
+### nn Demo (Demo.lean)
 
-| 項目 | 結果 |
+| Item | Result |
 |---|---|
-| 線性迴歸（500 步，lr 0.05）最終 loss | 0.000000，學到 w = 2、b = 1 |
-| XOR（3000 步，lr 0.5）最終 loss | 0.000421 |
-| XOR 預測（輸入 `00, 01, 10, 11`） | 0.011、0.979、0.979、0.025 |
-| 梯度檢查 `dL/dw` | `[22.0, 44.0]`，與手算一致 |
+| Linear regression (500 steps, lr 0.05) final loss | 0.000000, learns w = 2, b = 1 |
+| XOR (3000 steps, lr 0.5) final loss | 0.000421 |
+| XOR predictions (inputs `00, 01, 10, 11`) | 0.011, 0.979, 0.979, 0.025 |
+| Gradient check `dL/dw` | `[22.0, 44.0]`, matches hand calculation |
 
-### 字元級 GPT（`lake exe gpt input.txt 4000`）
+### Character-level GPT (`lake exe gpt input.txt 4000`)
 
-語料：147 行，字彙量 96（含 `\n`），上下文長度 9。
+Corpus: 147 lines, vocabulary size 96 (including `\n`), context length 9.
 
-| 步數 | loss |
+| Steps | Loss |
 |---|---|
 | 500 | 3.978901 |
 | 1000 | 1.323392 |
@@ -190,7 +193,7 @@ some { shape := #[2, 3], data := #[11, 12, 13, 14, 15, 16] }  -- 廣播加 10
 | 3500 | 0.821261 |
 | 4000 | 0.900575 |
 
-單行語料的 loss 每步波動較大，不單調下降是正常的。生成結果（每個提示詞、取樣的隨機種子固定）：
+On a single-line corpus the loss fluctuates noticeably from step to step; non-monotonic decrease is normal. Generated text (fixed random seed per prompt, sampled):
 
 ```
 小貓 → 小貓吃了肉
@@ -200,39 +203,39 @@ some { shape := #[2, 3], data := #[11, 12, 13, 14, 15, 16] }  -- 廣播加 10
 小鳥 → 小鳥吃了蟲
 ```
 
-句子會在結束處停止，句型與用字取自語料，但語意還不連貫，這在這麼小的模型與資料量下是預期中的結果。
+Sentences stop at the EOS token; the sentence patterns and vocabulary come from the corpus, but the semantics are not yet coherent, which is expected for a model and dataset this small.
 
-### MNIST（`lake exe mnist`）
+### MNIST (`lake exe mnist`)
 
-| 模型 | 步數 | 訓練樣本 | loss（最後記錄） | 測試準確率（前 1000 筆） | 每步約 |
+| Model | Steps | Training samples | Loss (last logged) | Test accuracy (first 1000) | Per step |
 |---|---|---|---|---|---|
-| MLP | 200 | 10000 | 0.474774（step 200） | **86.5%** | 0.17 秒 |
-| CNN | 50 | 10000 | — | **81.0%** | 0.6 秒 |
-| CNN | 300 | 10000 | 0.293057（step 300） | **89.6%** | 0.6 秒 |
+| MLP | 200 | 10000 | 0.474774 (step 200) | **86.5%** | 0.17 s |
+| CNN | 50 | 10000 | — | **81.0%** | 0.6 s |
+| CNN | 300 | 10000 | 0.293057 (step 300) | **89.6%** | 0.6 s |
 
-CNN 的 loss 紀錄：step 100 為 0.890632，step 200 為 0.515743，step 300 為 0.293057。
+CNN loss log: 0.890632 at step 100, 0.515743 at step 200, and 0.293057 at step 300.
 
-這些是較短的實驗，完整的 1000 步或 60000 筆訓練應有更高的準確率，但我沒有實際跑過。
+These are short experiments; a full run of 1000 steps or 60000 samples should reach higher accuracy, but I have not actually run it.
 
-## 實作重點
+## Implementation Notes
 
-- **自動微分**：每次前向都建立計算圖（tape），`backward` 從純量損失反向走訪並累加梯度。廣播的梯度會自動還原形狀。
-- **卷積**：沒有獨立的卷積運算。im2col 與池化都以 `gather`（扁平索引收集）實作，它的反向是 scatter-add。
-- **注意力**：因果遮罩是加上 -1e9 的常數矩陣，softmax 採用減去列最大值的穩定寫法。
-- **位置編碼**：用選擇矩陣切片，因此序列長度可以小於 `ctx`。
-- **跨版本相容**：不使用 `String.trim`、`String.mk` 等在 Lean 4.36 中已改名或棄用的 API。
+- **Autodiff**: Every forward pass builds a computation graph (tape); `backward` walks it backward from a scalar loss and accumulates gradients. Gradients of broadcast operations are automatically reduced back to the original shape.
+- **Convolution**: There is no separate convolution op. Both im2col and pooling are implemented with `gather` (flat-index gathering), whose backward is a scatter-add.
+- **Attention**: The causal mask is a constant matrix of -1e9 added to the scores; softmax uses the numerically stable form that subtracts the row maximum.
+- **Positional encoding**: Implemented by selecting slices of a matrix, so the sequence length can be shorter than `ctx`.
+- **Cross-version compatibility**: Avoids APIs such as `String.trim` and `String.mk` that were renamed or deprecated in Lean 4.36.
 
-## 已知限制
+## Known Limitations
 
-- GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout 與 batch 訓練，每步只處理一行語料。
-- MNIST 的 CNN 只有一層卷積，沒有 batch normalization。
-- 所有陣列運算都是樸素實作（裝箱的 `Float`、逐元素計算索引），速度遠慢於 PyTorch 或 NumPy，適合學習與小模型。
-- 沒有 GPU 支援與 IO 併行。
+- The GPT has a single layer with single-head attention, no LayerNorm, no Dropout, and no batch training; each step processes a single corpus line.
+- The MNIST CNN has only one convolution layer and no batch normalization.
+- All array operations are naive (boxed `Float`, per-element index computation) and are far slower than PyTorch or NumPy; suited for learning and small models.
+- No GPU support and no concurrent I/O.
 
-## 疑難排解
+## Troubleshooting
 
-- **`no configuration file ... lakefile`**：`lake` 必須在 `nn/` 目錄（含 `lakefile.lean`）下執行，不要在更深的子目錄中執行。
-- **找不到 tensor**：`tensor/` 必須與 `nn/` 位於同一層。
-- **`lake exe mnist` 找不到檔案**：指令必須在 `nn/` 目錄下執行，因為程式用相對路徑 `data/...` 讀取。
-- **版本錯誤**：確認 `lean --version` 為 4.36.0；`lean-toolchain` 檔案內容應為 `leanprover/lean4:v4.36.0`。
-- **`lake build` 出現 manifest 警告**：`warning: ... ignoring missing manifest` 不影響編譯，可以忽略。
+- **`no configuration file ... lakefile`**: `lake` must be run from the `nn/` directory (the one containing `lakefile.lean`), not from a deeper subdirectory.
+- **tensor not found**: `tensor/` must sit at the same level as `nn/`.
+- **`lake exe mnist` cannot find files**: The command must be run from the `nn/` directory, because the program reads from the relative path `data/...`.
+- **Version errors**: Confirm `lean --version` reports 4.36.0; the `lean-toolchain` file should contain `leanprover/lean4:v4.36.0`.
+- **Manifest warning from `lake build`**: `warning: ... ignoring missing manifest` does not affect compilation and can be ignored.

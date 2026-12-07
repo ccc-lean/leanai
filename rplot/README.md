@@ -1,12 +1,14 @@
 # rplot
 
-以 Lean 4 實作的繪圖函式庫，輸出 SVG 圖檔（可直接用瀏覽器開啟）。函式名稱與參數盡量對齊 R 的基本繪圖 API：`plot`、`lines`、`points`、`abline`、`hist`、`barplot`、`boxplot`。
+[English](README.md) | [繁體中文](README.tw.md)
 
-rplot 不需要外部繪圖程式，SVG 完全由 Lean 產生。它依賴 `../rstat`，箱形圖使用 rstat 的 `quantile` 與 `median` 計算統計量。
+A plotting library implemented in Lean 4 that outputs SVG images (openable directly in a browser). Function names and parameters closely follow R's base graphics API: `plot`, `lines`, `points`, `abline`, `hist`, `barplot`, `boxplot`.
 
-## GUI：用瀏覽器顯示
+rplot requires no external plotting programs — the SVG is generated entirely by Lean. It depends on `../rstat`; boxplots use rstat's `quantile` and `median` to compute statistics.
 
-`RPlot.Server` 提供等同 matplotlib `plt.show()` 的功能：`showPlots` 會在本機（127.0.0.1）啟動一個以 Lean 內建 `Std.Http` 實作的 HTTP 伺服器，把圖組成單頁 HTML，並自動開啟預設瀏覽器（macOS 用 `open`、Linux 用 `xdg-open`、Windows 用 `start`）；之後持續服務直到 Ctrl-C 結束。
+## GUI: Display in a Browser
+
+`RPlot.Server` provides functionality equivalent to matplotlib's `plt.show()`: `showPlots` starts an HTTP server on localhost (127.0.0.1) implemented with Lean's built-in `Std.Http`, assembles the plots into a single-page HTML document, and automatically opens the default browser (`open` on macOS, `xdg-open` on Linux, `start` on Windows); it then keeps serving until you stop it with Ctrl-C.
 
 ```lean
 import RPlot
@@ -19,62 +21,62 @@ def main : IO Unit := do
 ```
 
 ```bash
-lake env lean --run examples/GuiDemo.lean   # 五張範例圖顯示在瀏覽器
+lake env lean --run examples/GuiDemo.lean   # five example plots shown in the browser
 ```
 
-## 環境需求
+## Requirements
 
-- Lean **4.36.0**（由 `lean-toolchain` 指定，elan 會自動安裝）。
+- Lean **4.36.0** (specified in `lean-toolchain`; elan installs it automatically).
 
-## 目錄結構
+## Directory Structure
 
 ```
 rplot/
 ├── lakefile.lean             # require rstat from "../rstat"
 ├── lean-toolchain
-├── Plot.lean             # 根模組
+├── Plot.lean             # root module
 ├── Plot/
-│   ├── Core.lean             # Prim、Plot 結構、刻度與資料範圍
-│   ├── Render.lean           # SVG 渲染、座標軸、寫檔
-│   ├── Api.lean              # plot、lines、points、abline、hist、barplot、boxplot
-│   └── Server.lean           # showPlots：HTTP 伺服器 + 開瀏覽器（GUI）
+│   ├── Core.lean             # Prim, Plot structures, ticks and data ranges
+│   ├── Render.lean           # SVG rendering, axes, file output
+│   ├── Api.lean              # plot, lines, points, abline, hist, barplot, boxplot
+│   └── Server.lean           # showPlots: HTTP server + open browser (GUI)
 ├── examples/
-│   ├── Demo.lean             # 範例程式（寫出 SVG 檔）
-│   ├── GuiDemo.lean          # 範例程式（瀏覽器 GUI）
-│   └── *.svg                 # 範例輸出：scatter、line、hist、barplot、boxplot
+│   ├── Demo.lean             # example program (writes SVG files)
+│   ├── GuiDemo.lean          # example program (browser GUI)
+│   └── *.svg                 # example output: scatter, line, hist, barplot, boxplot
 └── tests/
-    ├── Check.lean            # 結構性測試
+    ├── Check.lean            # structural tests
     └── run_check.sh
 ```
 
-## 執行方式
+## How to Run
 
-資料夾結構必須是 `rstat/` 與 `rplot/` 在同一層（rplot 依賴 rstat）。
+The folder layout must place `rstat/` and `rplot/` side by side (rplot depends on rstat).
 
 ```bash
 cd rplot
 lake build
-lake env lean --run examples/Demo.lean    # 在 examples/ 寫出 5 張 SVG
-lake env lean --run examples/GuiDemo.lean # 在瀏覽器顯示 5 張範例圖（Ctrl-C 結束）
-sh tests/run_check.sh                     # 執行結構性測試
+lake env lean --run examples/Demo.lean    # writes 5 SVG files into examples/
+lake env lean --run examples/GuiDemo.lean # shows 5 example plots in the browser (Ctrl-C to exit)
+sh tests/run_check.sh                     # runs the structural tests
 ```
 
-## API 對照
+## API Comparison
 
-| R | rplot | 說明 |
+| R | rplot | Description |
 |---|---|---|
-| `plot(x, y)` | `plot x y (kind := "p") (main := "") (xlab := "") (ylab := "") (col := "black")` | 散佈圖。R 的 `type` 在 Lean 中名為 `kind`，`"p"` 點、`"l"` 線、`"b"` 點加線 |
-| `lines(x, y)` | `lines p x y (col := "black")` | 在既有的圖上加折線 |
-| `points(x, y)` | `points p x y (col := "black")` | 在既有的圖上加點 |
-| `abline(a, b)` | `abline p a b (col := "red")` | 加直線 y = a + b·x |
-| `hist(x)` | `hist x (main := "Histogram") (xlab := "") (ylab := "Frequency")` | 直方圖，組數採 Sturges 規則，區間左開右閉 |
-| `barplot(h, names.arg)` | `barplot heights (names := #[]) (main := "") ...` | 長條圖 |
-| `boxplot(groups)` | `boxplot groups (names := #[]) (main := "") ...` | 箱形圖，鬚線延伸至 1.5 倍 IQR 內，之外畫為離群值 |
-| `png()` / `pdf()` + `dev.off()` | `savePlot p "file.svg"` | 寫出 SVG 檔 |
+| `plot(x, y)` | `plot x y (kind := "p") (main := "") (xlab := "") (ylab := "") (col := "black")` | Scatter plot. R's `type` is called `kind` in Lean: `"p"` for points, `"l"` for lines, `"b"` for both |
+| `lines(x, y)` | `lines p x y (col := "black")` | Adds a polyline to an existing plot |
+| `points(x, y)` | `points p x y (col := "black")` | Adds points to an existing plot |
+| `abline(a, b)` | `abline p a b (col := "red")` | Adds the straight line y = a + b·x |
+| `hist(x)` | `hist x (main := "Histogram") (xlab := "") (ylab := "Frequency")` | Histogram; number of bins follows Sturges' rule, bins are left-open and right-closed |
+| `barplot(h, names.arg)` | `barplot heights (names := #[]) (main := "") ...` | Bar plot |
+| `boxplot(groups)` | `boxplot groups (names := #[]) (main := "") ...` | Box plot; whiskers extend to within 1.5 × IQR, points beyond are drawn as outliers |
+| `png()` / `pdf()` + `dev.off()` | `savePlot p "file.svg"` | Writes an SVG file |
 
-`plot`、`hist`、`barplot`、`boxplot` 回傳 `Plot`，可以用 `lines`、`points`、`abline` 逐層疊加，與 R 的繪圖流程相同。
+`plot`, `hist`, `barplot`, and `boxplot` return a `Plot`, which can be layered incrementally with `lines`, `points`, and `abline` — the same workflow as in R.
 
-## 使用範例
+## Usage Example
 
 ```lean
 import RPlot
@@ -91,39 +93,39 @@ def main : IO Unit := do
   savePlot (boxplot #[ys, xs] #["A", "B"] "箱形圖") "box.svg"
 ```
 
-## 範例輸出
+## Example Output
 
-以下五張 SVG 都在 `examples/` 目錄中，由 `examples/Demo.lean` 產生：
+The following five SVG files are in the `examples/` directory, produced by `examples/Demo.lean`:
 
-- `scatter.svg`：散佈圖加上參考線 y = 2x（`abline`）。
-- `line.svg`：點加線（`kind = "b"`）。
-- `hist.svg`：直方圖，組數 8 組，次數總和 200。
-- `barplot.svg`：長條圖，4 個類別。
-- `boxplot.svg`：三組箱形圖，第一組含一個離群值 12.0。
+- `scatter.svg`: scatter plot with the reference line y = 2x (`abline`).
+- `line.svg`: points with lines (`kind = "b"`).
+- `hist.svg`: histogram with 8 bins; the frequencies sum to 200.
+- `barplot.svg`: bar plot with 4 categories.
+- `boxplot.svg`: box plots of three groups; the first group contains one outlier, 12.0.
 
-## 驗證
+## Verification
 
-`tests/Check.lean` 檢查以下項目，全部通過：
+`tests/Check.lean` checks the following items, all passing:
 
-- 刻度：`niceTicks(0, 9.8)` 產生 0, 2, …, 10。
-- 直方圖：各組次數總和等於樣本數 200。
-- 箱形圖：離群值 12.0 被繪製於 (1, 12)。
-- 長條圖：高度為 12, 7, 15, 9。
-- `renderSvg` 輸出以 `<svg` 開頭、以 `</svg>` 結尾。
+- Ticks: `niceTicks(0, 9.8)` produces 0, 2, …, 10.
+- Histogram: the bin frequencies sum to the sample size, 200.
+- Box plot: the outlier 12.0 is drawn at (1, 12).
+- Bar plot: heights are 12, 7, 15, 9.
+- The output of `renderSvg` starts with `<svg` and ends with `</svg>`.
 
-另外，我把五張 SVG 轉成 PNG 逐一目視檢查，點、線、長條、箱體、鬚線與離群值的位置都正確。
+In addition, I converted the five SVG files to PNG and visually inspected each one; the positions of the points, lines, bars, boxes, whiskers, and outliers are all correct.
 
-## 與 R 的差異
+## Differences from R
 
-- 刻度演算法採用與 R 的 `pretty` 相近的 1、2、5 × 10^k 規則，但不完全相同，刻度位置可能與 R 略有差異。
-- 資料範圍外擴 4%，與 R 的預設相同。
-- 目前沒有圖例（`legend`）、子圖（`par(mfrow)`）、文字標註（`text`）與 ggplot 式的圖層系統。
-- 顏色直接使用 SVG 的顏色名稱或十六進位值，例如 `"red"`、`"#4C72B0"`。
-- SVG 中的中文字型由瀏覽器決定，系統沒有中文字型時會顯示為方框。
+- The tick algorithm uses a 1, 2, 5 × 10^k rule similar to R's `pretty`, but not exactly the same; tick positions may differ slightly from R.
+- The data range is padded by 4% on each side, matching R's default.
+- There is currently no legend (`legend`), subplots (`par(mfrow)`), text annotations (`text`), or a ggplot-style layering system.
+- Colors are used directly as SVG color names or hex values, e.g. `"red"`, `"#4C72B0"`.
+- Chinese fonts in the SVG are decided by the browser; if the system has no Chinese fonts, characters appear as boxes.
 
-## 已知限制
+## Known Limitations
 
-- 沒有互動功能，只能輸出靜態 SVG。
-- 目前只輸出 SVG，沒有 PNG 或 PDF 輸出。
-- 座標軸沒有對數刻度。
-- 大量資料（數萬個點）時，SVG 檔案會很大。
+- No interactivity; only static SVG output.
+- Currently outputs SVG only; no PNG or PDF output.
+- The axes have no logarithmic scale.
+- With large amounts of data (tens of thousands of points), the SVG file becomes very large.

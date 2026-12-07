@@ -1,115 +1,117 @@
 # rstat
 
-以 Lean 4 實作的機率與統計函式庫，函式名稱與參數盡量對齊 R 的 API。目前已完成描述統計、多種連續與離散分佈的 `d/p/q/r` 函數（常態、t、卡方、F、指數、均勻、伽瑪、Beta、魏伯、洛吉斯、柯西、二項、卜瓦松、幾何、負二項）、以及 `t.test`（單樣本、雙樣本、Welch、等變異、成對，三種對立假設）。
+[English](README.md) | [繁體中文](README.tw.md)
 
-rstat 依賴 `tensor`（矩陣運算，供後續的 `lm`、PCA 等使用），統計資料本身直接使用 `Array Float`。亂數與抽樣見 `lib` 套件的 `Lib.Rng`（PCG32，`setSeed` 可重現），特徵縮放見 `RStat.Scaler`（自 ml 搬入）。
+A probability and statistics library implemented in Lean 4, with function names and parameters aligned as closely as possible with R's API. So far it includes descriptive statistics, `d/p/q/r` functions for many continuous and discrete distributions (normal, t, chi-squared, F, exponential, uniform, gamma, Beta, Weibull, logistic, Cauchy, binomial, Poisson, geometric, negative binomial), and `t.test` (one-sample, two-sample, Welch, equal-variance, paired, with three alternative hypotheses).
 
-## 環境需求
+rstat depends on `tensor` (matrix operations, used by the forthcoming `lm`, PCA, etc.); the statistical data themselves are plain `Array Float`. For random numbers and sampling, see `Lib.Rng` in the `lib` package (PCG32, reproducible via `setSeed`). For feature scaling, see `RStat.Scaler` (moved over from ml).
 
-- Lean **4.36.0**（由 `lean-toolchain` 指定，elan 會自動安裝）。
+## Requirements
 
-## 目錄結構
+- Lean **4.36.0** (specified in `lean-toolchain`; elan installs it automatically).
+
+## Directory structure
 
 ```
 rstat/
 ├── lakefile.lean
 ├── lean-toolchain
-├── RStat.lean                 # 根模組
+├── RStat.lean                 # root module
 ├── RStat/
-│   ├── Special.lean           # lgamma、pbeta、pgamma、pnorm/qnorm、pt/qt/dt、dnorm
-│   ├── Descriptive.lean       # sum、mean、var、sd、median、quantile、min、max、cov、cor
-│   ├── Format.lean            # 數字格式化（類似 R 的 format、format.pval）
-│   ├── Htest.lean             # htest 結構、R 風格輸出、t.test
-│   ├── Dist.lean              # 各種連續與離散分佈的 d/p/q/r 函數（R 風格）
-│   ├── Scaler.lean            # StandardScaler、MinMaxScaler（自 ml 搬入；亂數在 lib 套件）
-├── Demo.lean                  # 使用範例
+│   ├── Special.lean           # lgamma, pbeta, pgamma, pnorm/qnorm, pt/qt/dt, dnorm
+│   ├── Descriptive.lean       # sum, mean, var, sd, median, quantile, min, max, cov, cor
+│   ├── Format.lean            # number formatting (similar to R's format, format.pval)
+│   ├── Htest.lean             # htest structure, R-style output, t.test
+│   ├── Dist.lean              # d/p/q/r functions for various continuous and discrete distributions (R-style)
+│   ├── Scaler.lean            # StandardScaler, MinMaxScaler (moved over from ml; RNG in the lib package)
+├── Demo.lean                  # usage examples
 └── tests/
-    ├── Check.lean             # 輸出 Lean 端的高精度數值
-    ├── reference.py           # 以 SciPy 計算參考值並比對
-    └── run_check.sh           # 一鍵執行上述檢查
+    ├── Check.lean             # prints high-precision reference values on the Lean side
+    ├── reference.py           # computes reference values with SciPy for comparison
+    └── run_check.sh           # runs all of the above checks in one go
 ```
 
-## 執行方式
+## Usage
 
 ```bash
 cd rstat
 lake build
-lake env lean --run Demo.lean  # 示範：描述統計、分佈函數、亂數、各種 t.test
+lake env lean --run Demo.lean  # demo: descriptive statistics, distribution functions, random numbers, various t.test
 ```
 
-## API 對照
+## API correspondence
 
-### 描述統計
+### Descriptive statistics
 
-| R | rstat | 說明 |
+| R | rstat | Description |
 |---|---|---|
-| `length(x)` | `RStat.length x` | 長度 |
-| `sum(x)` | `RStat.sum x` | 總和 |
-| `mean(x)` | `RStat.mean x` | 平均值 |
-| `var(x)` | `RStat.var x` | 樣本變異數（除以 n-1） |
-| `sd(x)` | `RStat.sd x` | 樣本標準差 |
-| `median(x)` | `RStat.median x` | 中位數 |
-| `quantile(x, p)` | `RStat.quantile x p` | 分位數（type 7，與 R 預設相同） |
-| `min(x)` / `max(x)` | `RStat.min x` / `RStat.max x` | 最小、最大值 |
-| `cov(x, y)` | `RStat.cov x y` | 共變異數 |
-| `cor(x, y)` | `RStat.cor x y` | Pearson 相關係數 |
+| `length(x)` | `RStat.length x` | length |
+| `sum(x)` | `RStat.sum x` | sum |
+| `mean(x)` | `RStat.mean x` | mean |
+| `var(x)` | `RStat.var x` | sample variance (dividing by n-1) |
+| `sd(x)` | `RStat.sd x` | sample standard deviation |
+| `median(x)` | `RStat.median x` | median |
+| `quantile(x, p)` | `RStat.quantile x p` | quantile (type 7, same as R's default) |
+| `min(x)` / `max(x)` | `RStat.min x` / `RStat.max x` | minimum, maximum |
+| `cov(x, y)` | `RStat.cov x y` | covariance |
+| `cor(x, y)` | `RStat.cor x y` | Pearson correlation coefficient |
 
-### 分佈函數
+### Distribution functions
 
-所有分佈都提供 R 風格的 `d*`（密度或 pmf）、`p*`（累積分佈）、`q*`（分位數）函數；多數分佈另有 `r*` 亂數產生（IO 版本）。離散分佈的 `d*`、`p*`、`q*`、`r*` 以 `Nat` 表示次數（R 中為實數，Lean 中以非負整數更精確）。
+Every distribution provides R-style `d*` (density or pmf), `p*` (cumulative distribution), and `q*` (quantile) functions; most distributions also have `r*` random number generation (IO versions). For discrete distributions, the `d*`, `p*`, `q*`, and `r*` functions take the count as a `Nat` (in R it is a real number; a non-negative integer is more precise in Lean).
 
-#### 連續分佈
+#### Continuous distributions
 
-| R | rstat | 說明 |
+| R | rstat | Description |
 |---|---|---|
-| `dnorm / pnorm / qnorm` | `dnorm x (mean := 0) (sd := 1)` 等 | 常態分佈（`rnorm` 已提供） |
-| `dt / pt / qt` | `dt x df` 等 | t 分佈（`rt df` 的 df 為 `Nat`） |
-| `dchisq / pchisq / qchisq` | `dchisq x df` 等 | 卡方分佈（`rchisq df` 為 `Nat`） |
-| `df / pf / qf` | `dF x df1 df2` 等 | F 分佈（Lean 避開 `df` 名稱，用 `dF`、`pF`、`qF`、`rF`） |
-| `dexp / pexp / qexp` | `dexp x (rate := 1)` 等 | 指數分佈（`rexp`） |
-| `dunif / punif / qunif` | `dunif x (a := 0) (b := 1)` 等 | 均勻分佈（`runif`） |
-| `dgamma / pgamma / qgamma` | `dgamma x shape (scale := 1)` 等 | 伽瑪分佈（`rgamma`，Marsaglia-Tsang） |
-| `dbeta / pbeta / qbeta` | `dbeta x shape1 shape2` 等 | Beta 分佈（`rbeta`） |
-| `dweibull / pweibull / qweibull` | `dweibull x shape (scale := 1)` 等 | 魏伯分佈（`rweibull`） |
-| `dlogis / plogis / qlogis` | `dlogis x (location := 0) (scale := 1)` 等 | 洛吉斯分佈（`rlogis`） |
-| `dcauchy / pcauchy / qcauchy` | `dcauchy x (location := 0) (scale := 1)` 等 | 柯西分佈（`rcauchy`） |
+| `dnorm / pnorm / qnorm` | `dnorm x (mean := 0) (sd := 1)` etc. | normal distribution (`rnorm` is provided) |
+| `dt / pt / qt` | `dt x df` etc. | t distribution (the df of `rt df` is a `Nat`) |
+| `dchisq / pchisq / qchisq` | `dchisq x df` etc. | chi-squared distribution (`rchisq df` is a `Nat`) |
+| `df / pf / qf` | `dF x df1 df2` etc. | F distribution (Lean avoids the name `df`, hence `dF`, `pF`, `qF`, `rF`) |
+| `dexp / pexp / qexp` | `dexp x (rate := 1)` etc. | exponential distribution (`rexp`) |
+| `dunif / punif / qunif` | `dunif x (a := 0) (b := 1)` etc. | uniform distribution (`runif`) |
+| `dgamma / pgamma / qgamma` | `dgamma x shape (scale := 1)` etc. | gamma distribution (`rgamma`, Marsaglia-Tsang) |
+| `dbeta / pbeta / qbeta` | `dbeta x shape1 shape2` etc. | Beta distribution (`rbeta`) |
+| `dweibull / pweibull / qweibull` | `dweibull x shape (scale := 1)` etc. | Weibull distribution (`rweibull`) |
+| `dlogis / plogis / qlogis` | `dlogis x (location := 0) (scale := 1)` etc. | logistic distribution (`rlogis`) |
+| `dcauchy / pcauchy / qcauchy` | `dcauchy x (location := 0) (scale := 1)` etc. | Cauchy distribution (`rcauchy`) |
 
-#### 離散分佈
+#### Discrete distributions
 
-| R | rstat | 說明 |
+| R | rstat | Description |
 |---|---|---|
-| `dbinom / pbinom / qbinom` | `dbinom k size prob` 等 | 二項分佈（`rbinom size prob`） |
-| `dpois / ppois / qpois` | `dpois k lambda` 等 | 卜瓦松分佈（`rpois lambda`，Knuth 演算法） |
-| `dgeom / pgeom / qgeom` | `dgeom k prob` 等 | 幾何分佈：成功前失敗次數（`rgeom`） |
-| `dnbinom / pnbinom / qnbinom` | `dnbinom k size prob` 等 | 負二項分佈：第 size 次成功前失敗次數（`rnbinom`） |
+| `dbinom / pbinom / qbinom` | `dbinom k size prob` etc. | binomial distribution (`rbinom size prob`) |
+| `dpois / ppois / qpois` | `dpois k lambda` etc. | Poisson distribution (`rpois lambda`, Knuth's algorithm) |
+| `dgeom / pgeom / qgeom` | `dgeom k prob` etc. | geometric distribution: number of failures before the first success (`rgeom`) |
+| `dnbinom / pnbinom / qnbinom` | `dnbinom k size prob` etc. | negative binomial distribution: number of failures before the size-th success (`rnbinom`) |
 
-`qbinom`、`qpois`、`qgeom`、`qnbinom` 回傳 `Nat`。亂數函數的種子來自 `IO.rand`，與 R 的 `set.seed` 不相容，每次執行結果不同。
+`qbinom`, `qpois`, `qgeom`, and `qnbinom` return `Nat`. The seeds of the random number functions come from `IO.rand`; they are not compatible with R's `set.seed`, and the results differ on every run.
 
-#### 特殊函數
+#### Special functions
 
-| R | rstat | 說明 |
+| R | rstat | Description |
 |---|---|---|
-| `lgamma(x)` / `gamma(x)` | `lgamma x` / `gamma x` | 對數 Gamma 與 Gamma（x > 0） |
-| `pbeta(q, a, b)` | `pbeta q a b` | 正規化不完全 beta |
-| `pgamma(q, shape, scale)` | `pgamma q shape (scale := 1)` | 正規化不完全 gamma |
+| `lgamma(x)` / `gamma(x)` | `lgamma x` / `gamma x` | log-gamma and gamma (x > 0) |
+| `pbeta(q, a, b)` | `pbeta q a b` | regularized incomplete beta |
+| `pgamma(q, shape, scale)` | `pgamma q shape (scale := 1)` | regularized incomplete gamma |
 
-### 假設檢定
+### Hypothesis testing
 
-`«t.test»` 是 R 的 `t.test` 在 Lean 中的名稱（Lean 允許用 `«»` 包住含點號的識別字）。參數名稱與預設值與 R 相同：
+`«t.test»` is the Lean name for R's `t.test` (Lean allows identifiers containing dots to be wrapped in `«»`). The parameter names and default values are the same as in R:
 
-| R 參數 | rstat 參數 | 預設 |
+| R parameter | rstat parameter | Default |
 |---|---|---|
-| `x` | `x : Array Float` | 必填 |
-| `y` | `y : Option (Array Float)` | `none`（單樣本） |
-| `alternative` | `alternative : Alt` | `.twoSided`（另有 `.less`、`.greater`） |
+| `x` | `x : Array Float` | required |
+| `y` | `y : Option (Array Float)` | `none` (one-sample) |
+| `alternative` | `alternative : Alt` | `.twoSided` (also `.less`, `.greater`) |
 | `mu` | `mu : Float` | `0` |
 | `paired` | `paired : Bool` | `false` |
 | `var.equal` | `varEqual : Bool` | `false` |
 | `conf.level` | `confLevel : Float` | `0.95` |
 
-回傳值是 `Except String HTest`：參數錯誤（例如樣本太少、成對樣本長度不同）時回傳錯誤訊息，否則回傳 `HTest`。`HTest` 的欄位對應 R 的 htest 物件：`statistic`、`parameter`（自由度）、`pValue`、`confInt`、`estimate`、`stdErr` 等，`toString` 會印出與 R 相近的版面。
+The return value is `Except String HTest`: on a parameter error (e.g. too few observations, or paired samples of different lengths) it returns an error message, otherwise it returns an `HTest`. The fields of `HTest` correspond to R's htest object: `statistic`, `parameter` (degrees of freedom), `pValue`, `confInt`, `estimate`, `stdErr`, etc., and `toString` prints a layout close to R's.
 
-## 使用範例
+## Example usage
 
 ```lean
 import RStat
@@ -128,11 +130,11 @@ def after  : Array Float := #[6.5, 6.8, 5.9, 7.1, 6.4, 6.9, 6.2, 7.0, 6.6, 6.1]
 -- 單尾檢定，等同 R 的 t.test(before, after, alternative = "less")
 ```
 
-Demo 中的 `showTest` 就是上述 `match` 的包裝。
+`showTest` in Demo.lean is a wrapper around the `match` above.
 
-### 輸出範例
+### Example output
 
-以下是 `«t.test» before (some after)` 的實際輸出（Lean 4.36.0）：
+The following is the actual output of `«t.test» before (some after)` (Lean 4.36.0):
 
 ```
 	Welch Two Sample t-test
@@ -147,7 +149,7 @@ mean of x mean of y
     5.650     6.550
 ```
 
-成對檢定的輸出：
+Output of the paired test:
 
 ```
 	Paired t-test
@@ -162,41 +164,41 @@ mean difference
         -0.9000
 ```
 
-## 驗證
+## Validation
 
-為了確認數值正確，我把所有函數與 `t.test` 的結果和 SciPy 1.18.1 比對，共 117 項，包括：
+To confirm numerical correctness, I compared the results of all functions and `t.test` against SciPy 1.18.1 — 117 items in total, covering:
 
-- 描述統計與相關係數。
-- `pnorm`、`qnorm`、`pt`、`qt`、`dt`、`dnorm`、`pbeta`、`pgamma`、`lgamma`。
-- 連續分佈 `d/p/q`：uniform、exponential、logistic、Cauchy、Weibull、gamma（含 scale）、beta、chi-squared、F。
-- 離散分佈 `d/p/q`：binomial、Poisson、geometric、negative binomial。
-- 單樣本（雙尾、單尾、不同 `mu`）、Welch（雙尾、單尾、不同 `mu`）、等變異、不同信賴水準、成對（雙尾、單尾）。
+- Descriptive statistics and the correlation coefficient.
+- `pnorm`, `qnorm`, `pt`, `qt`, `dt`, `dnorm`, `pbeta`, `pgamma`, `lgamma`.
+- Continuous-distribution `d/p/q`: uniform, exponential, logistic, Cauchy, Weibull, gamma (including scale), beta, chi-squared, F.
+- Discrete-distribution `d/p/q`: binomial, Poisson, geometric, negative binomial.
+- One-sample (two-sided, one-sided, various `mu`), Welch (two-sided, one-sided, various `mu`), equal-variance, various confidence levels, paired (two-sided, one-sided).
 
-比對結果：117 項全部一致，相對誤差在 1e-7 以內。
+Result: all 117 items agree, with relative error within 1e-7.
 
-`r*` 亂數函數另以抽樣統計檢查：10000 個樣本的均值與標準差都與各分佈的理論值一致（例如 `rnorm` 的 (0, 1)、`rgamma(3, 2)` 的 (6, 3.464)、`rbinom(10, 0.3)` 的 (3, 1.449) 等）。
+The `r*` random number functions were additionally checked via sampling statistics: with 10000 samples, the sample means and standard deviations match the theoretical values of each distribution (e.g. (0, 1) for `rnorm`, (6, 3.464) for `rgamma(3, 2)`, (3, 1.449) for `rbinom(10, 0.3)`, etc.).
 
-執行方式：
+To run:
 
 ```bash
 sh tests/run_check.sh
 ```
 
-需要先安裝 SciPy（`pip install scipy`）。
+SciPy must be installed first (`pip install scipy`).
 
-## 與 R 的差異
+## Differences from R
 
-- 這裡的數值方法（Lanczos lgamma、不完全 beta 與 gamma 的連分式、二分法分位數）與 R 使用的演算法不同，結果在 1e-7 以內一致，但不是逐位元相同。
-- 輸出格式與 R 相近，但不是完全相同。例如 R 會依向量統一小數位數，rstat 是逐個數值格式化。
-- 目前不支援 `NA`（缺失值）。樣本中若含 `NaN`，結果可能是 `NaN`。
-- 沒有公式介面（`y ~ g`），資料需要明確傳入。
-- `alternative` 是列舉 `Alt`，不是字串。
+- The numerical methods used here (Lanczos lgamma, continued fractions for the incomplete beta and gamma, bisection for quantiles) differ from the algorithms R uses; the results agree within 1e-7 but are not bit-for-bit identical.
+- The output format is close to R's but not exactly the same. For example, R aligns the number of decimal places across a vector, while rstat formats each number individually.
+- `NA` (missing values) is not supported yet. If a sample contains `NaN`, the result may be `NaN`.
+- There is no formula interface (`y ~ g`); the data must be passed in explicitly.
+- `alternative` is the `Alt` enumeration, not a string.
 
-## 目前尚未實作
+## Not yet implemented
 
-- 其他檢定：`var.test`、`cor.test`、`chisq.test`、`wilcox.test`、`prop.test`。
-- `set.seed` 與可重現的亂數狀態（目前 `r*` 函數用 `IO.rand`，每次執行結果不同）。
-- 超幾何分佈（`dhyper` 等）。
-- 資料框架與公式介面。
+- Other tests: `var.test`, `cor.test`, `chisq.test`, `wilcox.test`, `prop.test`.
+- `set.seed` and a reproducible RNG state (currently the `r*` functions use `IO.rand`, so the results differ on every run).
+- The hypergeometric distribution (`dhyper` etc.).
+- Data frames and the formula interface.
 
-以上是接下來可以擴充的方向。
+These are directions for future extensions.

@@ -1,181 +1,183 @@
-# leanai：Lean 數值、統計、矩陣、神經網路、機器學習與繪圖專案
+# leanai: Numerical Computing, Statistics, Matrices, Neural Networks, Machine Learning, and Plotting in Lean
+
+[English](README.md) | [繁體中文](README.tw.md)
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-專案名稱為 `leanai`，由八個子專案組成：`lib`（通用工具）、`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
+`leanai` consists of eight sub-packages: `lib` (general utilities), `tensor` (arrays), `complex` (complex numbers), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 八個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部八個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+All computation is done in Lean. The repository is a monorepo: the root directory is a top-level Lake package `Leanai` that `require`s the eight sub-packages via local paths and provides the entry module `Leanai.lean` (`import Leanai` brings in all eight at once). Each sub-package keeps its own `lakefile`; the folders and package names are:
 
-| 套件 | 說明 | 詳細文件 |
+| Package | Description | Details |
 |---|---|---|
-| `lib/` | 通用工具庫：PCG32 可重現亂數（`Lib.Rng`：`setSeed`、`sample`、`shuffledIndices`），tensor/rstat/ml 共用 | [`lib/Demo.lean`](lib/Demo.lean) |
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式、隨機陣列（`rand`/`randn`/`randPerm`/初始化） | 見下方說明 |
-| `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
-| `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN）、PyTorch `.pt` 格式模型檔存取（雙向互通） | [`nn/README.md`](nn/README.md) |
-| `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.md`](rstat/README.md) |
-| `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.md`](rplot/README.md) |
-| `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.md`](ml/README.md) |
-| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole）各有獨立執行檔，`render_mode` 由命令列決定（`ansi` 終端機文字動畫、`human` 經由 leanweb（git submodule）+ WebSocket 在瀏覽器顯示動畫、`none` 只印摘要） | [`world/README.md`](world/README.md) |
+| `lib/` | General utilities: PCG32 reproducible RNG (`Lib.Rng`: `setSeed`, `sample`, `shuffledIndices`), shared by tensor/rstat/ml | [`lib/Demo.lean`](lib/Demo.lean) |
+| `tensor/` | NumPy-like multi-dimensional array library: broadcasting, axis reductions, slicing and shape ops, zero-copy views, matmul, determinant, inverse, linear systems, Cholesky, QR/LU/SVD/eigendecomposition (complex included), tensordot/einsum, autodiff, sparse matrices (CSR), FFT/convolution/integration/distances/polynomials, random arrays (`rand`/`randn`/`randPerm`/initializers) | See below |
+| `complex/` | Complex number type and operations: arithmetic, conjugate, modulus, argument, exponential (Euler's formula), square root, polar coordinates; tensor depends on it for complex eigendecomposition | [`complex/Demo.lean`](complex/Demo.lean) |
+| `nn/` | PyTorch-like autodiff and neural-network package: Linear, Adam, a small GPT, MNIST (MLP & CNN), and PyTorch `.pt` model-file I/O (bidirectional interop) | [`nn/README.md`](nn/README.md) |
+| `rstat/` | R-like probability & statistics library: d/p/q/r for 15+ distributions, descriptive statistics, `t.test`, binom/prop/chisq/var/cor/wilcox/ks/anova tests, `lm` statistical inference, PCA, Mahalanobis distance, reproducible sampling | [`rstat/README.md`](rstat/README.md) |
+| `rplot/` | SVG plotting library styled after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; `showPlots` starts a local HTTP server and displays plots in the browser (GUI) | [`rplot/README.md`](rplot/README.md) |
+| `ml/` | scikit-learn-like machine-learning package: regression, logistic regression, kNN, decision trees, k-means, preprocessing and metrics; `ML.Plot` renders results in the browser via rplot | [`ml/README.md`](ml/README.md) |
+| `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via leanweb (git submodule) + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex` 與 `lib`（`Tensor.Random` 的亂數核心）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `leanweb`（以 git submodule 放在 `leanweb/`，其 TLS 後端需先 `sh leanweb/tls/build.sh` 用 Rust 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `complex` and `lib` (the RNG core for `Tensor.Random`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (a git submodule placed in `leanweb/`, whose TLS backend must first be built with `sh leanweb/tls/build.sh` using Rust). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
 
-命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
+Naming convention: sub-package folders, Lake packages, and Lean namespaces no longer carry a `lean` suffix:
 
-| 子專案 | 資料夾 / 套件 | Lean 命名空間（import 名稱） |
+| Sub-package | Folder / package | Lean namespace (import name) |
 |---|---|---|
-| 通用工具 | `lib` | `Lib` |
-| 陣列 | `tensor` | `Tensor` |
-| 複數 | `complex` | `Complex` |
-| 神經網路 | `nn` | `NN` |
-| 機率統計 | `rstat` | `RStat` |
-| 繪圖 | `rplot` | `RPlot`（繪圖結構型別為 `Plot`） |
-| 機器學習 | `ml` | `ML` |
-| 強化學習環境 | `world` | `World` |
+| General utilities | `lib` | `Lib` |
+| Arrays | `tensor` | `Tensor` |
+| Complex numbers | `complex` | `Complex` |
+| Neural networks | `nn` | `NN` |
+| Probability & statistics | `rstat` | `RStat` |
+| Plotting | `rplot` | `RPlot` (the plot structure type is `Plot`) |
+| Machine learning | `ml` | `ML` |
+| RL environments | `world` | `World` |
 
-## 目錄結構
+## Directory Layout
 
 ```
-(根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 八個子套件
-├── lake-manifest.json      # 根套件的依賴鎖定檔
+(root)
+├── lakefile.lean           # root package Leanai: requires the eight sub-packages
+├── lake-manifest.json      # root package lock file
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
-├── Leanai.lean             # 總入口：import Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
-├── README.md               # 本文件
-├── lib/                    # 通用工具（PCG32 亂數、抽樣）
+├── Leanai.lean             # entry point: imports Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
+├── README.md               # this file
+├── lib/                    # general utilities (PCG32 RNG, sampling)
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Lib.lean
-│   ├── Lib/                # Rng.lean：setSeed、sample、shuffledIndices
+│   ├── Lib/                # Rng.lean: setSeed, sample, shuffledIndices
 │   └── Demo.lean
-├── tensor/                 # 陣列函式庫
+├── tensor/                 # array library
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
-│   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix、Numerics、AutoDiff、Sparse、View、Random
+│   ├── Tensor/             # Core, Ops, Linalg, Shape, UFunc, Matrix, Decomp, CMatrix, Numerics, AutoDiff, Sparse, View, Random
 │   └── Demo.lean
-├── complex/                # 複數（tensor 依賴它做複數特徵分解）
+├── complex/                # complex numbers (tensor uses them for complex eigendecomposition)
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Complex.lean
-│   ├── Complex/            # Basic.lean：型別、四則、exp、sqrt、極座標
+│   ├── Complex/            # Basic.lean: types, arithmetic, exp, sqrt, polar coordinates
 │   └── Demo.lean
-├── nn/                     # 自動微分、神經網路、範例
-│   ├── README.md           # nn 的完整說明與訓練結果
+├── nn/                     # autodiff, neural networks, examples
+│   ├── README.md           # full nn documentation and training results
 │   ├── lakefile.lean
 │   ├── lean-toolchain
-│   ├── NN/                 # 函式庫原始碼
-│   ├── Demo.lean           # 線性迴歸、XOR、梯度檢查
-│   ├── GptMain.lean        # 執行檔 gpt：字元級 GPT
-│   ├── MnistMain.lean      # 執行檔 mnist：MNIST（MLP／CNN）
-│   ├── input.txt           # GPT 的訓練語料
-│   └── data/               # MNIST 的 IDX 資料檔
-├── rstat/                  # 機率統計（R 風格 API，依賴 tensor 與 lib）
+│   ├── NN/                 # library sources
+│   ├── Demo.lean           # linear regression, XOR, gradient check
+│   ├── GptMain.lean        # gpt executable: character-level GPT
+│   ├── MnistMain.lean      # mnist executable: MNIST (MLP/CNN)
+│   ├── input.txt           # GPT training corpus
+│   └── data/               # MNIST IDX data files
+├── rstat/                  # probability & statistics (R-style API, depends on tensor and lib)
 │   ├── README.md
-│   ├── RStat/              # Special、Descriptive、Format、Htest、Dist、Tests、Lm、Multivar、Scaler
-│   ├── tests/              # 與 SciPy 比對的驗證（207 項）
+│   ├── RStat/              # Special, Descriptive, Format, Htest, Dist, Tests, Lm, Multivar, Scaler
+│   ├── tests/              # validation against SciPy (207 checks)
 │   └── Demo.lean
-├── rplot/                  # SVG 繪圖（R 風格 API，依賴 rstat）
+├── rplot/                  # SVG plotting (R-style API, depends on rstat)
 │   ├── README.md
-│   ├── RPlot/              # Core、Render、Api、Server（瀏覽器 GUI）
-│   ├── examples/           # Demo.lean（SVG 檔）、GuiDemo.lean（GUI）與產生的 SVG 範例
+│   ├── RPlot/              # Core, Render, Api, Server (browser GUI)
+│   ├── examples/           # Demo.lean (SVG files), GuiDemo.lean (GUI), generated SVG samples
 │   └── tests/
-├── ml/                     # 機器學習（scikit-learn 風格 API，依賴 lib、tensor、rstat、rplot）
+├── ml/                     # machine learning (scikit-learn-style API, depends on lib, tensor, rstat, rplot)
 │   ├── README.md
-│   ├── ML/                 # Datasets、Metrics、Preprocess、LinearModel、Neighbors、Tree、Cluster、NaiveBayes、Svm、Forest、Plot
-│   ├── tests/Check.lean    # 12 項結構性測試
-│   ├── Demo.lean           # 終端機示範
-│   └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示
-└── world/                  # 強化學習環境（gym 風格 API，文字渲染）
+│   ├── ML/                 # Datasets, Metrics, Preprocess, LinearModel, Neighbors, Tree, Cluster, NaiveBayes, Svm, Forest, Plot
+│   ├── tests/Check.lean    # 12 structural tests
+│   ├── Demo.lean           # terminal demo
+│   └── PlotDemo.lean       # plots training results in the browser
+└── world/                  # RL environments (gym-style API, text rendering)
     ├── README.md
     ├── lakefile.lean
     ├── lean-toolchain
-    ├── World/              # FrozenLake（凍湖）、CartPole（小車倒立擺）、Env（render_mode）、WebAnim（呈現工具）
-    ├── Demo.lean           # 文字示範（路線、打滑、平衡策略、render_mode）
-    ├── FrozenLakeMain.lean # 執行檔 frozenlake：ansi/human/none（root 需在 lib 外）
-    ├── CartPoleMain.lean   # 執行檔 cartpole：ansi/human/none
-    └── Main.lean           # 執行檔 world：隨機策略模擬
+    ├── World/              # FrozenLake, CartPole, Env (render_mode), WebAnim (presentation helpers)
+    ├── Demo.lean           # text demo (routes, slipping, balancing, render_mode)
+    ├── FrozenLakeMain.lean # frozenlake executable: ansi/human/none (exe root must be outside the lib)
+    ├── CartPoleMain.lean   # cartpole executable: ansi/human/none
+    └── Main.lean           # world executable: random-policy simulation
 
-leanweb/                    # git submodule：Web 框架（WebSocket 動畫用；TLS 後端需 Rust）
+leanweb/                    # git submodule: web framework (for WebSocket animation; TLS backend needs Rust)
 ```
 
-## 環境需求
+## Requirements
 
-- [elan](https://github.com/leanprover/elan)（Lean 的版本管理器）。
-- Lean **4.36.0**，由根目錄的 `lean-toolchain` 自動安裝，不需要手動設定。
+- [elan](https://github.com/leanprover/elan), the Lean version manager.
+- Lean **4.36.0**, installed automatically from the root `lean-toolchain`; no manual setup needed.
 
 ```bash
-# macOS / Linux 安裝 elan
+# Install elan (macOS / Linux)
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 ```
 
-安裝後重新開啟終端機，確認 `lake --version` 有輸出。
+Reopen your terminal afterwards and confirm that `lake --version` works.
 
-## 快速開始
+## Quick Start
 
 ```bash
-lake build                        # 在儲存庫根目錄編譯全部七個子套件與總入口 Leanai
+lake build                        # at the repo root: builds all sub-packages and the Leanai entry module
 ```
 
-`lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
+The first `lake build` takes a few minutes; subsequent builds only recompile changed files.
 
-編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Lib`、`import Tensor`、`import Complex`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
+Once built, `import Leanai` in any Lean file gives you all eight packages; you can also import just one of `Lib`, `Tensor`, `Complex`, `NN`, `RStat`, `RPlot`, `ML`, `World`.
 
-## 各範例指令一覽
+## Example Commands
 
-以下指令都在儲存庫根目錄執行（Lake 會自動解析工作區內各子套件的模組與執行檔）；標註 `cd` 的範例因以相對路徑讀寫檔案，需先切換到該子套件目錄。
+Run these from the repository root (Lake resolves modules and executables of sub-packages in the workspace automatically); examples marked `cd` read/write files via relative paths, so switch into that sub-package folder first.
 
-| 範例 | 指令 | 大約耗時 |
+| Example | Command | Approx. time |
 |---|---|---|
-| tensor 陣列運算 | `lake env lean --run tensor/Demo.lean` | 數秒 |
-| complex 複數運算 | `lake env lean complex/Demo.lean` | 數秒 |
-| nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
-| rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
-| rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
-| rplot 瀏覽器 GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean`（Ctrl-C 結束） | 數秒 |
-| ml 機器學習示範 | `lake env lean --run ml/Demo.lean`（在根目錄）或 `cd ml && lake env lean --run Demo.lean` | 數秒 |
-| ml 繪圖（瀏覽器） | `cd ml && lake env lean --run PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
-| ml 結構性測試 | `cd ml && lake env lean --run tests/Check.lean` | 數秒 |
-| world 文字環境示範 | `lake env lean world/Demo.lean` | 數秒 |
-| world 隨機策略模擬 | `cd world && lake exe world 5` | 數秒 |
-| 字元級 GPT | `cd nn && lake exe gpt input.txt 4000` | 約 1 分鐘 |
-| MNIST（MLP） | `cd nn && lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
-| MNIST（CNN） | `cd nn && lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
+| tensor array ops | `lake env lean --run tensor/Demo.lean` | seconds |
+| complex number ops | `lake env lean complex/Demo.lean` | seconds |
+| nn autodiff & XOR | `lake env lean nn/Demo.lean` | ~20 s |
+| rstat descriptive stats & t-test | `lake env lean --run rstat/Demo.lean` | ~20 s |
+| rplot plotting demo | `cd rplot && lake env lean --run examples/Demo.lean` | seconds |
+| rplot browser GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean` (Ctrl-C to exit) | seconds |
+| ml machine-learning demo | `lake env lean --run ml/Demo.lean` (at root) or `cd ml && lake env lean --run Demo.lean` | seconds |
+| ml plotting (browser) | `cd ml && lake env lean --run PlotDemo.lean` (Ctrl-C to exit) | seconds |
+| ml structural tests | `cd ml && lake env lean --run tests/Check.lean` | seconds |
+| world text-environment demo | `lake env lean world/Demo.lean` | seconds |
+| world random-policy simulation | `cd world && lake exe world 5` | seconds |
+| character-level GPT | `cd nn && lake exe gpt input.txt 4000` | ~1 min |
+| MNIST (MLP) | `cd nn && lake exe mnist mlp 1000 60000` | ~3 min |
+| MNIST (CNN) | `cd nn && lake exe mnist cnn 1000 10000` | ~10 min |
 
-每個範例的參數說明、預期輸出與實測的訓練結果，請見 [`nn/README.md`](nn/README.md)。
+For parameters, expected outputs, and measured training results of each example, see [`nn/README.md`](nn/README.md).
 
-## 主要結果摘要
+## Key Results
 
-- **tensor**：陣列運算結果與手算一致；矩陣功能（det = 10、`inv @ A = I`、`solve` 解為 (0.1, 0.3)、Cholesky 的 LLᵀ 還原、主特徵值 5 與特徵向量 (0.894, 0.447)）皆已驗證。分解功能：QR 的 Q 正交且 QR = A、LU 的 PA = LU、Jacobi 特徵分解還原原矩陣、SVD 的 UΣVᵀ 還原、一般特徵分解得特徵值 [5, 2] 且 A v = λ v；複數特徵分解（Wilkinson 位移 QR）對旋轉矩陣得共軛特徵值 ±i 且 A v = λ v。
-- **complex**：四則、共軛、模長、幅角、尤拉公式 `exp(iπ) ≈ -1`、負實數主平方根 `sqrt(-1) = i`、極座標互換，結果皆與手算一致。
-- **nn 線性迴歸**：學到 `y = 2x + 1`，loss 為 0.000000。
-- **nn XOR**：loss 0.000421，預測正確。
-- **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。
-- **MNIST**：MLP 200 步測試準確率 86.5%；CNN 300 步測試準確率 89.6%（測試集前 1000 筆）。
-- **rplot**：五種圖（散佈、折線、直方圖、長條、箱形）的 SVG 已產生並目視檢查，結構性測試 5 項全部通過。
-- **rstat**：`t.test` 的 t 統計量、自由度、p 值與信賴區間，以及 15 種連續與離散分佈（常態、t、卡方、F、指數、均勻、伽瑪、Beta、魏伯、洛吉斯、柯西、二項、卜瓦松、幾何、負二項）的 d/p/q 函數，與 SciPy 比對 117 項全部一致（相對誤差 1e-7 以內）；`r*` 亂數函數的抽樣均值與標準差都符合理論值。
-- **ml**：線性迴歸還原 y = 2x + 1（R² 0.9988）、羅吉斯迴歸可分資料訓練準確率 100%、k-means 正確分開兩群，12 項結構性測試全部通過。
-- **world**：凍湖成功路線到達目標得 1.0 分、失敗路線正確掉進洞；倒立擺固定推力約 9 步結束、平衡策略可撐滿 500 步（累計獎勵 500），數值與 gym CartPole-v1 的 Euler 離散化一致。
+- **tensor**: array results match hand calculations; matrix features (det = 10, `inv @ A = I`, `solve` → (0.1, 0.3), Cholesky LLᵀ reconstruction, dominant eigenvalue 5 with eigenvector (0.894, 0.447)) all verified. Decompositions: QR with orthogonal Q and QR = A, LU with PA = LU, Jacobi eigendecomposition reconstructing the matrix, SVD with UΣVᵀ reconstruction, general eigenvalues [5, 2] with A v = λ v; complex eigendecomposition (Wilkinson-shifted QR) gives conjugate eigenvalues ±i for a rotation matrix with A v = λ v.
+- **complex**: arithmetic, conjugate, modulus, argument, Euler's formula `exp(iπ) ≈ -1`, principal square root of negative reals `sqrt(-1) = i`, polar conversions — all match hand calculations.
+- **nn linear regression**: learns `y = 2x + 1` with loss 0.000000.
+- **nn XOR**: loss 0.000421, predictions correct.
+- **character-level GPT**: after 4000 steps generates short Chinese sentences ending in a newline, with phrasing from the corpus.
+- **MNIST**: MLP 86.5% test accuracy after 200 steps; CNN 89.6% after 300 steps (first 1000 test images).
+- **rplot**: SVGs for five plot types (scatter, line, histogram, barplot, boxplot) generated and visually inspected; all 5 structural tests pass.
+- **rstat**: `t.test` statistic/df/p-value/confidence interval plus d/p/q functions of 15 continuous and discrete distributions (normal, t, chi-squared, F, exponential, uniform, gamma, Beta, Weibull, logistic, Cauchy, binomial, Poisson, geometric, negative binomial) all match SciPy on 117 checks (relative error ≤ 1e-7); `r*` random functions have sample means/standard deviations matching theory.
+- **ml**: linear regression recovers y = 2x + 1 (R² 0.9988), logistic regression reaches 100% training accuracy on separable data, k-means separates two clusters correctly; all 12 structural tests pass.
+- **world**: the FrozenLake success route reaches the goal for reward 1.0 and the failure route correctly falls into a hole; the cart-pole with constant force ends in ~9 steps while the balancing policy survives all 500 steps (total reward 500) — consistent with gym CartPole-v1's Euler discretization.
 
-以上數字是在 Linux 容器中以 Lean 4.36.0 實際執行的結果，你的機器上會略有不同。
+These numbers were produced by actually running Lean 4.36.0 in a Linux container; your machine may differ slightly.
 
-## 已知限制
+## Known Limitations
 
-tensor 相對 NumPy/SciPy 的功能藍圖（已全部完成）見 [`doc/roadmap1_tensor.md`](doc/roadmap1_tensor.md)；rstat 的統計功能藍圖（含 ml 功能搬遷計畫，已全部完成）見 [`doc/roadmap2_rstat.md`](doc/roadmap2_rstat.md)；rplot 的繪圖功能藍圖（第一至四階段完成）見 [`doc/roadmap3_rplot.md`](doc/roadmap3_rplot.md)；ml 的功能藍圖（sklearn 風格資料集與經典方法）見 [`doc/roadmap4_ml.md`](doc/roadmap4_ml.md)。
+The feature roadmap of tensor relative to NumPy/SciPy (fully completed) is in [`doc/roadmap1_tensor.md`](doc/roadmap1_tensor.md); the rstat roadmap (including the ml migration plan, fully completed) is in [`doc/roadmap2_rstat.md`](doc/roadmap2_rstat.md); the rplot roadmap (phases 1–4 complete) is in [`doc/roadmap3_rplot.md`](doc/roadmap3_rplot.md); the ml roadmap (sklearn-style datasets and classic methods) is in [`doc/roadmap4_ml.md`](doc/roadmap4_ml.md).
 
-- 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
-- GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。
-- CNN 只有一層卷積，沒有 batch normalization。
-- 沒有 GPU 支援。
-- rstat 目前只實作 `t.test`，沒有其他檢定與公式介面；亂數函數用 `IO.rand`，沒有 `set.seed`。
-- ml 的演算法都是樸素實作（決策樹遍歷候選門檻、kNN 全比對、k-means 不含 k-means++），適合學習與小資料集。
+- All array operations are naive implementations, far slower than PyTorch or NumPy — suitable for learning and small models.
+- The GPT is single-layer, single-head attention, without LayerNorm or Dropout, and no batch training.
+- The CNN has a single convolution layer, without batch normalization.
+- No GPU support.
+- rstat currently implements only `t.test`; no other tests or formula interface; the `r*` random functions use `IO.rand` and have no `set.seed`.
+- ml algorithms are naive implementations (decision trees scan candidate thresholds, kNN compares everything, k-means lacks k-means++), suitable for learning and small datasets.
 
-## 疑難排解
+## Troubleshooting
 
-- **`no configuration file ... lakefile`**：`lake` 必須在含有 `lakefile.lean` 的目錄下執行（根目錄或各子套件資料夾）。
-- **找不到 tensor**：確認 `tensor/` 與 `nn/` 位於同一層，且在根目錄執行過 `lake update` 產生 `lake-manifest.json`。
-- **`lake exe mnist` 找不到檔案**：在 `nn/` 目錄下執行，程式以相對路徑 `data/` 讀取資料。
-- **版本錯誤**：確認 `lean --version` 為 4.36.0。
-- **rstat 的 `tests/run_check.sh`**：需要 `pip install scipy`。
-- **`ignoring missing manifest` 警告**：不影響編譯，可以忽略。
+- **`no configuration file ... lakefile`**: `lake` must be run in a directory containing `lakefile.lean` (the root or a sub-package folder).
+- **tensor not found**: make sure `tensor/` and `nn/` are side by side and that you ran `lake update` at the root to generate `lake-manifest.json`.
+- **`lake exe mnist` file not found**: run it inside `nn/`; the program reads `data/` via a relative path.
+- **Version errors**: confirm `lean --version` is 4.36.0.
+- **rstat's `tests/run_check.sh`**: requires `pip install scipy`.
+- **`ignoring missing manifest` warnings**: harmless for compilation; can be ignored.
 
-更多內容請見 [`nn/README.md`](nn/README.md)（神經網路與訓練結果）與 [`ml/README.md`](ml/README.md)（機器學習）。
+For more, see [`nn/README.md`](nn/README.md) (neural networks and training results) and [`ml/README.md`](ml/README.md) (machine learning).
