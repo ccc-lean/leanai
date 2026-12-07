@@ -10,7 +10,7 @@ require tensor from "../tensor"
 lean_lib NN
 
 lean_exe gpt where
-  root := `Main
+  root := `GptMain
 
 lean_exe mnist where
   root := `MnistMain

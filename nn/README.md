@@ -50,7 +50,7 @@ project/
     │   ├── Text.lean         # 字元字彙表、切行、EOS
     │   └── MNIST.lean        # MLP／CNN 模型、IDX 讀取、訓練、評估
     ├── Demo.lean             # 線性迴歸、XOR、梯度檢查
-    ├── Main.lean             # 執行檔 gpt：字元級 GPT
+    ├── GptMain.lean           # 執行檔 gpt：字元級 GPT
     ├── MnistMain.lean        # 執行檔 mnist：MNIST
     ├── input.txt             # GPT 的訓練語料（147 行中文短句）
     └── data/                 # MNIST 的四個 IDX 檔案（未壓縮）

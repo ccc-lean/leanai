@@ -65,7 +65,7 @@
 │   ├── lean-toolchain
 │   ├── NN/                 # 函式庫原始碼
 │   ├── Demo.lean           # 線性迴歸、XOR、梯度檢查
-│   ├── Main.lean           # 執行檔 gpt：字元級 GPT
+│   ├── GptMain.lean        # 執行檔 gpt：字元級 GPT
 │   ├── MnistMain.lean      # 執行檔 mnist：MNIST（MLP／CNN）
 │   ├── input.txt           # GPT 的訓練語料
 │   └── data/               # MNIST 的 IDX 資料檔
