@@ -59,12 +59,18 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 （以 `srcDir` 指向各資料夾），加上總入口模組 `Leanai.lean`——`import Leanai` 一次引入
 全部。下游專案只需 `require leanai`，不會發生套件名衝突。
 
-```
-crypto ──┐
-lib ─────┼──> tensor ──> rstat ──> rplot ──> ml
-         │         └──> nn（也用 lib）
-web ─────┼──> world（瀏覽器動畫）      web: HTTPS 客戶端 ──> agent
-         └──> db（Rust/sqlx 驅動）
+```mermaid
+graph LR
+    crypto["crypto"] --> web
+    lib["lib"] --> tensor["tensor"]
+    lib --> db["db（Rust/sqlx）"]
+    tensor --> nn["nn（也用 lib）"]
+    tensor --> rstat["rstat"]
+    lib --> rstat
+    rstat --> rplot["rplot"]
+    rplot --> ml["ml"]
+    web["web（Rust TLS）"] --> world["world（瀏覽器動畫）"]
+    web --> agent["agent（HTTPS 客戶端）"]
 ```
 
 依賴：`lib` 與 `crypto` 無依賴可獨立使用；`tensor` 用 `lib`（亂數、複數）；`nn` 用

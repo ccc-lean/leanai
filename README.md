@@ -51,12 +51,18 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 
 The repository is a monorepo with a **single Lake package `leanai`** that declares one `lean_lib` per sub-package (via `srcDir`), plus the entry module `Leanai.lean` — `import Leanai` brings in the entire stack. Downstream projects only ever `require leanai`, so there are no package-name collisions.
 
-```
-crypto ──┐
-lib ─────┼──> tensor ──> rstat ──> rplot ──> ml
-         │         └──> nn (also uses lib)
-web ─────┼──> world (browser animation)      web: HTTPS client ──> agent
-         └──> db (Rust/sqlx driver)
+```mermaid
+graph LR
+    crypto["crypto"] --> web
+    lib["lib"] --> tensor["tensor"]
+    lib --> db["db (Rust/sqlx)"]
+    tensor --> nn["nn (also uses lib)"]
+    tensor --> rstat["rstat"]
+    lib --> rstat
+    rstat --> rplot["rplot"]
+    rplot --> ml["ml"]
+    web["web (Rust TLS)"] --> world["world (browser animation)"]
+    web --> agent["agent (HTTPS client)"]
 ```
 
 Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`. Two Rust backends are vendored in this repository and built on demand (`sh leanweb/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
