@@ -115,10 +115,11 @@ jobs:
       - name: 建置全部套件
         run: lake build
 
-      - name: 打包原始碼 tarball（不含 .lake）
+      - name: 打包原始碼 tarball（不含 .lake；先寫到暫存區，避免 tar 打包到自己的輸出檔）
         run: |
           tar --exclude-vcs --exclude='*/.lake' --exclude='.lake' \
-              -czf "leanai-${GITHUB_REF_NAME}.tar.gz" .
+              -czf "$RUNNER_TEMP/leanai-${GITHUB_REF_NAME}.tar.gz" .
+          mv "$RUNNER_TEMP/leanai-${GITHUB_REF_NAME}.tar.gz" .
 
       - name: 建立 Release 並附上 tarball
         env:
