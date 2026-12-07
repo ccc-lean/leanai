@@ -11,10 +11,10 @@ def dbLinkArgs : Array String :=
   let base := #["-Ldb/rs/target/release", "-lleanai_db"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
-/-- TLS 後端（leanweb/tls，rustls）的連結參數。需先 `sh leanweb/tls/build.sh`；
+/-- TLS 後端（web/tls，rustls）的連結參數。需先 `sh web/tls/build.sh`；
     只有執行檔需要連結，函式庫本身是純 Lean。 -/
 def tlsLinkArgs : Array String :=
-  let base := #["-Lleanweb/tls/build", "-Lleanweb/tls/target/release",
+  let base := #["-Lweb/tls/build", "-Lweb/tls/target/release",
     "-lleanweb_tls_shim", "-lleantls"]
   -- Linux（glibc）需要明確連結 pthread、dl、m；macOS 的 libSystem 已包含這些符號。
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
@@ -29,8 +29,9 @@ lean_lib RStat where srcDir := "rstat"
 lean_lib RPlot where srcDir := "rplot"
 lean_lib ML where srcDir := "ml"
 lean_lib World where srcDir := "world"
-lean_lib LeanWeb where srcDir := "leanweb"
+lean_lib Web where srcDir := "web"
 lean_lib Agent where srcDir := "agent"
+lean_lib Crypto where srcDir := "crypto"
 lean_lib DB where srcDir := "db"
 
 lean_exe gpt where

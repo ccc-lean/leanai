@@ -4,7 +4,7 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-`leanai` consists of nine sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
+`leanai` consists of ten sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), `world` (reinforcement-learning environments), `agent` (coding agent), `db` (databases), and `crypto` (hashing & encoding).
 
 All computation is done in Lean. The repository is a monorepo: the root directory is a single Lake package `leanai` that declares one `lean_lib` per sub-package (via `srcDir`), and provides the entry module `Leanai.lean` (`import Leanai` brings in everything at once, including the agent). This means downstream projects only ever `require leanai` — no package-name collisions. The folders and namespaces are:
 
@@ -16,12 +16,12 @@ All computation is done in Lean. The repository is a monorepo: the root director
 | `rstat/` | R-like probability & statistics library: d/p/q/r for 15+ distributions, descriptive statistics, `t.test`, binom/prop/chisq/var/cor/wilcox/ks/anova tests, `lm` statistical inference, PCA, Mahalanobis distance, reproducible sampling | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | SVG plotting library styled after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; `showPlots` starts a local HTTP server and displays plots in the browser (GUI) | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | scikit-learn-like machine-learning package: regression, logistic regression, kNN, decision trees, k-means, preprocessing and metrics; `ML.Plot` renders results in the browser via rplot | [`ml/README.md`](ml/README.md) |
-| `leanweb/` | Vendored [LeanWeb](https://github.com/ccc-lean/leanweb) framework: HTTP/1.1 + WebSocket server used by world's browser animation; part of leanai under MIT | [`leanweb/README.md`](leanweb/README.md) |
+| `crypto/` | Pure-Lean hashing and encoding: SHA-1, SHA-256/HMAC, Base64 (used by web's WebSocket handshake and sessions) | [`crypto/README.md`](crypto/README.md) |
 | `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions over HTTPS (NVIDIA `z-ai/glm-5.3-flash`, MiniMax `MiniMax-M3`; keys via `NVIDIA_API_KEY`/`MINIMAX_API_KEY`), tool use (bash/read/write/list_dir) with confirmation, REPL and one-shot modes | [`agent/README.md`](agent/README.md) |
 | `db/` | SQLAlchemy-style database package: `Table`/`Column` DSL, parameterized queries, transactions; Rust (sqlx + tokio) driver via C-ABI FFI — SQLite today (bundled), PostgreSQL next | [`db/README.md`](db/README.md) |
-| `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via the vendored `leanweb/` LeanWeb package + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
+| `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via the `web/` package's WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
 
-`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (the LeanWeb framework vendored into `leanweb/`, MIT; its Rust TLS backend is only needed for linking executables, built with `sh leanweb/tls/build.sh`). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
+`lib` and `crypto` have no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `web` (its Rust TLS backend is only needed for linking executables, built with `sh web/tls/build.sh`). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
 
 Naming convention: sub-package folders, Lake packages, and Lean namespaces no longer carry a `lean` suffix:
 
@@ -85,10 +85,10 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
     ├── CartPoleMain.lean   # cartpole executable: ansi/human/none
     └── Main.lean           # world executable: random-policy simulation
 
-├── leanweb/                # vendored LeanWeb web framework (WebSocket animation; MIT)
-    ├── LeanWeb/            # HTTP/1.1 + WebSocket server, Rust-backed TLS
-    ├── lakefile.lean       # unused remnants removed; the lib is declared in the root lakefile
-    └── tls/                # Rust TLS backend (build with `sh tls/build.sh`; only executables need it)
+├── web/                    # web framework: HTTP/1.1 server, WebSocket, HTTPS client (Rust TLS)
+│   ├── Web/                # App, Http, Net, WebSocket, Hub, Client, Session, Tls.Ffi, …
+│   ├── examples/           # Demo.lean (routes/SSE/WS echo), WebApp.lean (guestbook)
+│   └── tls/                # Rust TLS backend (build with `sh web/tls/build.sh`; executables only)
 ```
 
 ## Requirements

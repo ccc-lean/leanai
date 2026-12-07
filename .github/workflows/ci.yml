@@ -77,7 +77,7 @@ jobs:
 
       # world 的動畫執行檔連結 leanweb 的 TLS 後端（GitHub runner 內建 cargo）
       - name: 建置 leanweb TLS 後端（Rust）
-        run: sh leanweb/tls/build.sh
+        run: sh web/tls/build.sh
 
       - name: agent 套件（離線測試 + CLI 冒煙）
         run: |

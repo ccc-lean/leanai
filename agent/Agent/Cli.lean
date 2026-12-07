@@ -1,4 +1,4 @@
-import LeanWeb
+import Web
 import Agent.LLM
 import Agent.Tools
 
@@ -11,7 +11,7 @@ import Agent.Tools
 唯讀工具（`read_file`、`list_dir`）不需確認。 -/
 
 namespace Agent
-open Lean LeanWeb
+open Lean Web
 
 /-- 系統提示：說明角色與工具呼叫格式。 -/
 def systemPrompt : String := r##"你是 leanai 專案中的程式助理（類似 Claude Code / opencode），工作在使用者的儲存庫裡。
@@ -43,7 +43,7 @@ def parseToolCall (reply : String) : Option (String × Json) := do
     match body.head? with
     | none => none
     | some b =>
-      match Json.parse (LeanWeb.trimStr b) with
+      match Json.parse (Web.trimStr b) with
       | .ok j => do
         let name ← (j.getObjVal? "name").toOption >>= (fun v => (v.getStr?).toOption)
         let args := (j.getObjVal? "args").toOption.getD (Json.mkObj [])
@@ -58,7 +58,7 @@ def needsConfirm (name : String) : Bool :=
 def confirm (auto : Bool) (desc : String) : IO Bool := do
   if auto then return true
   IO.print s!"  允許 {desc}？(y/N) "
-  let line := LeanWeb.trimStr (← (← IO.getStdin).getLine)
+  let line := Web.trimStr (← (← IO.getStdin).getLine)
   pure (line.toLower == "y")
 
 /-- 一個代理回合：重複「送出 → 工具 → 結果」直到最終回答。 -/
@@ -97,7 +97,7 @@ partial def repl (p : Provider) (auto : Bool) : IO Unit := do
   let rec loop : IO Unit := do
     IO.print "agent> "
     let raw ← (← IO.getStdin).getLine
-    let line := LeanWeb.trimStr raw
+    let line := Web.trimStr raw
     match line with
     | "" => loop
     | "/exit" | "/quit" => pure ()

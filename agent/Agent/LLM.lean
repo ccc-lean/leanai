@@ -1,4 +1,4 @@
-import LeanWeb
+import Web
 import Lean.Data.Json
 
 /-! # LLM 供應商客戶端（OpenAI 相容的 chat completions）
@@ -10,7 +10,7 @@ import Lean.Data.Json
 null（只有 reasoning_content），會以清楚的錯誤回報。 -/
 
 namespace Agent
-open Lean LeanWeb
+open Lean Web
 
 /-- 對話訊息。 -/
 structure ChatMsg where
@@ -108,10 +108,10 @@ def chatComplete (p : Provider) (msgs : Array ChatMsg) (maxTokens : Nat := 4096)
   let some key ← IO.getEnv p.keyEnv
     | throw (IO.userError s!"請先設定環境變數 {p.keyEnv}")
   let body := Json.compress (chatJson p msgs maxTokens)
-  let opts : LeanWeb.Client.Options :=
+  let opts : Web.Client.Options :=
     { timeoutMs := 240000,
       headers := #[("authorization", s!"Bearer {key}"), ("content-type", "application/json")] }
-  let r ← LeanWeb.Client.post p.url body.toUTF8 opts
+  let r ← Web.Client.post p.url body.toUTF8 opts
   unless r.status == 200 do
     throw (IO.userError s!"{p.name} HTTP {r.status}：{r.text.take 300}")
   match Json.parse r.text with

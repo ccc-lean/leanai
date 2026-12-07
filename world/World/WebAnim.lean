@@ -1,4 +1,4 @@
-import LeanWeb
+import Web
 import World.Env
 
 /-! # 環境呈現的共用工具（單面板網頁、文字模式迴圈、動畫伺服器）
@@ -11,7 +11,7 @@ import World.Env
 - `renderMode = "none"`：不渲染，只在每回合結束印摘要。 -/
 
 namespace World.WebAnim
-open LeanWeb Lean
+open Web Lean
 
 /-! ## 單面板前端頁面 -/
 
