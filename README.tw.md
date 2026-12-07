@@ -4,7 +4,7 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-專案名稱為 `leanai`，由八個子專案組成：`lib`（通用工具，含複數）、`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
+專案名稱為 `leanai`，由九個子專案組成：`lib`（通用工具，含複數）、`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
 全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是**單一** Lake 套件 `leanai`，為每個子領域宣告一個 `lean_lib`（以 `srcDir` 指向各資料夾），並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部，含 agent）。下游專案只需 `require leanai`，不會發生套件名衝突。資料夾與命名空間對應如下：
 
@@ -18,9 +18,10 @@
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.tw.md`](ml/README.tw.md) |
 | `leanweb/` | 內嵌的 [LeanWeb](https://github.com/ccc-lean/leanweb) 框架：HTTP/1.1 + WebSocket 伺服器，供 world 的瀏覽器動畫使用；MIT 授權納入 leanai | [`leanweb/README.md`](leanweb/README.md) |
 | `agent/` | 純 Lean 的程式助理（類 Claude Code / opencode）：OpenAI 相容 chat completions（NVIDIA `z-ai/glm-5.3-flash`、MiniMax `MiniMax-M3`；金鑰用 `NVIDIA_API_KEY`／`MINIMAX_API_KEY`），支援工具使用（bash／讀寫檔案／列目錄）與確認機制，REPL 與單次模式 | [`agent/README.tw.md`](agent/README.tw.md) |
+| `db/` | SQLAlchemy 風格的資料庫套件：`Table`／`Column` DSL、參數化查詢、交易；驅動層為 Rust（sqlx + tokio）經 C ABI FFI — 今天支援 SQLite（內嵌），PostgreSQL 接續加入 | [`db/README.tw.md`](db/README.tw.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole）各有獨立執行檔，`render_mode` 由命令列決定（`ansi` 終端機文字動畫、`human` 經由內嵌的 `leanweb/` LeanWeb 套件 + WebSocket 在瀏覽器顯示動畫、`none` 只印摘要） | [`world/README.tw.md`](world/README.tw.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `lib`（`Tensor.Random` 的亂數核心、`eigC` 所需的複數）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`agent` 依賴 `leanweb`（HTTPS 客戶端；連結 agent 執行檔需要其 Rust TLS 後端）；`world` 依賴 `leanweb`（內嵌在 `leanweb/` 的 LeanWeb 框架，MIT；其 Rust TLS 後端只在連結執行檔時需要，以 `sh leanweb/tls/build.sh` 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `lib`（`Tensor.Random` 的亂數核心、`eigC` 所需的複數）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`agent` 依賴 `leanweb`（HTTPS 客戶端；連結 agent 執行檔需要其 Rust TLS 後端）；`db` 依賴其 Rust 後端（`sh db/build.sh` 建置，連結 db 執行檔時需要）；`world` 依賴 `leanweb`（內嵌在 `leanweb/` 的 LeanWeb 框架，MIT；其 Rust TLS 後端只在連結執行檔時需要，以 `sh leanweb/tls/build.sh` 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
@@ -136,6 +137,8 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 | world 隨機策略模擬 | `lake exe world 5` | 數秒 |
 | 程式助理（單次，需 API 金鑰） | `lake exe agent "列出 agent/ 目錄"` | 數秒～數分鐘 |
 | 程式助理 REPL | `lake exe agent`（需環境變數金鑰） | 互動 |
+| db 示範（記憶體 SQLite） | `sh db/build.sh && lake build dbtest dbdemo && ./.lake/build/bin/dbdemo` | 數秒 |
+| db 測試（10 項） | `./.lake/build/bin/dbtest` | 數秒 |
 | 字元級 GPT | `lake exe gpt nn/input.txt 4000` | 約 1 分鐘 |
 | MNIST（MLP） | `lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
 | MNIST（CNN） | `lake exe mnist cnn 1000 10000` | 約 10 分鐘 |

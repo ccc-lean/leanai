@@ -6,6 +6,11 @@ open Lake DSL
 package leanai where
   version := v!"1.1.0"
 
+/-- db 的 Rust 後端連結參數。需先 `sh db/build.sh`（cargo）；只有執行檔需要連結。 -/
+def dbLinkArgs : Array String :=
+  let base := #["-Ldb/rs/target/release", "-lleanai_db"]
+  if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
+
 /-- TLS 後端（leanweb/tls，rustls）的連結參數。需先 `sh leanweb/tls/build.sh`；
     只有執行檔需要連結，函式庫本身是純 Lean。 -/
 def tlsLinkArgs : Array String :=
@@ -26,6 +31,7 @@ lean_lib ML where srcDir := "ml"
 lean_lib World where srcDir := "world"
 lean_lib LeanWeb where srcDir := "leanweb"
 lean_lib Agent where srcDir := "agent"
+lean_lib DB where srcDir := "db"
 
 lean_exe gpt where
   root := `GptMain
@@ -53,3 +59,14 @@ lean_exe agent where
   root := `AgentMain
   srcDir := "agent"
   moreLinkArgs := tlsLinkArgs
+
+lean_exe dbtest where
+  root := `DbTestMain
+  srcDir := "db"
+  moreLinkArgs := dbLinkArgs
+
+lean_exe dbdemo where
+  root := `DbMain
+  srcDir := "db"
+  moreLinkArgs := dbLinkArgs
+

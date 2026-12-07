@@ -85,6 +85,12 @@ jobs:
           lake env lean --run agent/tests/Check.lean
           lake exe agent --help
 
+      - name: db 套件（Rust/sqlx 後端建置 + 測試）
+        run: |
+          sh db/build.sh
+          lake build dbtest dbdemo
+          ./.lake/build/bin/dbtest
+
       - name: world 動畫伺服器冒煙測試（frozenlake 與 cartpole 的 human 模式）
         run: |
           lake build frozenlake cartpole

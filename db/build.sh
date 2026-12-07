@@ -1,0 +1,16 @@
+#!/bin/sh
+# 建置 db 的 Rust 後端（sqlx + tokio）與 Lean FFI 薄包裝（C），
+# 產出 db/rs/target/release/libleanai_db.a（Rust 物件 + shim 物件）。
+# 需要：cargo、cc、lean（找 lean.h）。只有連結使用 db 的執行檔時需要本產物。
+set -e
+cd "$(dirname "$0")/rs"
+cargo build --release --quiet
+LEAN_INC="$(lean --print-prefix)/include"
+mkdir -p build/rust
+cc -c -fPIC -O2 -I"$LEAN_INC" ../c/leanai_db.c -o build/leanai_db.o
+rm -rf build/rust/* target/release/libleanai_db.a
+(cd build/rust && ar x ../../target/release/libleanai_db_rs.a)
+ar rcs target/release/libleanai_db.a build/rust/*.o build/leanai_db.o
+# Lake 不會追蹤這個靜態函式庫的變化：強制下次連結時重新產生使用 db 的執行檔
+rm -f ../.lake/build/bin/dbtest ../.lake/build/bin/dbdemo
+echo "built: rs/target/release/libleanai_db.a"
