@@ -4,6 +4,8 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/website-ccc--lean.github.io/leanai-9fe8b0)](https://ccc-lean.github.io/leanai/)
 
+🌐 **Project website**: [https://ccc-lean.github.io/leanai/](https://ccc-lean.github.io/leanai/) — vision, package guide, and quick start. 繁體中文版：[https://ccc-lean.github.io/leanai/tw/](https://ccc-lean.github.io/leanai/tw/)
+
 ## Why leanai?
 
 Lean is famous for theorem proving and formalized mathematics. But its strict, statically-typed, total language is also an excellent foundation for **everyday computing** — the kind of work you would normally reach for Python to do: arrays and linear algebra, statistics, machine learning, deep learning, databases, web servers and clients, plotting, even AI coding assistants.

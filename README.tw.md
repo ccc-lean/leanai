@@ -4,6 +4,8 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/website-ccc--lean.github.io/leanai-9fe8b0)](https://ccc-lean.github.io/leanai/)
 
+🌐 **專案網站**：[https://ccc-lean.github.io/leanai/tw/](https://ccc-lean.github.io/leanai/tw/) — 願景、套件導覽與快速開始。English version：[https://ccc-lean.github.io/leanai/](https://ccc-lean.github.io/leanai/)
+
 ## 為什麼有 leanai？
 
 Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、total 的語言核心，其實也是
