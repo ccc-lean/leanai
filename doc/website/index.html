@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>leanai — All-in-One AI for Lean</title>
+<meta name="description" content="leanai makes Lean a general-purpose language: arrays, statistics, machine learning, deep learning, databases, web, plotting, RL environments, and an AI coding agent — all in one.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f141a'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23ffd23f' font-family='monospace'%3E%CE%BB%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><span class="lambda">λ</span> leanai</div>
+    <nav>
+      <a href="#vision">Vision</a>
+      <a href="#packages">Packages</a>
+      <a href="#start">Quick Start</a>
+      <a href="https://github.com/ccc-lean/leanai">GitHub</a>
+      <a href="tw/">繁體中文</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>lean<span class="ai">ai</span></h1>
+    <div class="tag">All-in-One AI — making Lean a general-purpose language, the Python way.</div>
+    <div class="tagline-tw">讓 Lean 成為通用語言：電池全含的 AI 工具箱（不是只有數學）。</div>
+    <div class="badges">
+      <img alt="CI/CD" src="https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg">
+    </div>
+    <div class="buttons">
+      <a class="btn primary" href="#start">Get Started</a>
+      <a class="btn ghost" href="https://github.com/ccc-lean/leanai">GitHub</a>
+      <a class="btn ghost" href="https://reservoir.lean-lang.org/@ccc-lean/leanai">Reservoir</a>
+    </div>
+  </div>
+</div>
+
+<section id="vision">
+  <div class="wrap">
+    <h2>Why leanai <span class="zh">為什麼有 leanai</span></h2>
+    <p>Lean is famous for theorem proving and formalized mathematics — but its strict, statically-typed, total language core is also a great foundation for everyday computing. <strong>leanai</strong> is a batteries-included collection that pushes Lean beyond math, toward what you would normally reach for Python to do.</p>
+    <div class="cards2">
+      <div class="card">
+        <h3><span class="big">AI</span> = Artificial Intelligence</h3>
+        <p>Neural networks, machine learning, reinforcement-learning environments, and an LLM coding agent with tool use — all implemented in Lean, end to end and reproducible.</p>
+      </div>
+      <div class="card">
+        <h3><span class="big">AI</span> = All in One</h3>
+        <p>One <code>lake build</code>, one <code>import Leanai</code> — the whole stack arrives. Not a math library: a general-purpose toolkit with batteries included.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="analogy">
+  <div class="wrap">
+    <h2>If you know Python <span class="zh">如果你會 Python</span></h2>
+    <table>
+      <tr><th>In the Python world</th><th>In leanai</th></tr>
+      <tr><td class="py">NumPy</td><td><code>tensor</code> — arrays, broadcasting, linalg, FFT, autodiff</td></tr>
+      <tr><td class="py">pandas / R</td><td><code>rstat</code> — distributions, tests, lm, PCA</td></tr>
+      <tr><td class="py">scikit-learn</td><td><code>ml</code> — classic ML with embedded datasets</td></tr>
+      <tr><td class="py">PyTorch</td><td><code>nn</code> — autodiff, NN layers, Adam, GPT, MNIST, .pt files</td></tr>
+      <tr><td class="py">matplotlib</td><td><code>rplot</code> — SVG plots with a browser GUI</td></tr>
+      <tr><td class="py">SQLAlchemy + sqlite3</td><td><code>db</code> — Table/Column DSL, transactions (Rust/sqlx driver)</td></tr>
+      <tr><td class="py">Flask / FastAPI + requests</td><td><code>web</code> — HTTP/1.1 + WebSocket server, HTTPS client</td></tr>
+      <tr><td class="py">gym</td><td><code>world</code> — FrozenLake &amp; CartPole with render_mode</td></tr>
+      <tr><td class="py">hashlib / base64</td><td><code>crypto</code> — SHA-1, SHA-256/HMAC, Base64</td></tr>
+      <tr><td class="py">Claude Code / opencode</td><td><code>agent</code> — LLM coding agent with tool use</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap">
+    <h2>Ten packages <span class="zh">十個子套件</span></h2>
+    <div class="grid">
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/lib">
+        <h3><span class="mono">lib</span></h3>
+        <div class="cmp">stdlib extras</div>
+        <p>PCG32 reproducible RNG, minimal ZIP I/O, complex numbers.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/tensor">
+        <h3><span class="mono">tensor</span></h3>
+        <div class="cmp">NumPy / SciPy</div>
+        <p>NDArray with broadcasting, linalg, QR/LU/SVD/eig, autodiff, CSR sparse, FFT.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/nn">
+        <h3><span class="mono">nn</span></h3>
+        <div class="cmp">PyTorch (compact)</div>
+        <p>Tape autodiff, Linear/Adam/AdamW, GPT, MNIST, PyTorch .pt interop.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/rstat">
+        <h3><span class="mono">rstat</span></h3>
+        <div class="cmp">R / SciPy</div>
+        <p>15+ distributions d/p/q/r, tests, lm, PCA — validated against SciPy.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/rplot">
+        <h3><span class="mono">rplot</span></h3>
+        <div class="cmp">matplotlib / R plots</div>
+        <p>SVG plotting in the style of R base graphics, with a browser GUI.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/ml">
+        <h3><span class="mono">ml</span></h3>
+        <div class="cmp">scikit-learn</div>
+        <p>Classic ML models, metrics, cross-validation, embedded datasets.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/db">
+        <h3><span class="mono">db</span></h3>
+        <div class="cmp">SQLAlchemy + sqlite3</div>
+        <p>Table/Column DSL, parameterized queries, transactions (Rust/sqlx driver).</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/web">
+        <h3><span class="mono">web</span></h3>
+        <div class="cmp">Flask / FastAPI + requests</div>
+        <p>HTTP/1.1 + WebSocket server, HTTPS client &amp; crawler, Rust-backed TLS.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/crypto">
+        <h3><span class="mono">crypto</span></h3>
+        <div class="cmp">hashlib / base64</div>
+        <p>SHA-1, SHA-256/HMAC, Base64 in pure Lean.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/world">
+        <h3><span class="mono">world</span></h3>
+        <div class="cmp">gym</div>
+        <p>FrozenLake &amp; CartPole with render_mode: text animation or browser animation.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/agent">
+        <h3><span class="mono">agent</span></h3>
+        <div class="cmp">Claude Code / opencode</div>
+        <p>An LLM coding agent in pure Lean: chat completions + tool use, REPL &amp; one-shot.</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/lib">
+        <h3><span class="mono">+ LeanWeb</span></h3>
+        <div class="cmp">vendored in web/</div>
+        <p>The HTTP/1.1 + WebSocket framework powering world's animation and agent's HTTPS.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Quick Start <span class="zh">快速開始</span></h2>
+    <pre><code># Install elan, then:
+git clone https://github.com/ccc-lean/leanai.git
+cd leanai
+lake build                        # one build, everything included
+
+# Try the machine-learning demo
+lake env lean --run ml/Demo.lean
+
+# Or ask the AI agent something (needs an API key)
+NVIDIA_API_KEY=... lake exe agent "list the files in agent/"</code></pre>
+    <p class="inline-note">Requirements: elan (installs Lean 4.36.0 automatically). Optional: Rust/cargo for the db &amp; web backends, scipy for rstat's cross-validation. MIT licensed.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    leanai — All-in-One AI for Lean · <a href="https://github.com/ccc-lean/leanai">GitHub</a> ·
+    <a href="https://reservoir.lean-lang.org/@ccc-lean/leanai">Reservoir</a> ·
+    <a href="https://github.com/ccc-lean/leanai/blob/main/LICENSE">MIT License</a> ·
+    <a href="tw/">繁體中文</a>
+  </div>
+</footer>
+</body>
+</html>

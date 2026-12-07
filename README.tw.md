@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.tw.md)
 
-[![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/website-ccc--lean.github.io/leanai-9fe8b0)](https://ccc-lean.github.io/leanai/)
 
 ## 為什麼有 leanai？
 
@@ -239,6 +239,8 @@ ml（[`doc/roadmap4_ml.md`](doc/roadmap4_ml.md)）。
 - **版本錯誤**：確認 `lean --version` 為 4.36.0。
 - **rstat 的 `tests/run_check.sh`**：需要 `pip install scipy`。
 - **`ignoring missing manifest` 警告**：不影響編譯，可以忽略。
+
+專案網站在 [ccc-lean.github.io/leanai](https://ccc-lean.github.io/leanai/tw/)（原始檔在 `doc/website/`，由 CI 部署到 GitHub Pages；繁中版在 [`tw/`](https://ccc-lean.github.io/leanai/tw/)）。
 
 更多內容請見各套件 README：[`nn/README.tw.md`](nn/README.tw.md)、
 [`ml/README.tw.md`](ml/README.tw.md)、[`db/README.tw.md`](db/README.tw.md)、

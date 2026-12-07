@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.tw.md)
 
-[![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/website-ccc--lean.github.io/leanai-9fe8b0)](https://ccc-lean.github.io/leanai/)
 
 ## Why leanai?
 
@@ -220,5 +220,7 @@ Feature roadmaps: tensor vs NumPy/SciPy ([`doc/roadmap1_tensor.md`](doc/roadmap1
 - **Version errors**: confirm `lean --version` is 4.36.0.
 - **rstat's `tests/run_check.sh`**: requires `pip install scipy`.
 - **`ignoring missing manifest` warnings**: harmless for compilation; can be ignored.
+
+The project website lives at [ccc-lean.github.io/leanai](https://ccc-lean.github.io/leanai/) (source in `doc/website/`, deployed by CI to GitHub Pages).
 
 For more, see the per-package READMEs: [`nn/README.md`](nn/README.md), [`ml/README.md`](ml/README.md), [`db/README.md`](db/README.md), [`agent/README.md`](agent/README.md), [`web/README.md`](web/README.md), [`world/README.md`](world/README.md), [`rstat/README.md`](rstat/README.md), [`rplot/README.md`](rplot/README.md), [`tensor/README.md`](tensor/README.md), [`lib/README.md`](lib/README.md), [`crypto/README.md`](crypto/README.md).

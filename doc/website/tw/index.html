@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>leanai — All-in-One AI：讓 Lean 成為通用語言</title>
+<meta name="description" content="leanai 讓 Lean 變得像 Python 一樣通用：陣列、統計、機器學習、深度學習、資料庫、網頁、繪圖、強化學習環境與 AI 程式助理，全部包在一起。">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f141a'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23ffd23f' font-family='monospace'%3E%CE%BB%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><span class="lambda">λ</span> leanai</div>
+    <nav>
+      <a href="../#vision">願景</a>
+      <a href="../#packages">套件</a>
+      <a href="../#start">快速開始</a>
+      <a href="https://github.com/ccc-lean/leanai">GitHub</a>
+      <a href="../">English</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>lean<span class="ai">ai</span></h1>
+    <div class="tag">All-in-One AI — 讓 Lean 成為通用語言，像 Python 一樣。</div>
+    <div class="tagline-tw">AI 除了人工智慧，也是 All in One：一次建置、整個技術棧到手。</div>
+    <div class="badges">
+      <img alt="CI/CD" src="https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg">
+    </div>
+    <div class="buttons">
+      <a class="btn primary" href="#start">快速開始</a>
+      <a class="btn ghost" href="https://github.com/ccc-lean/leanai">GitHub</a>
+      <a class="btn ghost" href="https://reservoir.lean-lang.org/@ccc-lean/leanai">Reservoir</a>
+    </div>
+  </div>
+</div>
+
+<section id="vision">
+  <div class="wrap">
+    <h2>願景</h2>
+    <p>Lean 以定理證明與形式化數學聞名，但它嚴格、靜態型別、total 的語言核心，其實也是
+    <strong>日常運算</strong>的絕佳基礎。<strong>leanai</strong> 是一個「電池全含」的集合，
+    把 Lean 從數學領域推向日常：陣列與線性代數、統計、機器學習、深度學習、資料庫、
+    網頁伺服器與客戶端、繪圖，甚至 AI 程式助理。</p>
+    <div class="cards2">
+      <div class="card">
+        <h3><span class="big">AI</span> = Artificial Intelligence（人工智慧）</h3>
+        <p>神經網路、機器學習、強化學習環境，以及一個能使用工具的 LLM 程式助理——
+        全部以 Lean 實作、端到端、可重現。</p>
+      </div>
+      <div class="card">
+        <h3><span class="big">AI</span> = All in One（全部包在一起）</h3>
+        <p>一次 <code>lake build</code>、一個 <code>import Leanai</code>——整個技術棧到手。
+        不是數學函式庫，而是電池全含的通用工具箱。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="analogy">
+  <div class="wrap">
+    <h2>如果你會 Python</h2>
+    <table>
+      <tr><th>Python 世界</th><th>leanai</th></tr>
+      <tr><td class="py">NumPy</td><td><code>tensor</code> — 陣列、廣播、線性代數、FFT、自動微分</td></tr>
+      <tr><td class="py">pandas / R</td><td><code>rstat</code> — 分佈、檢定、lm、PCA</td></tr>
+      <tr><td class="py">scikit-learn</td><td><code>ml</code> — 經典機器學習與內嵌資料集</td></tr>
+      <tr><td class="py">PyTorch</td><td><code>nn</code> — 自動微分、神經網路、Adam、GPT、MNIST、.pt 模型檔</td></tr>
+      <tr><td class="py">matplotlib</td><td><code>rplot</code> — SVG 繪圖與瀏覽器 GUI</td></tr>
+      <tr><td class="py">SQLAlchemy + sqlite3</td><td><code>db</code> — Table/Column DSL、交易（Rust/sqlx 驅動）</td></tr>
+      <tr><td class="py">Flask / FastAPI + requests</td><td><code>web</code> — HTTP/1.1 + WebSocket 伺服器、HTTPS 客戶端</td></tr>
+      <tr><td class="py">gym</td><td><code>world</code> — FrozenLake 與 CartPole，支援 render_mode</td></tr>
+      <tr><td class="py">hashlib / base64</td><td><code>crypto</code> — SHA-1、SHA-256/HMAC、Base64</td></tr>
+      <tr><td class="py">Claude Code / opencode</td><td><code>agent</code> — 能使用工具的 LLM 程式助理</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap">
+    <h2>十個子套件</h2>
+    <div class="grid">
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/lib">
+        <h3><span class="mono">lib</span></h3>
+        <div class="cmp">stdlib 額外工具</div>
+        <p>PCG32 可重現亂數、極簡 ZIP 讀寫、複數。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/tensor">
+        <h3><span class="mono">tensor</span></h3>
+        <div class="cmp">NumPy / SciPy</div>
+        <p>NDArray：廣播、線性代數、QR/LU/SVD/eig、自動微分、CSR 稀疏、FFT。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/nn">
+        <h3><span class="mono">nn</span></h3>
+        <div class="cmp">PyTorch（精簡）</div>
+        <p>Tape 自動微分、Linear/Adam/AdamW、GPT、MNIST、PyTorch .pt 雙向互通。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/rstat">
+        <h3><span class="mono">rstat</span></h3>
+        <div class="cmp">R / SciPy</div>
+        <p>15+ 種分佈 d/p/q/r、檢定、lm、PCA——與 SciPy 對照驗證。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/rplot">
+        <h3><span class="mono">rplot</span></h3>
+        <div class="cmp">matplotlib / R 繪圖</div>
+        <p>R base graphics 風格的 SVG 繪圖，附瀏覽器 GUI。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/ml">
+        <h3><span class="mono">ml</span></h3>
+        <div class="cmp">scikit-learn</div>
+        <p>經典機器學習模型、評分指標、交叉驗證、內嵌資料集（iris/wine/diabetes）。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/db">
+        <h3><span class="mono">db</span></h3>
+        <div class="cmp">SQLAlchemy + sqlite3</div>
+        <p>Table/Column DSL、參數化查詢、交易（Rust/sqlx 驅動）。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/web">
+        <h3><span class="mono">web</span></h3>
+        <div class="cmp">Flask / FastAPI + requests</div>
+        <p>HTTP/1.1 + WebSocket 伺服器、HTTPS 客戶端與爬蟲、Rust TLS。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/crypto">
+        <h3><span class="mono">crypto</span></h3>
+        <div class="cmp">hashlib / base64</div>
+        <p>純 Lean 的 SHA-1、SHA-256/HMAC、Base64。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/world">
+        <h3><span class="mono">world</span></h3>
+        <div class="cmp">gym</div>
+        <p>FrozenLake 與 CartPole，render_mode 支援文字動畫與瀏覽器動畫。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/agent">
+        <h3><span class="mono">agent</span></h3>
+        <div class="cmp">Claude Code / opencode</div>
+        <p>純 Lean 的 LLM 程式助理：chat completions + 工具使用，REPL 與單次模式。</p>
+      </a>
+      <a class="pkg" href="https://github.com/ccc-lean/leanai/tree/main/web">
+        <h3><span class="mono">+ LeanWeb</span></h3>
+        <div class="cmp">內嵌於 web/</div>
+        <p>HTTP/1.1 + WebSocket 框架，支撐 world 的動畫與 agent 的 HTTPS。</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>快速開始</h2>
+    <pre><code># 安裝 elan 之後：
+git clone https://github.com/ccc-lean/leanai.git
+cd leanai
+lake build                        # 一次建置，全部到手
+
+# 試跑機器學習示範
+lake env lean --run ml/Demo.lean
+
+# 或問 AI 助理一個問題（需要 API 金鑰）
+NVIDIA_API_KEY=... lake exe agent "列出 agent/ 裡的檔案"</code></pre>
+    <p class="inline-note">需求：elan（自動安裝 Lean 4.36.0）。選用：Rust/cargo（db 與 web 後端）、
+    scipy（rstat 對照驗證）。MIT 授權。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    leanai — All-in-One AI for Lean · <a href="https://github.com/ccc-lean/leanai">GitHub</a> ·
+    <a href="https://reservoir.lean-lang.org/@ccc-lean/leanai">Reservoir</a> ·
+    <a href="https://github.com/ccc-lean/leanai/blob/main/LICENSE">MIT License</a> ·
+    <a href="../">English</a>
+  </div>
+</footer>
+</body>
+</html>
