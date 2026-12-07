@@ -7,3 +7,7 @@ target/
 *.bin
 *.pt
 *.zip
+
+# 金鑰不 入庫：只透過環境變數使用
+.env
+*.env
