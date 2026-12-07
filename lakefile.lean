@@ -6,7 +6,6 @@ package «Leanai» where
 
 require lib from "lib"
 require tensor from "tensor"
-require complex from "complex"
 require rstat from "rstat"
 require nn from "nn"
 require rplot from "rplot"

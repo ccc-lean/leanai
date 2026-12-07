@@ -4,30 +4,28 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-專案名稱為 `leanai`，由八個子專案組成：`lib`（通用工具）、`tensor`（陣列）、`complex`（複數）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
+專案名稱為 `leanai`，由七個子專案組成：`lib`（通用工具，含複數）、`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 八個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部八個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 七個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部七個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
-| `lib/` | 通用工具庫：PCG32 可重現亂數（`Lib.Rng`：`setSeed`、`sample`、`shuffledIndices`），tensor/rstat/ml 共用 | [`lib/Demo.lean`](lib/Demo.lean) |
-| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式、隨機陣列（`rand`/`randn`/`randPerm`/初始化） | 見下方說明 |
-| `complex/` | 複數型別與運算：四則、共軛、模長、幅角、指數（尤拉公式）、平方根、極座標；tensor 依賴它做複數特徵分解 | [`complex/Demo.lean`](complex/Demo.lean) |
+| `lib/` | 通用工具庫：PCG32 可重現亂數（`Lib.Rng`）、極簡 ZIP 讀寫（`Lib.Zip`，供 nn 的 `.pt` 支援使用）、複數（`Lib.Complex`）；tensor/rstat/ml 共用 | [`lib/README.tw.md`](lib/README.tw.md) |
+| `tensor/` | 類似 NumPy 的多維陣列函式庫：廣播、軸向歸約、切片與形狀操作、零拷貝 View、矩陣乘法、行列式、反矩陣、線性方程組、Cholesky、QR/LU/SVD/特徵分解（含複數）、tensordot/einsum、自動微分、稀疏矩陣（CSR）、FFT/摺積/積分/距離/多項式、隨機陣列（`rand`/`randn`/`randPerm`/初始化） | [`tensor/README.tw.md`](tensor/README.tw.md) |
 | `nn/` | 類似 PyTorch 的自動微分與神經網路套件，包含 Linear、Adam、小型 GPT、MNIST（MLP 與 CNN）、PyTorch `.pt` 格式模型檔存取（雙向互通） | [`nn/README.tw.md`](nn/README.tw.md) |
 | `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.tw.md`](rstat/README.tw.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.tw.md`](rplot/README.tw.md) |
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.tw.md`](ml/README.tw.md) |
 | `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole）各有獨立執行檔，`render_mode` 由命令列決定（`ansi` 終端機文字動畫、`human` 經由 leanweb（git submodule）+ WebSocket 在瀏覽器顯示動畫、`none` 只印摘要） | [`world/README.tw.md`](world/README.tw.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `complex` 與 `lib`（`Tensor.Random` 的亂數核心）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `leanweb`（以 git submodule 放在 `leanweb/`，其 TLS 後端需先 `sh leanweb/tls/build.sh` 用 Rust 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `lib`（`Tensor.Random` 的亂數核心、`eigC` 所需的複數）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `leanweb`（以 git submodule 放在 `leanweb/`，其 TLS 後端需先 `sh leanweb/tls/build.sh` 用 Rust 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
 | 子專案 | 資料夾 / 套件 | Lean 命名空間（import 名稱） |
 |---|---|---|
-| 通用工具 | `lib` | `Lib` |
+| 通用工具 | `lib` | `Lib`（複數在 `Lib.Complex`，仍用 `Complex` 命名空間） |
 | 陣列 | `tensor` | `Tensor` |
-| 複數 | `complex` | `Complex` |
 | 神經網路 | `nn` | `NN` |
 | 機率統計 | `rstat` | `RStat` |
 | 繪圖 | `rplot` | `RPlot`（繪圖結構型別為 `Plot`） |
@@ -38,28 +36,24 @@
 
 ```
 (根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 八個子套件
+├── lakefile.lean           # 根套件 Leanai：require 七個子套件
 ├── lake-manifest.json      # 根套件的依賴鎖定檔
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
 ├── Leanai.lean             # 總入口：import Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # 本文件（英文版；繁中版為 README.tw.md）
-├── lib/                    # 通用工具（PCG32 亂數、抽樣）
+├── lib/                    # 通用工具（PCG32 亂數、ZIP、複數）
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Lib.lean
-│   ├── Lib/                # Rng.lean：setSeed、sample、shuffledIndices
-│   └── Demo.lean
+│   ├── Lib/                # Rng.lean、Zip.lean、Complex.lean（原 complex/ 套件併入）
+│   ├── RngDemo.lean
+│   ├── ZipDemo.lean
+│   └── ComplexDemo.lean
 ├── tensor/                 # 陣列函式庫
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
 │   ├── Tensor/             # Core、Ops、Linalg、Shape、UFunc、Matrix、Decomp、CMatrix、Numerics、AutoDiff、Sparse、View、Random
-│   └── Demo.lean
-├── complex/                # 複數（tensor 依賴它做複數特徵分解）
-│   ├── lakefile.lean
-│   ├── lean-toolchain
-│   ├── Complex.lean
-│   ├── Complex/            # Basic.lean：型別、四則、exp、sqrt、極座標
 │   └── Demo.lean
 ├── nn/                     # 自動微分、神經網路、範例
 │   ├── README.md           # nn 的完整說明與訓練結果（README.tw.md 為中文版）
@@ -120,7 +114,7 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 
 `lake build` 第一次執行大約需要數分鐘。之後的修改只會重新編譯有變動的檔案。
 
-編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Lib`、`import Tensor`、`import Complex`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
+編譯完成後，在 Lean 檔案中寫 `import Leanai` 即可使用全部七個部分；也可以只 `import Lib`、`import Tensor`、`import NN`、`import RStat`、`import RPlot`、`import ML`、`import World` 其中之一。
 
 ## 各範例指令一覽
 
@@ -128,8 +122,10 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 
 | 範例 | 指令 | 大約耗時 |
 |---|---|---|
-| tensor 陣列運算 | `lake env lean --run tensor/Demo.lean` | 數秒 |
-| complex 複數運算 | `lake env lean complex/Demo.lean` | 數秒 |
+| tensor 陣列運算 | `cd tensor && lake env lean --run Demo.lean` | 數秒 |
+| lib 亂數示範 | `cd lib && lake env lean --run RngDemo.lean` | 數秒 |
+| lib ZIP 示範 | `cd lib && lake env lean --run ZipDemo.lean` | 數秒 |
+| lib 複數運算 | `cd lib && lake env lean ComplexDemo.lean` | 數秒 |
 | nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
 | rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
 | rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
@@ -148,7 +144,7 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 ## 主要結果摘要
 
 - **tensor**：陣列運算結果與手算一致；矩陣功能（det = 10、`inv @ A = I`、`solve` 解為 (0.1, 0.3)、Cholesky 的 LLᵀ 還原、主特徵值 5 與特徵向量 (0.894, 0.447)）皆已驗證。分解功能：QR 的 Q 正交且 QR = A、LU 的 PA = LU、Jacobi 特徵分解還原原矩陣、SVD 的 UΣVᵀ 還原、一般特徵分解得特徵值 [5, 2] 且 A v = λ v；複數特徵分解（Wilkinson 位移 QR）對旋轉矩陣得共軛特徵值 ±i 且 A v = λ v。
-- **complex**：四則、共軛、模長、幅角、尤拉公式 `exp(iπ) ≈ -1`、負實數主平方根 `sqrt(-1) = i`、極座標互換，結果皆與手算一致。
+- **lib 複數（`Lib.Complex`）**：四則、共軛、模長、幅角、尤拉公式 `exp(iπ) ≈ -1`、負實數主平方根 `sqrt(-1) = i`、極座標互換，結果皆與手算一致。
 - **nn 線性迴歸**：學到 `y = 2x + 1`，loss 為 0.000000。
 - **nn XOR**：loss 0.000421，預測正確。
 - **字元級 GPT**：4000 步後能生成以換行結束的中文短句，句型取自語料。

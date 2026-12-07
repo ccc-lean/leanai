@@ -5,7 +5,7 @@ import Tensor.UFunc
 import Tensor.Shape
 import Tensor.Matrix
 import Tensor.Decomp
-import Complex
+import Lib.Complex
 
 namespace Tensor
 namespace NDArray

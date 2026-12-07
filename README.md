@@ -4,30 +4,28 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-`leanai` consists of eight sub-packages: `lib` (general utilities), `tensor` (arrays), `complex` (complex numbers), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
+`leanai` consists of seven sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
 
-All computation is done in Lean. The repository is a monorepo: the root directory is a top-level Lake package `Leanai` that `require`s the eight sub-packages via local paths and provides the entry module `Leanai.lean` (`import Leanai` brings in all eight at once). Each sub-package keeps its own `lakefile`; the folders and package names are:
+All computation is done in Lean. The repository is a monorepo: the root directory is a top-level Lake package `Leanai` that `require`s the seven sub-packages via local paths and provides the entry module `Leanai.lean` (`import Leanai` brings in all seven at once). Each sub-package keeps its own `lakefile`; the folders and package names are:
 
 | Package | Description | Details |
 |---|---|---|
-| `lib/` | General utilities: PCG32 reproducible RNG (`Lib.Rng`: `setSeed`, `sample`, `shuffledIndices`), shared by tensor/rstat/ml | [`lib/Demo.lean`](lib/Demo.lean) |
-| `tensor/` | NumPy-like multi-dimensional array library: broadcasting, axis reductions, slicing and shape ops, zero-copy views, matmul, determinant, inverse, linear systems, Cholesky, QR/LU/SVD/eigendecomposition (complex included), tensordot/einsum, autodiff, sparse matrices (CSR), FFT/convolution/integration/distances/polynomials, random arrays (`rand`/`randn`/`randPerm`/initializers) | See below |
-| `complex/` | Complex number type and operations: arithmetic, conjugate, modulus, argument, exponential (Euler's formula), square root, polar coordinates; tensor depends on it for complex eigendecomposition | [`complex/Demo.lean`](complex/Demo.lean) |
+| `lib/` | General utilities: PCG32 reproducible RNG (`Lib.Rng`), minimal ZIP I/O (`Lib.Zip`, used by nn's `.pt` support), complex numbers (`Lib.Complex`); shared by tensor/rstat/ml | [`lib/README.md`](lib/README.md) |
+| `tensor/` | NumPy-like multi-dimensional array library: broadcasting, axis reductions, slicing and shape ops, zero-copy views, matmul, determinant, inverse, linear systems, Cholesky, QR/LU/SVD/eigendecomposition (complex included), tensordot/einsum, autodiff, sparse matrices (CSR), FFT/convolution/integration/distances/polynomials, random arrays (`rand`/`randn`/`randPerm`/initializers) | [`tensor/README.md`](tensor/README.md) |
 | `nn/` | PyTorch-like autodiff and neural-network package: Linear, Adam, a small GPT, MNIST (MLP & CNN), and PyTorch `.pt` model-file I/O (bidirectional interop) | [`nn/README.md`](nn/README.md) |
 | `rstat/` | R-like probability & statistics library: d/p/q/r for 15+ distributions, descriptive statistics, `t.test`, binom/prop/chisq/var/cor/wilcox/ks/anova tests, `lm` statistical inference, PCA, Mahalanobis distance, reproducible sampling | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | SVG plotting library styled after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; `showPlots` starts a local HTTP server and displays plots in the browser (GUI) | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | scikit-learn-like machine-learning package: regression, logistic regression, kNN, decision trees, k-means, preprocessing and metrics; `ML.Plot` renders results in the browser via rplot | [`ml/README.md`](ml/README.md) |
 | `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via leanweb (git submodule) + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
 
-`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `complex` and `lib` (the RNG core for `Tensor.Random`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (a git submodule placed in `leanweb/`, whose TLS backend must first be built with `sh leanweb/tls/build.sh` using Rust). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
+`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (a git submodule placed in `leanweb/`, whose TLS backend must first be built with `sh leanweb/tls/build.sh` using Rust). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
 
 Naming convention: sub-package folders, Lake packages, and Lean namespaces no longer carry a `lean` suffix:
 
 | Sub-package | Folder / package | Lean namespace (import name) |
 |---|---|---|
-| General utilities | `lib` | `Lib` |
+| General utilities | `lib` | `Lib` (complex numbers remain under the `Complex` namespace in `Lib.Complex`) |
 | Arrays | `tensor` | `Tensor` |
-| Complex numbers | `complex` | `Complex` |
 | Neural networks | `nn` | `NN` |
 | Probability & statistics | `rstat` | `RStat` |
 | Plotting | `rplot` | `RPlot` (the plot structure type is `Plot`) |
@@ -38,28 +36,24 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
 
 ```
 (root)
-├── lakefile.lean           # root package Leanai: requires the eight sub-packages
+├── lakefile.lean           # root package Leanai: requires the seven sub-packages
 ├── lake-manifest.json      # root package lock file
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
 ├── Leanai.lean             # entry point: imports Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # this file
-├── lib/                    # general utilities (PCG32 RNG, sampling)
+├── lib/                    # general utilities (PCG32 RNG, ZIP, complex numbers)
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Lib.lean
-│   ├── Lib/                # Rng.lean: setSeed, sample, shuffledIndices
-│   └── Demo.lean
+│   ├── Lib/                # Rng.lean, Zip.lean, Complex.lean (moved in from the former complex/)
+│   ├── RngDemo.lean
+│   ├── ZipDemo.lean
+│   └── ComplexDemo.lean
 ├── tensor/                 # array library
 │   ├── lakefile.lean
 │   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
 │   ├── Tensor/             # Core, Ops, Linalg, Shape, UFunc, Matrix, Decomp, CMatrix, Numerics, AutoDiff, Sparse, View, Random
-│   └── Demo.lean
-├── complex/                # complex numbers (tensor uses them for complex eigendecomposition)
-│   ├── lakefile.lean
-│   ├── lean-toolchain
-│   ├── Complex.lean
-│   ├── Complex/            # Basic.lean: types, arithmetic, exp, sqrt, polar coordinates
 │   └── Demo.lean
 ├── nn/                     # autodiff, neural networks, examples
 │   ├── README.md           # full nn documentation and training results
@@ -120,7 +114,7 @@ lake build                        # at the repo root: builds all sub-packages an
 
 The first `lake build` takes a few minutes; subsequent builds only recompile changed files.
 
-Once built, `import Leanai` in any Lean file gives you all eight packages; you can also import just one of `Lib`, `Tensor`, `Complex`, `NN`, `RStat`, `RPlot`, `ML`, `World`.
+Once built, `import Leanai` in any Lean file gives you all eight packages; you can also import just one of `Lib`, `Tensor`, `NN`, `RStat`, `RPlot`, `ML`, `World`.
 
 ## Example Commands
 
@@ -128,8 +122,10 @@ Run these from the repository root (Lake resolves modules and executables of sub
 
 | Example | Command | Approx. time |
 |---|---|---|
-| tensor array ops | `lake env lean --run tensor/Demo.lean` | seconds |
-| complex number ops | `lake env lean complex/Demo.lean` | seconds |
+| tensor array ops | `cd tensor && lake env lean --run Demo.lean` | seconds |
+| lib RNG demo | `cd lib && lake env lean --run RngDemo.lean` | seconds |
+| lib ZIP demo | `cd lib && lake env lean --run ZipDemo.lean` | seconds |
+| lib complex numbers | `cd lib && lake env lean ComplexDemo.lean` | seconds |
 | nn autodiff & XOR | `lake env lean nn/Demo.lean` | ~20 s |
 | rstat descriptive stats & t-test | `lake env lean --run rstat/Demo.lean` | ~20 s |
 | rplot plotting demo | `cd rplot && lake env lean --run examples/Demo.lean` | seconds |
@@ -148,7 +144,7 @@ For parameters, expected outputs, and measured training results of each example,
 ## Key Results
 
 - **tensor**: array results match hand calculations; matrix features (det = 10, `inv @ A = I`, `solve` → (0.1, 0.3), Cholesky LLᵀ reconstruction, dominant eigenvalue 5 with eigenvector (0.894, 0.447)) all verified. Decompositions: QR with orthogonal Q and QR = A, LU with PA = LU, Jacobi eigendecomposition reconstructing the matrix, SVD with UΣVᵀ reconstruction, general eigenvalues [5, 2] with A v = λ v; complex eigendecomposition (Wilkinson-shifted QR) gives conjugate eigenvalues ±i for a rotation matrix with A v = λ v.
-- **complex**: arithmetic, conjugate, modulus, argument, Euler's formula `exp(iπ) ≈ -1`, principal square root of negative reals `sqrt(-1) = i`, polar conversions — all match hand calculations.
+- **lib complex numbers** (`Lib.Complex`): arithmetic, conjugate, modulus, argument, Euler's formula `exp(iπ) ≈ -1`, principal square root of negative reals `sqrt(-1) = i`, polar conversions — all match hand calculations.
 - **nn linear regression**: learns `y = 2x + 1` with loss 0.000000.
 - **nn XOR**: loss 0.000421, predictions correct.
 - **character-level GPT**: after 4000 steps generates short Chinese sentences ending in a newline, with phrasing from the corpus.
