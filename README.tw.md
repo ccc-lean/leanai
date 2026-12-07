@@ -218,10 +218,10 @@ lake build                        # 在儲存庫根目錄：建置所有函式�
 
 ## 已知限制
 
-功能藍圖：tensor 對 NumPy/SciPy（[`doc/roadmap1_tensor.md`](doc/roadmap1_tensor.md)）、
-rstat（[`doc/roadmap2_rstat.md`](doc/roadmap2_rstat.md)）、
-rplot（[`doc/roadmap3_rplot.md`](doc/roadmap3_rplot.md)）、
-ml（[`doc/roadmap4_ml.md`](doc/roadmap4_ml.md)）。
+功能藍圖：tensor 對 NumPy/SciPy（[`doc/md/roadmap1_tensor.md`](doc/md/roadmap1_tensor.md)）、
+rstat（[`doc/md/roadmap2_rstat.md`](doc/md/roadmap2_rstat.md)）、
+rplot（[`doc/md/roadmap3_rplot.md`](doc/md/roadmap3_rplot.md)）、
+ml（[`doc/md/roadmap4_ml.md`](doc/md/roadmap4_ml.md)）。
 
 - 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
 - GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。

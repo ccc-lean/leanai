@@ -202,7 +202,7 @@ These numbers were produced by actually running Lean 4.36.0 on Linux and macOS; 
 
 ## Known Limitations
 
-Feature roadmaps: tensor vs NumPy/SciPy ([`doc/roadmap1_tensor.md`](doc/roadmap1_tensor.md)), rstat ([`doc/roadmap2_rstat.md`](doc/roadmap2_rstat.md)), rplot ([`doc/roadmap3_rplot.md`](doc/roadmap3_rplot.md)), ml ([`doc/roadmap4_ml.md`](doc/roadmap4_ml.md)).
+Feature roadmaps: tensor vs NumPy/SciPy ([`doc/md/roadmap1_tensor.md`](doc/md/roadmap1_tensor.md)), rstat ([`doc/md/roadmap2_rstat.md`](doc/md/roadmap2_rstat.md)), rplot ([`doc/md/roadmap3_rplot.md`](doc/md/roadmap3_rplot.md)), ml ([`doc/md/roadmap4_ml.md`](doc/md/roadmap4_ml.md)).
 
 - All array operations are naive implementations, far slower than PyTorch or NumPy — suitable for learning and small models.
 - The GPT is single-layer, single-head attention, without LayerNorm or Dropout, and no batch training.
