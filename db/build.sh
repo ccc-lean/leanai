@@ -14,7 +14,7 @@ LEAN_INC="$(lean --print-prefix)/include"
 mkdir -p build/rust
 cc -c -fPIC -O2 -I"$LEAN_INC" ../c/leanai_db.c -o build/leanai_db.o
 rm -rf build/rust/* target/release/libleanai_db.a
-(cd build/rust && ar x target/release/libleanai_db_rs.a)
+(cd build/rust && ar x ../../target/release/libleanai_db_rs.a)
 ar rcs target/release/libleanai_db.a build/rust/*.o build/leanai_db.o
 # Lake 不會追蹤這個靜態函式庫的變化：強制下次連結時重新產生使用 db 的執行檔
 rm -f ../.lake/build/bin/dbtest ../.lake/build/bin/dbdemo
