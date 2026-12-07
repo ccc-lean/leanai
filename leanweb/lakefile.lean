@@ -2,7 +2,7 @@ import Lake
 open Lake DSL
 
 /-- 內嵌版 LeanWeb（原 ccc-lean/leanweb；MIT，見 ../LICENSE）。 -/
-package web
+package leanweb
 
 @[default_target]
 lean_lib LeanWeb

@@ -3,10 +3,10 @@
  "packages":
  [{"type": "path",
    "scope": "",
-   "name": "web",
+   "name": "leanweb",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../web",
+   "dir": "../leanweb",
    "copy": false,
    "configFile": "lakefile.lean"}],
  "name": "world",

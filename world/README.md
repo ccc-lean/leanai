@@ -74,7 +74,7 @@ Each environment has its own executable (sharing the presentation utilities in `
 
 ```bash
 cd world
-sh ../web/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
+sh ../leanweb/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
 
 lake exe frozenlake [render_mode] [args]
 lake exe cartpole   [render_mode] [args]

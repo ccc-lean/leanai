@@ -16,10 +16,10 @@ All computation is done in Lean. The repository is a monorepo: the root director
 | `rstat/` | R-like probability & statistics library: d/p/q/r for 15+ distributions, descriptive statistics, `t.test`, binom/prop/chisq/var/cor/wilcox/ks/anova tests, `lm` statistical inference, PCA, Mahalanobis distance, reproducible sampling | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | SVG plotting library styled after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; `showPlots` starts a local HTTP server and displays plots in the browser (GUI) | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | scikit-learn-like machine-learning package: regression, logistic regression, kNN, decision trees, k-means, preprocessing and metrics; `ML.Plot` renders results in the browser via rplot | [`ml/README.md`](ml/README.md) |
-| `web/` | Vendored [LeanWeb](https://github.com/ccc-lean/leanweb) framework: HTTP/1.1 + WebSocket server used by world's browser animation; part of leanai under MIT | [`web/README.md`](web/README.md) |
-| `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via the vendored `web/` LeanWeb package + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
+| `leanweb/` | Vendored [LeanWeb](https://github.com/ccc-lean/leanweb) framework: HTTP/1.1 + WebSocket server used by world's browser animation; part of leanai under MIT | [`leanweb/README.md`](leanweb/README.md) |
+| `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via the vendored `leanweb/` LeanWeb package + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
 
-`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `web` (the LeanWeb framework vendored into `web/`, MIT; its Rust TLS backend is only needed for linking executables, built with `sh web/tls/build.sh`). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
+`lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (the LeanWeb framework vendored into `leanweb/`, MIT; its Rust TLS backend is only needed for linking executables, built with `sh leanweb/tls/build.sh`). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
 
 Naming convention: sub-package folders, Lake packages, and Lean namespaces no longer carry a `lean` suffix:
 
@@ -92,9 +92,9 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
     ├── CartPoleMain.lean   # cartpole executable: ansi/human/none
     └── Main.lean           # world executable: random-policy simulation
 
-├── web/                    # vendored LeanWeb web framework (WebSocket animation; MIT)
+├── leanweb/                # vendored LeanWeb web framework (WebSocket animation; MIT)
     ├── LeanWeb/            # HTTP/1.1 + WebSocket server, Rust-backed TLS
-    ├── lakefile.lean       # package web: lean_lib LeanWeb (+ demo/webapp executables)
+    ├── lakefile.lean       # package leanweb: lean_lib LeanWeb (+ demo/webapp executables)
     └── tls/                # Rust TLS backend (build with `sh tls/build.sh`; only executables need it)
 ```
 
