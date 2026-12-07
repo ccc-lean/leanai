@@ -55,7 +55,7 @@ def main : IO Unit := do
   catch e => results := results.push (← check s!"交易 COMMIT 失敗：{e}" false)
 
   -- 7) 交易 ROLLBACK（SQL 錯誤 → 例外 → 回滾）
-  IO.FS.removeFile "/tmp/leanai_db_test/persist.db"
+  try IO.FS.removeFile "/tmp/leanai_db_test/persist.db" catch _ => pure ()  -- 不存在則略過
   let rollbackOk ← try
     let _ ← conn.transaction fun tx => do
       let _ ← tx.insertRow t2 #[.text "c"]
