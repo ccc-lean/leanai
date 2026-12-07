@@ -16,9 +16,10 @@
 | `rstat/` | 類似 R 的機率統計函式庫：15+ 種分佈 d/p/q/r、描述統計、`t.test`、binom/prop/chisq/var/cor/wilcox/ks/anova 檢定、`lm` 統計推論、PCA、馬氏距離、可重現抽樣 | [`rstat/README.tw.md`](rstat/README.tw.md) |
 | `rplot/` | 類似 R 基本繪圖的 SVG 繪圖函式庫：plot、lines、points、abline、hist、barplot、boxplot；`showPlots` 可啟動本機 HTTP 伺服器並在瀏覽器顯示（GUI） | [`rplot/README.tw.md`](rplot/README.tw.md) |
 | `ml/` | 類似 scikit-learn 的機器學習套件：迴歸、羅吉斯迴歸、kNN、決策樹、k-means、前處理與評分指標；`ML.Plot` 搭配 rplot 把結果畫在瀏覽器 | [`ml/README.tw.md`](ml/README.tw.md) |
-| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole）各有獨立執行檔，`render_mode` 由命令列決定（`ansi` 終端機文字動畫、`human` 經由 leanweb（git submodule）+ WebSocket 在瀏覽器顯示動畫、`none` 只印摘要） | [`world/README.tw.md`](world/README.tw.md) |
+| `web/` | 內嵌的 [LeanWeb](https://github.com/ccc-lean/leanweb) 框架：HTTP/1.1 + WebSocket 伺服器，供 world 的瀏覽器動畫使用；MIT 授權納入 leanai | [`web/README.md`](web/README.md) |
+| `world/` | 類似 Python gym 的強化學習環境：凍湖（FrozenLake）與小車倒立擺（CartPole）各有獨立執行檔，`render_mode` 由命令列決定（`ansi` 終端機文字動畫、`human` 經由內嵌的 `web/` LeanWeb 套件 + WebSocket 在瀏覽器顯示動畫、`none` 只印摘要） | [`world/README.tw.md`](world/README.tw.md) |
 
-`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `lib`（`Tensor.Random` 的亂數核心、`eigC` 所需的複數）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `leanweb`（以 git submodule 放在 `leanweb/`，其 TLS 後端需先 `sh leanweb/tls/build.sh` 用 Rust 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
+`lib` 沒有依賴，可以獨立使用。`nn` 透過 `require tensor from "../tensor"` 依賴 `tensor`；`tensor` 依賴 `lib`（`Tensor.Random` 的亂數核心、`eigC` 所需的複數）；`rstat` 依賴 `tensor`（矩陣運算）與 `lib`（亂數、抽樣）；`rplot` 依賴 `rstat`；`ml` 依賴 `lib`、`tensor`、`rstat` 與 `rplot`；`world` 依賴 `web`（內嵌在 `web/` 的 LeanWeb 框架，MIT；其 Rust TLS 後端只在連結執行檔時需要，以 `sh web/tls/build.sh` 建置），因此這些資料夾必須放在同一層。根目錄的 `lake-manifest.json` 記錄這些本地依賴，需一併提交到 Git。
 
 命名規則：子專案的資料夾、Lake 套件與 Lean 命名空間都不再加 `lean` 後綴，對應如下：
 
@@ -91,7 +92,10 @@
     ├── CartPoleMain.lean   # 執行檔 cartpole：ansi/human/none
     └── Main.lean           # 執行檔 world：隨機策略模擬
 
-leanweb/                    # git submodule：Web 框架（WebSocket 動畫用；TLS 後端需 Rust）
+├── web/                    # 內嵌的 LeanWeb 網頁框架（WebSocket 動畫用；MIT）
+    ├── LeanWeb/            # HTTP/1.1 + WebSocket 伺服器、Rust 後端 TLS
+    ├── lakefile.lean       # 套件 web：lean_lib LeanWeb（+ demo/webapp 執行檔）
+    └── tls/                # Rust TLS 後端（`sh tls/build.sh` 建置；只有執行檔需要）
 ```
 
 ## 環境需求

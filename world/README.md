@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.tw.md)
 
-A reinforcement learning environment library similar to Python's `gym` package. All environments provide `step` (single-step transition), `reward` (reward), and a text-based `render` (rendered as a string), which can be inspected with `#eval` or in the terminal; there is also `World.Animate`, which displays animations in the browser via [leanweb](https://github.com/ccc-lean/leanweb)'s WebSocket.
+A reinforcement learning environment library similar to Python's `gym` package. All environments provide `step` (single-step transition), `reward` (reward), and a text-based `render` (rendered as a string), which can be inspected with `#eval` or in the terminal; there is also `World.Animate`, which displays animations in the browser via the WebSocket of the vendored `web/` package ([LeanWeb](https://github.com/ccc-lean/leanweb)).
 
 ## Contents
 
@@ -74,7 +74,7 @@ Each environment has its own executable (sharing the presentation utilities in `
 
 ```bash
 cd world
-sh ../leanweb/tls/build.sh   # 前置：leanweb 的 TLS 後端（需 Rust；只需一次）
+sh ../web/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
 
 lake exe frozenlake [render_mode] [args]
 lake exe cartpole   [render_mode] [args]
@@ -83,7 +83,7 @@ lake exe cartpole   [render_mode] [args]
 | render_mode | Behavior | Second argument |
 |---|---|---|
 | `ansi` (default) | Terminal text animation (ANSI clear-screen codes redraw frame by frame) | Number of episodes (default 3) |
-| `human` | Browser animation: starts the leanweb WebSocket server, opens the browser automatically, canvas drawn frame by frame | Port (FrozenLake default 8765, CartPole 8766) |
+| `human` | Browser animation: starts the LeanWeb WebSocket server, opens the browser automatically, canvas drawn frame by frame | Port (FrozenLake default 8765, CartPole 8766) |
 | `none` | No rendering; prints a one-line summary at the end of each episode (steps, cumulative reward, result) | Number of episodes (default 3) |
 
 Examples:

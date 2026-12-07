@@ -21,8 +21,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive   # leanweb（world 的瀏覽器動畫依賴）
 
       - name: 快取 elan 工具鏈與建置產物
         uses: actions/cache@v4
@@ -37,7 +35,7 @@ jobs:
             ml/.lake
             nn/.lake
             world/.lake
-            leanweb/.lake
+            web/.lake
           key: lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('**/lakefile.lean', '**/lake-manifest.json') }}
           restore-keys: |
             lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
@@ -92,10 +90,10 @@ jobs:
         run: lake env lean --run tests/Check.lean
         working-directory: ml
 
-      # world 的 animate 執行檔連結 leanweb 的 TLS 後端（GitHub runner 內建 cargo）
-      - name: 建置 leanweb TLS 後端（Rust）
+      # world 的動畫執行檔連結 web（LeanWeb）的 TLS 後端（GitHub runner 內建 cargo）
+      - name: 建置 web TLS 後端（Rust）
         run: sh tls/build.sh
-        working-directory: leanweb
+        working-directory: web
 
       - name: world 動畫伺服器冒煙測試（frozenlake 與 cartpole 的 human 模式）
         run: |
@@ -126,8 +124,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: 安裝 elan
         run: |

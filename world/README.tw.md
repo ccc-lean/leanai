@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.tw.md)
 
-類似 Python `gym` 套件的強化學習環境庫。所有環境都提供 `step`（單步轉移）、`reward`（獎勵）與文字版 `render`（渲染成字串），可用 `#eval` 或終端機檢查；另有 `World.Animate` 透過 [leanweb](https://github.com/ccc-lean/leanweb) 的 WebSocket 把動畫顯示在瀏覽器上。
+類似 Python `gym` 套件的強化學習環境庫。所有環境都提供 `step`（單步轉移）、`reward`（獎勵）與文字版 `render`（渲染成字串），可用 `#eval` 或終端機檢查；另有 `World.Animate` 透過內嵌 `web/` 套件（[LeanWeb](https://github.com/ccc-lean/leanweb)）的 WebSocket 把動畫顯示在瀏覽器上。
 
 ## 內容
 
@@ -74,7 +74,7 @@ IO.println (← env2.render)
 
 ```bash
 cd world
-sh ../leanweb/tls/build.sh   # 前置：leanweb 的 TLS 後端（需 Rust；只需一次）
+sh ../web/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
 
 lake exe frozenlake [render_mode] [參數]
 lake exe cartpole   [render_mode] [參數]
@@ -83,7 +83,7 @@ lake exe cartpole   [render_mode] [參數]
 | render_mode | 行為 | 第二參數 |
 |---|---|---|
 | `ansi`（預設） | 終端機文字動畫（ANSI 清屏碼逐幀重繪） | 回合數（預設 3） |
-| `human` | 瀏覽器動畫：啟動 leanweb WebSocket 伺服器、自動開瀏覽器，canvas 逐幀繪製 | 埠號（FrozenLake 預設 8765、CartPole 8766） |
+| `human` | 瀏覽器動畫：啟動 LeanWeb WebSocket 伺服器、自動開瀏覽器，canvas 逐幀繪製 | 埠號（FrozenLake 預設 8765、CartPole 8766） |
 | `none` | 不渲染，每回合結束印一行摘要（步數、累計獎勵、結果） | 回合數（預設 3） |
 
 範例：
