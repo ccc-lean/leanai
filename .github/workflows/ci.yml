@@ -79,6 +79,12 @@ jobs:
       - name: 建置 leanweb TLS 後端（Rust）
         run: sh leanweb/tls/build.sh
 
+      - name: agent 套件（離線測試 + CLI 冒煙）
+        run: |
+          lake build agent
+          lake env lean --run agent/tests/Check.lean
+          lake exe agent --help
+
       - name: world 動畫伺服器冒煙測試（frozenlake 與 cartpole 的 human 模式）
         run: |
           lake build frozenlake cartpole

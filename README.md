@@ -4,9 +4,9 @@
 
 [![CI/CD](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml/badge.svg)](https://github.com/ccc-lean/leanai/actions/workflows/ci.yml)
 
-`leanai` consists of seven sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
+`leanai` consists of eight sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
 
-All computation is done in Lean. The repository is a monorepo: the root directory is a single Lake package `leanai` that declares one `lean_lib` per sub-package (via `srcDir`), and provides the entry module `Leanai.lean` (`import Leanai` brings in everything at once). This means downstream projects only ever `require leanai` — no package-name collisions. The folders and namespaces are:
+All computation is done in Lean. The repository is a monorepo: the root directory is a single Lake package `leanai` that declares one `lean_lib` per sub-package (via `srcDir`), and provides the entry module `Leanai.lean` (`import Leanai` brings in everything at once, including the agent). This means downstream projects only ever `require leanai` — no package-name collisions. The folders and namespaces are:
 
 | Package | Description | Details |
 |---|---|---|
@@ -17,6 +17,7 @@ All computation is done in Lean. The repository is a monorepo: the root director
 | `rplot/` | SVG plotting library styled after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; `showPlots` starts a local HTTP server and displays plots in the browser (GUI) | [`rplot/README.md`](rplot/README.md) |
 | `ml/` | scikit-learn-like machine-learning package: regression, logistic regression, kNN, decision trees, k-means, preprocessing and metrics; `ML.Plot` renders results in the browser via rplot | [`ml/README.md`](ml/README.md) |
 | `leanweb/` | Vendored [LeanWeb](https://github.com/ccc-lean/leanweb) framework: HTTP/1.1 + WebSocket server used by world's browser animation; part of leanai under MIT | [`leanweb/README.md`](leanweb/README.md) |
+| `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions over HTTPS (NVIDIA `z-ai/glm-5.3-flash`, MiniMax `MiniMax-M3`; keys via `NVIDIA_API_KEY`/`MINIMAX_API_KEY`), tool use (bash/read/write/list_dir) with confirmation, REPL and one-shot modes | [`agent/README.md`](agent/README.md) |
 | `world/` | Python-gym-like reinforcement-learning environments: FrozenLake and CartPole each have a standalone executable whose `render_mode` is chosen on the command line (`ansi` terminal text animation, `human` browser animation via the vendored `leanweb/` LeanWeb package + WebSocket, `none` summary only) | [`world/README.md`](world/README.md) |
 
 `lib` has no dependencies and can be used standalone. `nn` depends on `tensor` via `require tensor from "../tensor"`; `tensor` depends on `lib` (the RNG core for `Tensor.Random`, complex numbers for `eigC`); `rstat` depends on `tensor` (matrix ops) and `lib` (RNG, sampling); `rplot` depends on `rstat`; `ml` depends on `lib`, `tensor`, `rstat`, and `rplot`; `world` depends on `leanweb` (the LeanWeb framework vendored into `leanweb/`, MIT; its Rust TLS backend is only needed for linking executables, built with `sh leanweb/tls/build.sh`). All of these folders must therefore sit side by side. The root `lake-manifest.json` records these local dependencies and must be committed to Git.
@@ -130,6 +131,8 @@ Run these from the repository root (Lake resolves modules and executables of sub
 | ml structural tests | `lake env lean --run ml/tests/Check.lean` | seconds |
 | world text-environment demo | `lake env lean world/Demo.lean` | seconds |
 | world random-policy simulation | `lake exe world 5` | seconds |
+| coding agent (one-shot, needs API key) | `lake exe agent "列出 agent/ 目錄"` | seconds–minutes |
+| coding agent REPL | `lake exe agent` (env keys required) | interactive |
 | character-level GPT | `lake exe gpt nn/input.txt 4000` | ~1 min |
 | MNIST (MLP) | `lake exe mnist mlp 1000 60000` | ~3 min |
 | MNIST (CNN) | `lake exe mnist cnn 1000 10000` | ~10 min |

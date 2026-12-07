@@ -25,6 +25,7 @@ lean_lib RPlot where srcDir := "rplot"
 lean_lib ML where srcDir := "ml"
 lean_lib World where srcDir := "world"
 lean_lib LeanWeb where srcDir := "leanweb"
+lean_lib Agent where srcDir := "agent"
 
 lean_exe gpt where
   root := `GptMain
@@ -47,3 +48,8 @@ lean_exe cartpole where
 lean_exe world where
   root := `WorldMain
   srcDir := "world"
+
+lean_exe agent where
+  root := `AgentMain
+  srcDir := "agent"
+  moreLinkArgs := tlsLinkArgs
