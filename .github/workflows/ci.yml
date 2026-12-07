@@ -31,7 +31,6 @@ jobs:
             ~/.elan
             .lake
             lib/.lake
-            complex/.lake
             tensor/.lake
             rstat/.lake
             rplot/.lake
@@ -62,9 +61,12 @@ jobs:
         run: lake env lean --run Demo.lean
         working-directory: tensor
 
-      - name: complex Demo
-        run: lake env lean Demo.lean
-        working-directory: complex
+      - name: lib 示範（亂數、ZIP、複數）
+        run: |
+          lake env lean --run RngDemo.lean
+          lake env lean --run ZipDemo.lean
+          lake env lean ComplexDemo.lean
+        working-directory: lib
 
       - name: world Demo
         run: lake env lean Demo.lean
