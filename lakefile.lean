@@ -1,16 +1,49 @@
 import Lake
 open Lake DSL
 
-package «Leanai» where
+/-- leanai 單一套件：多個 lean_lib（資料夾即模組根，以 srcDir 指向各子目錄），
+    下游只需 `require leanai`，不會有套件名衝突。 -/
+package leanai where
   version := v!"0.1.0"
 
-require lib from "lib"
-require tensor from "tensor"
-require rstat from "rstat"
-require nn from "nn"
-require rplot from "rplot"
-require ml from "ml"
-require world from "world"
+/-- TLS 後端（leanweb/tls，rustls）的連結參數。需先 `sh leanweb/tls/build.sh`；
+    只有執行檔需要連結，函式庫本身是純 Lean。 -/
+def tlsLinkArgs : Array String :=
+  let base := #["-Lleanweb/tls/build", "-Lleanweb/tls/target/release",
+    "-lleanweb_tls_shim", "-lleantls"]
+  -- Linux（glibc）需要明確連結 pthread、dl、m；macOS 的 libSystem 已包含這些符號。
+  if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
 @[default_target]
-lean_lib «Leanai» where
+lean_lib Leanai
+
+lean_lib Lib where srcDir := "lib"
+lean_lib Tensor where srcDir := "tensor"
+lean_lib NN where srcDir := "nn"
+lean_lib RStat where srcDir := "rstat"
+lean_lib RPlot where srcDir := "rplot"
+lean_lib ML where srcDir := "ml"
+lean_lib World where srcDir := "world"
+lean_lib LeanWeb where srcDir := "leanweb"
+
+lean_exe gpt where
+  root := `GptMain
+  srcDir := "nn"
+
+lean_exe mnist where
+  root := `MnistMain
+  srcDir := "nn"
+
+lean_exe frozenlake where
+  root := `FrozenLakeMain
+  srcDir := "world"
+  moreLinkArgs := tlsLinkArgs
+
+lean_exe cartpole where
+  root := `CartPoleMain
+  srcDir := "world"
+  moreLinkArgs := tlsLinkArgs
+
+lean_exe world where
+  root := `WorldMain
+  srcDir := "world"

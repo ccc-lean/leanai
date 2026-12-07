@@ -28,14 +28,6 @@ jobs:
           path: |
             ~/.elan
             .lake
-            lib/.lake
-            tensor/.lake
-            rstat/.lake
-            rplot/.lake
-            ml/.lake
-            nn/.lake
-            world/.lake
-            leanweb/.lake
           key: lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('**/lakefile.lean', '**/lake-manifest.json') }}
           restore-keys: |
             lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-

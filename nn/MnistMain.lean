@@ -13,8 +13,8 @@ def main (args : List String) : IO Unit := do
   let which := args.headD "mlp"
   let steps := (args.getD 1 "1000").toNat!
   let ntrainArg := (args.getD 2 "60000").toNat!
-  let train ← loadMnist "data/train-images-idx3-ubyte" "data/train-labels-idx1-ubyte"
-  let test ← loadMnist "data/t10k-images-idx3-ubyte" "data/t10k-labels-idx1-ubyte"
+  let train ← loadMnist "nn/data/train-images-idx3-ubyte" "nn/data/train-labels-idx1-ubyte"
+  let test ← loadMnist "nn/data/t10k-images-idx3-ubyte" "nn/data/t10k-labels-idx1-ubyte"
   let ntrain := min ntrainArg train.count
   let model := if which == "cnn" then cnnModel 8 else mlpModel 64
   let acfg : AdamCfg := { lr := 0.002 }
