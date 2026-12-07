@@ -48,10 +48,10 @@ open Complex
 ## 執行方式
 
 ```bash
-cd lib
-lake env lean RngDemo.lean      # 亂數示範
-lake env lean ZipDemo.lean      # ZIP 示範（會寫 /tmp/lib_zip_demo.zip，Python zipfile 可讀）
-lake env lean ComplexDemo.lean  # 複數示範
+# 在儲存庫根目錄執行
+lake env lean --run lib/RngDemo.lean      # 亂數示範
+lake env lean --run lib/ZipDemo.lean      # ZIP 示範（會寫 /tmp/lib_zip_demo.zip，Python zipfile 可讀）
+lake env lean lib/ComplexDemo.lean        # 複數示範
 ```
 
 ## 備註

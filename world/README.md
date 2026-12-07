@@ -30,10 +30,10 @@ open World.FrozenLake (defaultGrid)
 ## Inspection Commands
 
 ```bash
-# 文字示範（凍湖成功／失敗路線、打滑、倒立擺推到底與平衡策略、render_mode）
-lake env lean Demo.lean
+# from the repository root
+lake env lean world/Demo.lean   # text demo (routes, slipping, balancing, render_mode)
 
-# 執行檔：隨機策略模擬（預設 5 回合）
+# random-policy simulation (default 5 episodes)
 lake exe world 5
 ```
 
@@ -73,9 +73,9 @@ and `close` keeps the interface.
 Each environment has its own executable (sharing the presentation utilities in `World/WebAnim.lean`); usage is the same:
 
 ```bash
-cd world
-sh ../leanweb/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
+sh leanweb/tls/build.sh    # requires Rust (cargo); only needed once
 
+# from the repository root
 lake exe frozenlake [render_mode] [args]
 lake exe cartpole   [render_mode] [args]
 ```

@@ -48,44 +48,36 @@ jobs:
         run: lake build
 
       - name: tensor Demo
-        run: lake env lean --run Demo.lean
-        working-directory: tensor
+        run: lake env lean --run tensor/Demo.lean
 
       - name: lib 示範（亂數、ZIP、複數）
         run: |
-          lake env lean --run RngDemo.lean
-          lake env lean --run ZipDemo.lean
-          lake env lean ComplexDemo.lean
-        working-directory: lib
+          lake env lean --run lib/RngDemo.lean
+          lake env lean --run lib/ZipDemo.lean
+          lake env lean lib/ComplexDemo.lean
 
       - name: world Demo
-        run: lake env lean Demo.lean
-        working-directory: world
+        run: lake env lean world/Demo.lean
 
       - name: nn Demo（線性迴歸、XOR、minibatch、dropout 梯度檢查）
-        run: lake env lean Demo.lean
-        working-directory: nn
+        run: lake env lean nn/Demo.lean
 
       - name: nn gpt 冒煙測試（200 步）
-        run: lake exe gpt input.txt 200
-        working-directory: nn
+        run: lake exe gpt nn/input.txt 200
 
       - name: nn 模型檔（.pt）測試與 PyTorch 互通
         run: |
           pip3 install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          lake env lean --run tests/Check.lean
-          python3 tests/pt_cross.py
-          lake env lean --run tests/LoadTorch.lean
-        working-directory: nn
+          lake env lean --run nn/tests/Check.lean
+          python3 nn/tests/pt_cross.py
+          lake env lean --run nn/tests/LoadTorch.lean
 
       - name: ml 測試（40 項結構性檢查）
-        run: lake env lean --run tests/Check.lean
-        working-directory: ml
+        run: lake env lean --run ml/tests/Check.lean
 
       # world 的動畫執行檔連結 leanweb 的 TLS 後端（GitHub runner 內建 cargo）
       - name: 建置 leanweb TLS 後端（Rust）
-        run: sh tls/build.sh
-        working-directory: leanweb
+        run: sh leanweb/tls/build.sh
 
       - name: world 動畫伺服器冒煙測試（frozenlake 與 cartpole 的 human 模式）
         run: |
@@ -96,17 +88,14 @@ jobs:
           curl -sf http://127.0.0.1:8797/ > /dev/null && echo "frozenlake human OK"
           curl -sf http://127.0.0.1:8798/ > /dev/null && echo "cartpole human OK"
           kill %1 %2
-        working-directory: world
 
       - name: rplot 測試
-        run: lake env lean --run tests/Check.lean
-        working-directory: rplot
+        run: lake env lean --run rplot/tests/Check.lean
 
       - name: rstat 測試（與 SciPy 參考值比對）
         run: |
           pip3 install --quiet scipy
-          sh tests/run_check.sh
-        working-directory: rstat
+          sh rstat/tests/run_check.sh
 
   release:
     name: 建立 GitHub Release

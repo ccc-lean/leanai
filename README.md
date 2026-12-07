@@ -6,7 +6,7 @@
 
 `leanai` consists of seven sub-packages: `lib` (general utilities, including complex numbers), `tensor` (arrays), `nn` (neural networks), `rstat` (probability & statistics), `rplot` (plotting), `ml` (machine learning), and `world` (reinforcement-learning environments).
 
-All computation is done in Lean. The repository is a monorepo: the root directory is a top-level Lake package `Leanai` that `require`s the seven sub-packages via local paths and provides the entry module `Leanai.lean` (`import Leanai` brings in all seven at once). Each sub-package keeps its own `lakefile`; the folders and package names are:
+All computation is done in Lean. The repository is a monorepo: the root directory is a single Lake package `leanai` that declares one `lean_lib` per sub-package (via `srcDir`), and provides the entry module `Leanai.lean` (`import Leanai` brings in everything at once). This means downstream projects only ever `require leanai` — no package-name collisions. The folders and namespaces are:
 
 | Package | Description | Details |
 |---|---|---|
@@ -37,29 +37,22 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
 
 ```
 (root)
-├── lakefile.lean           # root package Leanai: requires the seven sub-packages
-├── lake-manifest.json      # root package lock file
+├── lakefile.lean           # single package 'leanai': one lean_lib per sub-directory (srcDir)
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
 ├── Leanai.lean             # entry point: imports Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # this file
-├── lib/                    # general utilities (PCG32 RNG, ZIP, complex numbers)
-│   ├── lakefile.lean
-│   ├── lean-toolchain
+├── lib/                    # general utilities (PCG32 RNG, ZIP, complex numbers); sources in Lib/
 │   ├── Lib.lean
 │   ├── Lib/                # Rng.lean, Zip.lean, Complex.lean (moved in from the former complex/)
 │   ├── RngDemo.lean
 │   ├── ZipDemo.lean
 │   └── ComplexDemo.lean
 ├── tensor/                 # array library
-│   ├── lakefile.lean
-│   ├── lean-toolchain      # leanprover/lean4:v4.36.0
 │   ├── Tensor.lean
 │   ├── Tensor/             # Core, Ops, Linalg, Shape, UFunc, Matrix, Decomp, CMatrix, Numerics, AutoDiff, Sparse, View, Random
 │   └── Demo.lean
 ├── nn/                     # autodiff, neural networks, examples
 │   ├── README.md           # full nn documentation and training results
-│   ├── lakefile.lean
-│   ├── lean-toolchain
 │   ├── NN/                 # library sources
 │   ├── Demo.lean           # linear regression, XOR, gradient check
 │   ├── GptMain.lean        # gpt executable: character-level GPT
@@ -84,8 +77,6 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
 │   └── PlotDemo.lean       # plots training results in the browser
 └── world/                  # RL environments (gym-style API, text rendering)
     ├── README.md
-    ├── lakefile.lean
-    ├── lean-toolchain
     ├── World/              # FrozenLake, CartPole, Env (render_mode), WebAnim (presentation helpers)
     ├── Demo.lean           # text demo (routes, slipping, balancing, render_mode)
     ├── FrozenLakeMain.lean # frozenlake executable: ansi/human/none (exe root must be outside the lib)
@@ -94,7 +85,7 @@ Naming convention: sub-package folders, Lake packages, and Lean namespaces no lo
 
 ├── leanweb/                # vendored LeanWeb web framework (WebSocket animation; MIT)
     ├── LeanWeb/            # HTTP/1.1 + WebSocket server, Rust-backed TLS
-    ├── lakefile.lean       # package leanweb: lean_lib LeanWeb (+ demo/webapp executables)
+    ├── lakefile.lean       # unused remnants removed; the lib is declared in the root lakefile
     └── tls/                # Rust TLS backend (build with `sh tls/build.sh`; only executables need it)
 ```
 
@@ -126,22 +117,22 @@ Run these from the repository root (Lake resolves modules and executables of sub
 
 | Example | Command | Approx. time |
 |---|---|---|
-| tensor array ops | `cd tensor && lake env lean --run Demo.lean` | seconds |
-| lib RNG demo | `cd lib && lake env lean --run RngDemo.lean` | seconds |
-| lib ZIP demo | `cd lib && lake env lean --run ZipDemo.lean` | seconds |
-| lib complex numbers | `cd lib && lake env lean ComplexDemo.lean` | seconds |
+| tensor array ops | `lake env lean --run tensor/Demo.lean` | seconds |
+| lib RNG demo | `lake env lean --run lib/RngDemo.lean` | seconds |
+| lib ZIP demo | `lake env lean --run lib/ZipDemo.lean` | seconds |
+| lib complex numbers | `lake env lean lib/ComplexDemo.lean` | seconds |
 | nn autodiff & XOR | `lake env lean nn/Demo.lean` | ~20 s |
 | rstat descriptive stats & t-test | `lake env lean --run rstat/Demo.lean` | ~20 s |
-| rplot plotting demo | `cd rplot && lake env lean --run examples/Demo.lean` | seconds |
-| rplot browser GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean` (Ctrl-C to exit) | seconds |
-| ml machine-learning demo | `lake env lean --run ml/Demo.lean` (at root) or `cd ml && lake env lean --run Demo.lean` | seconds |
-| ml plotting (browser) | `cd ml && lake env lean --run PlotDemo.lean` (Ctrl-C to exit) | seconds |
-| ml structural tests | `cd ml && lake env lean --run tests/Check.lean` | seconds |
+| rplot plotting demo | `lake env lean --run rplot/examples/Demo.lean` | seconds |
+| rplot browser GUI | `lake env lean --run rplot/examples/GuiDemo.lean` (Ctrl-C to exit) | seconds |
+| ml machine-learning demo | `lake env lean --run ml/Demo.lean` | seconds |
+| ml plotting (browser) | `lake env lean --run ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
+| ml structural tests | `lake env lean --run ml/tests/Check.lean` | seconds |
 | world text-environment demo | `lake env lean world/Demo.lean` | seconds |
-| world random-policy simulation | `cd world && lake exe world 5` | seconds |
-| character-level GPT | `cd nn && lake exe gpt input.txt 4000` | ~1 min |
-| MNIST (MLP) | `cd nn && lake exe mnist mlp 1000 60000` | ~3 min |
-| MNIST (CNN) | `cd nn && lake exe mnist cnn 1000 10000` | ~10 min |
+| world random-policy simulation | `lake exe world 5` | seconds |
+| character-level GPT | `lake exe gpt nn/input.txt 4000` | ~1 min |
+| MNIST (MLP) | `lake exe mnist mlp 1000 60000` | ~3 min |
+| MNIST (CNN) | `lake exe mnist cnn 1000 10000` | ~10 min |
 
 For parameters, expected outputs, and measured training results of each example, see [`nn/README.md`](nn/README.md).
 
@@ -173,7 +164,7 @@ The feature roadmap of tensor relative to NumPy/SciPy (fully completed) is in [`
 
 ## Troubleshooting
 
-- **`no configuration file ... lakefile`**: `lake` must be run in a directory containing `lakefile.lean` (the root or a sub-package folder).
+- **`no configuration file ... lakefile`**: `lake` must be run at the repository root (the single package).
 - **tensor not found**: make sure `tensor/` and `nn/` are side by side and that you ran `lake update` at the root to generate `lake-manifest.json`.
 - **`lake exe mnist` file not found**: run it inside `nn/`; the program reads `data/` via a relative path.
 - **Version errors**: confirm `lean --version` is 4.36.0.

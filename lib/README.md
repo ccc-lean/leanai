@@ -48,10 +48,10 @@ open Complex
 ## How to Run
 
 ```bash
-cd lib
-lake env lean RngDemo.lean      # RNG demo
-lake env lean ZipDemo.lean      # ZIP demo (also writes /tmp/lib_zip_demo.zip, readable by Python zipfile)
-lake env lean ComplexDemo.lean  # complex number demo
+# from the repository root
+lake env lean --run lib/RngDemo.lean      # RNG demo
+lake env lean --run lib/ZipDemo.lean      # ZIP demo (also writes /tmp/lib_zip_demo.zip, readable by Python zipfile)
+lake env lean lib/ComplexDemo.lean        # complex number demo
 ```
 
 ## Notes

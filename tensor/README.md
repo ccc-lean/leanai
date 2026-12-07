@@ -46,8 +46,8 @@ def a : NDArray Float := (NDArray.ofList2D [[1.0, 2.0], [3.0, 4.0]]).toOption.ge
 ## How to Run
 
 ```bash
-cd tensor
-lake env lean Demo.lean     # full demo: shapes, broadcasting, linalg, decompositions, eigC, autodiff, sparse, views, random
+# from the repository root
+lake env lean --run tensor/Demo.lean   # full demo: shapes, broadcasting, linalg, decompositions, eigC, autodiff, sparse, views, random
 ```
 
 ## Notes

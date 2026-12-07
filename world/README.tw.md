@@ -30,10 +30,10 @@ open World.FrozenLake (defaultGrid)
 ## 檢查指令
 
 ```bash
-# 文字示範（凍湖成功／失敗路線、打滑、倒立擺推到底與平衡策略、render_mode）
-lake env lean Demo.lean
+# 在儲存庫根目錄執行
+lake env lean world/Demo.lean   # 文字示範（路線、打滑、平衡策略、render_mode）
 
-# 執行檔：隨機策略模擬（預設 5 回合）
+# 隨機策略模擬（預設 5 回合）
 lake exe world 5
 ```
 
@@ -73,9 +73,9 @@ IO.println (← env2.render)
 兩個環境各有獨立執行檔（共用 `World/WebAnim.lean` 的呈現工具），用法相同：
 
 ```bash
-cd world
-sh ../leanweb/tls/build.sh    # 前置：web 的 TLS 後端（需 Rust；只需一次）
+sh leanweb/tls/build.sh   # 前置：leanweb 的 TLS 後端（需 Rust；只需一次）
 
+# 在儲存庫根目錄執行
 lake exe frozenlake [render_mode] [參數]
 lake exe cartpole   [render_mode] [參數]
 ```

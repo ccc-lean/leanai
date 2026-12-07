@@ -46,8 +46,8 @@ def a : NDArray Float := (NDArray.ofList2D [[1.0, 2.0], [3.0, 4.0]]).toOption.ge
 ## 執行方式
 
 ```bash
-cd tensor
-lake env lean Demo.lean     # 完整示範：形狀、廣播、線性代數、分解、eigC、自動微分、稀疏、View、隨機
+# 在儲存庫根目錄執行
+lake env lean --run tensor/Demo.lean   # 完整示範：形狀、廣播、線性代數、分解、eigC、自動微分、稀疏、View、隨機
 ```
 
 ## 備註

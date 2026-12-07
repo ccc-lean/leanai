@@ -6,7 +6,7 @@
 
 專案名稱為 `leanai`，由七個子專案組成：`lib`（通用工具，含複數）、`tensor`（陣列）、`nn`（神經網路）、`rstat`（機率統計）、`rplot`（繪圖）、`ml`（機器學習）、`world`（強化學習環境）。
 
-全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是一個總 Lake 套件 `Leanai`，透過本地路徑 `require` 七個子套件，並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部七個部分）。各子專案保留自己的 `lakefile`，對應資料夾與套件名稱如下：
+全部計算都在 Lean 內完成。本儲存庫採 monorepo 結構：根目錄是**單一** Lake 套件 `leanai`，為每個子領域宣告一個 `lean_lib`（以 `srcDir` 指向各資料夾），並提供總入口模組 `Leanai.lean`（`import Leanai` 即可一次引入全部）。下游專案只需 `require leanai`，不會發生套件名衝突。資料夾與命名空間對應如下：
 
 | 套件 | 說明 | 詳細文件 |
 |---|---|---|
@@ -37,14 +37,12 @@
 
 ```
 (根目錄)
-├── lakefile.lean           # 根套件 Leanai：require 七個子套件
+├── lakefile.lean           # 單一套件 leanai：每個子資料夾一個 lean_lib（srcDir）
 ├── lake-manifest.json      # 根套件的依賴鎖定檔
 ├── lean-toolchain          # leanprover/lean4:v4.36.0
 ├── Leanai.lean             # 總入口：import Lib / Tensor / Complex / NN / RStat / RPlot / ML / World
 ├── README.md               # 本文件（英文版；繁中版為 README.tw.md）
-├── lib/                    # 通用工具（PCG32 亂數、ZIP、複數）
-│   ├── lakefile.lean
-│   ├── lean-toolchain
+├── lib/                    # 通用工具（PCG32 亂數、ZIP、複數）；原始碼在 Lib/
 │   ├── Lib.lean
 │   ├── Lib/                # Rng.lean、Zip.lean、Complex.lean（原 complex/ 套件併入）
 │   ├── RngDemo.lean
@@ -58,8 +56,6 @@
 │   └── Demo.lean
 ├── nn/                     # 自動微分、神經網路、範例
 │   ├── README.md           # nn 的完整說明與訓練結果（README.tw.md 為中文版）
-│   ├── lakefile.lean
-│   ├── lean-toolchain
 │   ├── NN/                 # 函式庫原始碼
 │   ├── Demo.lean           # 線性迴歸、XOR、梯度檢查
 │   ├── GptMain.lean        # 執行檔 gpt：字元級 GPT
@@ -84,8 +80,6 @@
 │   └── PlotDemo.lean       # 訓練後畫圖並在瀏覽器顯示
 └── world/                  # 強化學習環境（gym 風格 API，文字渲染）
     ├── README.md
-    ├── lakefile.lean
-    ├── lean-toolchain
     ├── World/              # FrozenLake（凍湖）、CartPole（小車倒立擺）、Env（render_mode）、WebAnim（呈現工具）
     ├── Demo.lean           # 文字示範（路線、打滑、平衡策略、render_mode）
     ├── FrozenLakeMain.lean # 執行檔 frozenlake：ansi/human/none（root 需在 lib 外）
@@ -94,7 +88,7 @@
 
 ├── leanweb/                # 內嵌的 LeanWeb 網頁框架（WebSocket 動畫用；MIT）
     ├── LeanWeb/            # HTTP/1.1 + WebSocket 伺服器、Rust 後端 TLS
-    ├── lakefile.lean       # 套件 leanweb：lean_lib LeanWeb（+ demo/webapp 執行檔）
+    ├── lakefile.lean       # （未使用；leanweb 的 lib 由根 lakefile 宣告）
     └── tls/                # Rust TLS 後端（`sh tls/build.sh` 建置；只有執行檔需要）
 ```
 
@@ -126,22 +120,22 @@ lake build                        # 在儲存庫根目錄編譯全部七個子�
 
 | 範例 | 指令 | 大約耗時 |
 |---|---|---|
-| tensor 陣列運算 | `cd tensor && lake env lean --run Demo.lean` | 數秒 |
-| lib 亂數示範 | `cd lib && lake env lean --run RngDemo.lean` | 數秒 |
-| lib ZIP 示範 | `cd lib && lake env lean --run ZipDemo.lean` | 數秒 |
-| lib 複數運算 | `cd lib && lake env lean ComplexDemo.lean` | 數秒 |
+| tensor 陣列運算 | `lake env lean --run tensor/Demo.lean` | 數秒 |
+| lib 亂數示範 | `lake env lean --run lib/RngDemo.lean` | 數秒 |
+| lib ZIP 示範 | `lake env lean --run lib/ZipDemo.lean` | 數秒 |
+| lib 複數運算 | `lake env lean lib/ComplexDemo.lean` | 數秒 |
 | nn 自動微分與 XOR | `lake env lean nn/Demo.lean` | 約 20 秒 |
 | rstat 描述統計與 t 檢定 | `lake env lean --run rstat/Demo.lean` | 約 20 秒 |
-| rplot 繪圖範例 | `cd rplot && lake env lean --run examples/Demo.lean` | 數秒 |
-| rplot 瀏覽器 GUI | `cd rplot && lake env lean --run examples/GuiDemo.lean`（Ctrl-C 結束） | 數秒 |
-| ml 機器學習示範 | `lake env lean --run ml/Demo.lean`（在根目錄）或 `cd ml && lake env lean --run Demo.lean` | 數秒 |
-| ml 繪圖（瀏覽器） | `cd ml && lake env lean --run PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
-| ml 結構性測試 | `cd ml && lake env lean --run tests/Check.lean` | 數秒 |
+| rplot 繪圖範例 | `lake env lean --run rplot/examples/Demo.lean` | 數秒 |
+| rplot 瀏覽器 GUI | `lake env lean --run rplot/examples/GuiDemo.lean`（Ctrl-C 結束） | 數秒 |
+| ml 機器學習示範 | `lake env lean --run ml/Demo.lean` | 數秒 |
+| ml 繪圖（瀏覽器） | `lake env lean --run ml/PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
+| ml 結構性測試 | `lake env lean --run ml/tests/Check.lean` | 數秒 |
 | world 文字環境示範 | `lake env lean world/Demo.lean` | 數秒 |
-| world 隨機策略模擬 | `cd world && lake exe world 5` | 數秒 |
-| 字元級 GPT | `cd nn && lake exe gpt input.txt 4000` | 約 1 分鐘 |
-| MNIST（MLP） | `cd nn && lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
-| MNIST（CNN） | `cd nn && lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
+| world 隨機策略模擬 | `lake exe world 5` | 數秒 |
+| 字元級 GPT | `lake exe gpt nn/input.txt 4000` | 約 1 分鐘 |
+| MNIST（MLP） | `lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
+| MNIST（CNN） | `lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
 
 每個範例的參數說明、預期輸出與實測的訓練結果，請見 [`nn/README.tw.md`](nn/README.tw.md)。
 
@@ -173,7 +167,7 @@ tensor 相對 NumPy/SciPy 的功能藍圖（已全部完成）見 [`doc/roadmap1
 
 ## 疑難排解
 
-- **`no configuration file ... lakefile`**：`lake` 必須在含有 `lakefile.lean` 的目錄下執行（根目錄或各子套件資料夾）。
+- **`no configuration file ... lakefile`**：`lake` 必須在儲存庫根目錄（唯一套件）下執行。
 - **找不到 tensor**：確認 `tensor/` 與 `nn/` 位於同一層，且在根目錄執行過 `lake update` 產生 `lake-manifest.json`。
 - **`lake exe mnist` 找不到檔案**：在 `nn/` 目錄下執行，程式以相對路徑 `data/` 讀取資料。
 - **版本錯誤**：確認 `lean --version` 為 4.36.0。
