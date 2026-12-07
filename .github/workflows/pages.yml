@@ -33,6 +33,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: doc/website
+      # artifact API 有短暫的一致性延遲：等幾秒再部署，避免 "No artifacts named github-pages"
+      - name: 等待 artifact 註冊
+        run: sleep 10
       - id: deployment
         name: 部署
         uses: actions/deploy-pages@v4
