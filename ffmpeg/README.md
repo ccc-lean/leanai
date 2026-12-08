@@ -43,7 +43,27 @@ Movie.stripAudio "in.mp4" "silent.mp4"
 All operations return `IO (Except String Unit)`; tools missing → descriptive error
 with install instructions.
 
-## Building (FFI phases)
+## API (Phases 2–3: libav FFI + tensors)
 
-`sh ffmpeg/build.sh` compiles the C shim against libav (pkg-config).
+Build the C shim first (`sh ffmpeg/build.sh`), then link executables with `ffmpegLinkArgs`.
+
+```lean
+import FFmpeg
+open FFmpeg
+
+-- 逐畫格解碼（swscale 縮放 / 灰階）
+let h ← Frame.openVideo "cat.mp4"
+let some f ← Frame.next h .rgba 224 224 | pure ()
+let some g ← Frame.next h .gray8 0 0 | pure ()
+
+-- 抽幀序列：startSec、count、fps、gray、目標尺寸
+let fs ← Frame.readFrames "cat.mp4" 0.0 30 15 true 32 32
+
+-- 畫格 → IR.Tensor（可餵 irnn / MPS GPU）
+let t ← Frame.toTensorRGB f          -- [H,W,3]，f32 0~1
+let v ← Frame.toFlatTensor g         -- [1, N]
+let batch ← framesToTensor fs        -- [T,H,W,C]
+```
+
+`lake exe videomlp`：影片 → 12 幀（32×32 灰階）→ IR.Tensor → irnn MLP 推論。
 

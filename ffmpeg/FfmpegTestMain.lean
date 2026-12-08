@@ -175,6 +175,45 @@ def main : IO UInt32 := do
     results := results.push (← check s!"全片解碼：約 90 幀（得 {fs.size}）"
       (fs.size >= 85 && fs.size <= 95))
 
+  -- ── 第三階段：張量互通 ──
+  -- 合成 RGBA 畫格（1x2：紅、綠）
+  let rgbaBytes : ByteArray := ByteArray.mk (#[255, 0, 0, 255, 0, 255, 0, 255])
+  let synthRgba : Frame := { index := 1, width := 2, height := 1, ptsMs := 0, data := rgbaBytes }
+  match Frame.toTensorRGB synthRgba with
+  | .ok t =>
+    results := results.push (← check "toTensorRGB：[H,W,3] 與 0~1 值"
+      (t.shape == #[1, 2, 3] && t.data == #[1.0, 0.0, 0.0, 0.0, 1.0, 0.0]))
+  | .error _ => results := results.push (← check "toTensorRGB" false)
+  -- 合成灰階畫格（2x1：128, 0）
+  let grayBytes : ByteArray := ByteArray.mk (#[128, 0])
+  let synthGray : Frame := { index := 1, width := 2, height := 1, ptsMs := 0, data := grayBytes }
+  match Frame.toTensorGray synthGray with
+  | .ok t =>
+    results := results.push (← check "toTensorGray：值 = 128/255"
+      (t.shape == #[1, 2] && Float.abs (t.data.getD 0 0 - 128.0 / 255.0) < 1.0e-6
+        && t.data.getD 1 0 == 0.0))
+  | .error _ => results := results.push (← check "toTensorGray" false)
+  -- framesToTensor：兩個相同灰階畫格 → [2,1,2,1]
+  match framesToTensor #[synthGray, synthGray] with
+  | .ok t =>
+    results := results.push (← check "framesToTensor：[T,H,W,C]"
+      (t.shape == #[2, 1, 2, 1] && t.data.size == 4))
+  | .error _ => results := results.push (← check "framesToTensor" false)
+  -- 整合：從測試影片抽 32x32 灰階 → toFlatTensor [1,1024]，值域 0~1
+  match ← Frame.readFrames tv 0.0 1 6 true 32 32 with
+  | .ok fs =>
+    if fs.isEmpty then
+      results := results.push (← check "toFlatTensor：抽幀" false)
+    else
+      let f := fs.getD 0 default
+      match Frame.toFlatTensor f with
+      | .ok t =>
+        let inRange := t.data.all (fun v => v >= 0.0 && v <= 1.0)
+        results := results.push (← check "toFlatTensor：[1,1024]、值域 0~1"
+          (t.shape == #[1, 1024] && inRange))
+      | .error _ => results := results.push (← check "toFlatTensor" false)
+  | .error _ => results := results.push (← check "toFlatTensor：抽幀（error）" false)
+
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   return if failed == 0 then 0 else 1

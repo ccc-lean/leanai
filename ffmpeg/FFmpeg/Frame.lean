@@ -20,6 +20,7 @@ structure Frame where
   height : Nat
   ptsMs : Nat        -- 簡報時間戳（毫秒）
   data : ByteArray   -- RGBA（w·h·4 bytes）或 GRAY8（w·h bytes）
+  deriving Inhabited
 
 namespace Frame
 

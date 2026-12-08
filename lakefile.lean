@@ -128,6 +128,11 @@ def irExeLinkArgs : Array String :=
   let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
   base ++ extra
 
+lean_exe videomlp where
+  root := `examples.VideoMlp
+  srcDir := "ffmpeg"
+  moreLinkArgs := ffmpegLinkArgs ++ irExeLinkArgs
+
 lean_exe ffmpegtest where
   root := `FfmpegTestMain
   srcDir := "ffmpeg"
