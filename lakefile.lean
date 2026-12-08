@@ -36,6 +36,7 @@ lean_lib IR where srcDir := "ir"
 lean_lib IRNN where srcDir := "irnn"
 lean_lib DB where srcDir := "db"
 lean_lib GUI where srcDir := "gui"
+lean_lib FFmpeg where srcDir := "ffmpeg"
 
 lean_exe gpt where
   root := `GptMain
@@ -114,6 +115,10 @@ def irExeLinkArgs : Array String :=
   let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
   let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
   base ++ extra
+
+lean_exe ffmpegtest where
+  root := `FfmpegTestMain
+  srcDir := "ffmpeg"
 
 lean_exe guihello where
   root := `examples.Hello
