@@ -1,0 +1,13 @@
+[package]
+name = "leanai_gui_native"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

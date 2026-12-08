@@ -35,6 +35,7 @@ lean_lib Crypto where srcDir := "crypto"
 lean_lib IR where srcDir := "ir"
 lean_lib IRNN where srcDir := "irnn"
 lean_lib DB where srcDir := "db"
+lean_lib GUI where srcDir := "gui"
 
 lean_exe gpt where
   root := `GptMain
@@ -78,11 +79,55 @@ def irLinkArgs : Array String :=
   let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
+/-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh gui/native/build.sh`。 -/
+def guiNativeLinkArgs : Array String :=
+  let d := "gui/native"
+  -- shim 以目的檔直接連結（而非封存檔），才能讓其中覆寫的 lean_run_main 生效
+  let base := #[d ++ "/build/leanai_gui_shim.o", "-L" ++ d ++ "/target/release", "-lleanai_gui_native"]
+  if System.Platform.isOSX then
+    -- macOS：系統框架與 macOS SDK（syslibroot；Lean 內建連結器會把 --sysroot 指向 toolchain，
+    -- 找不到系統框架，需另行補上 SDK 搜尋路徑）。Carbon 提供 tao 用到的鍵盤 API。
+    -- 連結修補過的 libleanrt.a（lean_run_main 降為 local，見 gui/native/c/patch_leanrt.py），
+    -- 讓 shim 的覆寫生效；此 -L 必須排在 Lean 自身的函式庫搜尋路徑之前。
+    let sdk := "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+    let sdkXcode :=
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    base ++ #["-L" ++ d ++ "/build/leanrt-patched",
+      "-Wl,-syslibroot," ++ sdk, "-Wl,-syslibroot," ++ sdkXcode,
+      "-framework", "WebKit", "-framework", "AppKit", "-framework", "Foundation",
+      "-framework", "CoreFoundation", "-framework", "Security", "-framework", "Carbon",
+      "-liconv", "-lobjc"]
+  else
+    -- Linux：WebKitGTK 與 GTK（與 pkg-config --libs gtk+-3.0 webkit2gtk-4.1 相同）
+    -- Ubuntu 的多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中
+    -- 改用系統的 crt 啟動檔（Lean 內建的 Scrt1.o 對應舊版 glibc，與系統 glibc 不相容）
+    base ++ #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu", "-L/usr/lib",
+      "-lwebkit2gtk-4.1", "-lgtk-3", "-lgdk-3", "-lz", "-lpangocairo-1.0", "-lpango-1.0",
+      "-lharfbuzz", "-latk-1.0", "-lcairo-gobject", "-lcairo", "-lgdk_pixbuf-2.0", "-lsoup-3.0",
+      "-Wl,--export-dynamic", "-lgmodule-2.0", "-pthread", "-lglib-2.0", "-lgio-2.0",
+      "-ljavascriptcoregtk-4.1", "-lgobject-2.0", "-ldl", "-lm",
+      -- 讓覆寫的 lean_run_main（shim 目的檔，排在前面）取代 Lean 執行環境中的同名定義
+      "-Wl,--allow-multiple-definition"]
+
 /-- ir 加速後端的執行檔連結參數（Cranelift CPU JIT + Metal MPS GPU）。 -/
 def irExeLinkArgs : Array String :=
   let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
   let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
   base ++ extra
+
+lean_exe guihello where
+  root := `examples.Hello
+  srcDir := "gui"
+  moreLinkArgs := guiNativeLinkArgs
+
+lean_exe guiprogress where
+  root := `examples.Progress
+  srcDir := "gui"
+  moreLinkArgs := guiNativeLinkArgs
+
+lean_exe guiprotocoltest where
+  root := `tests.ProtocolTest
+  srcDir := "gui"
 
 lean_exe irnndemo where
   root := `IrnnDemo

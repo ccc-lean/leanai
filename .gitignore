@@ -20,3 +20,7 @@ ir/metal/build/
 ir/rs/build/
 ir/rs/target/
 irnn-gpt.bin
+
+# gui 原生建置產物
+gui/native/target/
+gui/native/build/

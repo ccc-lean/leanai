@@ -49,6 +49,7 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `world/` | gym-style RL environments: FrozenLake & CartPole with `render_mode` (`ansi` text animation / `human` browser animation / `none`) | gym | [`world/README.md`](world/README.md) |
 | `ir/` | Compilable tensor-program IR with accelerated backends: SSA graph, shape inference, validator, evaluator, JSON serialization; Cranelift CPU JIT (elementwise), Apple MPS GPU matmul, LLVM IR (`.ll`) emission | XLA / TVM (compact) | [`ir/README.md`](ir/README.md) |
 | `irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`irnn/README.md`](irnn/README.md) |
+| `gui/` | Desktop GUI from Lean via Rust/Tauri + the OS WebView (WebKitGTK / WebKit): string & JSON protocols, `eval`, background work + main-thread dispatch, assets dir, custom `leanaigui://` scheme | Electron / Tauri (compact) | [`gui/README.md`](gui/README.md) |
 | `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`agent/README.md`](agent/README.md) |
 
 ## How it fits together
@@ -69,7 +70,7 @@ graph LR
     web --> agent["agent (HTTPS client)"]
 ```
 
-Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both). Two Rust backends are vendored in this repository and built on demand (`sh leanweb/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
+Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh leanweb/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
 
 ## Directory Layout
 
