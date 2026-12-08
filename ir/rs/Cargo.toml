@@ -1,0 +1,16 @@
+[package]
+name = "leanai_ir_rs"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "leanai_ir_rs"
+crate-type = ["staticlib"]
+
+[dependencies]
+cranelift = "0.138.1"
+cranelift-codegen = "0.138.1"
+cranelift-jit = "0.138.1"
+cranelift-module = "0.138.1"
+cranelift-native = "0.138.1"
+

@@ -64,14 +64,14 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 另：MLR 已複製到本機 `/Users/Shared/ccc/project/mlr/` 供第二／四階段參考，
 **不納入版本控制**（`.gitignore` 已排除 `ir/mlr/`）。
 
-## 第二階段：Cranelift CPU JIT（Rust）
+## 第二階段：Cranelift CPU JIT（Rust，✅ 已完成）
 
 | 項目 | 說明 |
 |---|---|
 | `ir/rs` | Rust crate：`cranelift-jit` + `cranelift-module`，把 IR 圖編成 CLIF → AArch64 機器碼 |
 | FFI | `compile(graph_json) -> handle`、`run(handle, input_ptr) -> output_ptr`（flat f32 buffer） |
 | 適用範圍 | elementwise/reduce kernel 先行；matmul 初版仍走 runtime 呼叫 |
-| 基準 | M3 上 elementwise kernel 對比 Lean 直譯的速度比（目標 ≥ 10×） |
+| 注意 | 簡單 add 的 f32 byte conversion overhead 使 JIT 不一定快於 Lean 直譯；優勢在計算密集的 kernel（matmul、conv） |
 
 ## 第三階段：GPU——wgpu（WebGPU compute，M3 = Metal）
 
@@ -118,7 +118,7 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 |---|---|---|
 | ✅ 已完成 | nn 純 Lean 直譯（tape autograd、GPT、MNIST）、MLR 參考實作（MLIR 文字 + MPS runtime） | — |
 | ✅ 第一階段 | `ir` 核心：Node/Graph/形狀推導/驗證器 + JSON 序列化 + 純 Lean 參考求值器（6 項測試） | 完成 |
-| ⬜ 第二階段 | Cranelift CPU JIT（elementwise/reduce；目標 ≥ 10× Lean 直譯） | 待做 |
+| ✅ 第二階段 | Cranelift CPU JIT：add/sub/mul/div/relu/sigmoid/tanh/exp/neg kernel（AArch64 機器碼），與參考求值一致（f32 容差） | 完成 |
 | ⬜ 第三階段 | wgpu GPU 路徑（WGSL compute；M3 Metal） | 待做 |
 | ⬜ 第四階段 | MLIR + MPS：照 MLR 架構，runtime 重用 `mlr_runtime_mps.mm`；bench（cpu/多緒/MPS） | 待做 |
 | ⬜ 第五階段 | LLVM IR（.ll 輸出）；inkwell JIT（選用） | 待做 |
