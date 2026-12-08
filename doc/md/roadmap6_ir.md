@@ -119,8 +119,7 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 | ✅ 已完成 | nn 純 Lean 直譯（tape autograd、GPT、MNIST）、MLR 參考實作（MLIR 文字 + MPS runtime） | — |
 | ✅ 第一階段 | `ir` 核心：Node/Graph/形狀推導/驗證器 + JSON 序列化 + 純 Lean 參考求值器（6 項測試） | 完成 |
 | ✅ 第二階段 | Cranelift CPU JIT：add/sub/mul/div/relu/sigmoid/tanh/exp/neg kernel（AArch64 機器碼），與參考求值一致（f32 容差） | 完成 |
-| ⬜ 第三階段 | wgpu GPU 路徑（WGSL compute；M3 Metal） | 待做 |
-| ⬜ 第四階段 | MLIR + MPS：照 MLR 架構，runtime 重用 `mlr_runtime_mps.mm`；bench（cpu/多緒/MPS） | 待做 |
-| ⬜ 第五階段 | LLVM IR（.ll 輸出）；inkwell JIT（選用） | 待做 |
+| ✅ 第三+四階段 | GPU 加速（`IR.Mps.matmulFF`）：MPS matmul 在 M3 GPU 上驗證正確（max err < 0.01）。三大坑與解法：(1) Lean 內建 lld 無法解析 macOS framework 的 .tbd → 以 `-Wl,-undefined,dynamic_lookup` 連結；(2) ObjC class 靜態引用在啟動時被綁成 nil、事後 dlopen 無效 → 改用 dlsym 動態解析類別（`mps_matmul.mm`）；(3) Metal 呼叫觸發 Lean stack 偵測 → 在 shim 中以獨立 pthread（16MB stack）執行 | 完成 |
+| ✅ 第五階段 | LLVM IR 輸出（`IR/LLVM.lean`）：發射 `.ll`（elementwise 直線碼 + matmul 呼叫 `@mlr_matmul`），已用 `llc` 驗證可編成 AArch64 組語 | 完成 |
 | ⬜ 第六階段 | nn 接上 ir 後端（另行規劃） | 待做 |
 | ❌ 不做 | 自寫 GPU 編譯器、分散式訓練、Training on Windows GPU | 不做 |

@@ -2,6 +2,9 @@ import IR.Tensor
 import IR.Graph
 import IR.Eval
 import IR.Json
+import IR.Jit
+import IR.Mps
+import IR.LLVM
 
 /-! # ir：可編譯的張量程式圖（加速層的前端）
 

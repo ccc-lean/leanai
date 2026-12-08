@@ -72,3 +72,16 @@ lean_exe dbdemo where
   srcDir := "db"
   moreLinkArgs := dbLinkArgs
 
+/-- ir 的 Rust 後端連結參數。需先 `sh ir/build.sh`（cargo）。 -/
+def irLinkArgs : Array String :=
+  let base := #["-Lir/rs/target/release", "-lleanai_ir"]
+  if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
+
+lean_exe irtest where
+  root := `IrTestMain
+  srcDir := "ir"
+  moreLinkArgs :=
+    let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
+    let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
+    base ++ extra
+

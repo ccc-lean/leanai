@@ -14,3 +14,8 @@ target/
 
 # MLR 只在本機參考（ir/roadmap6），不納入版本控制
 ir/mlr/
+
+# ir 原生後端建置產物
+ir/metal/build/
+ir/rs/build/
+ir/rs/target/
