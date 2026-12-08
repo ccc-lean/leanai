@@ -137,6 +137,61 @@ def randTensor (shape : Shape) (limit : Float) (seed : UInt64) : Tensor :=
     return out
   { shape := shape, data := data }
 
+/-! ## 亂數工具（xorshift64*，狀態即 UInt64；同 seed 可重現） -/
+
+/-- [0,1) 均勻亂數，回傳（亂數, 新狀態）。 -/
+def nextFloat (s : UInt64) : Float × UInt64 :=
+  let (s', r) := xorshift s
+  ((r >>> 11).toNat.toFloat / 9007199254740992.0, s')
+
+/-- [lo, hi) 均勻亂數張量，回傳（張量, 新狀態）。 -/
+def uniform (shape : Shape) (lo hi : Float) (s : UInt64) : Tensor × UInt64 :=
+  let total := shape.foldl (· * ·) 1
+  let (data, st) := Id.run do
+    let mut st := s
+    let mut out : Array Float := Array.replicate total 0
+    for i in [0:total] do
+      let (u, st') := nextFloat st
+      st := st'
+      out := out.set! i (lo + (hi - lo) * u)
+    return (out, st)
+  ({ shape := shape, data := data }, st)
+
+/-- Bernoulli 遮罩：以機率 `pKeep` 取 1，回傳（遮罩, 新狀態）。 -/
+def bernoulliMask (shape : Shape) (pKeep : Float) (s : UInt64) : Tensor × UInt64 :=
+  let total := shape.foldl (· * ·) 1
+  let (data, st) := Id.run do
+    let mut st := s
+    let mut out : Array Float := Array.replicate total 0
+    for i in [0:total] do
+      let (u, st') := nextFloat st
+      st := st'
+      out := out.set! i (if u < pKeep then 1.0 else 0.0)
+    return (out, st)
+  ({ shape := shape, data := data }, st)
+
+/-- 0..n-1 的隨機排列（Fisher–Yates），回傳（排列, 新狀態）。 -/
+def randPerm (n : Nat) (s : UInt64) : Array Nat × UInt64 :=
+  let (perm, st) := Id.run do
+    let mut st := s
+    let mut a := Array.range n
+    let mut i := n
+    while i > 1 do
+      i := i - 1
+      let (u, st') := nextFloat st
+      st := st'
+      let j := (u * Float.ofNat (i + 1)).toUInt64.toNat % (i + 1)
+      let tmp := a[i]!
+      a := a.set! i a[j]!
+      a := a.set! j tmp
+    return (a, st)
+  (perm, st)
+
+/-- 有界亂數 [0, bound)，回傳（值, 新狀態）。 -/
+def nextBounded (s : UInt64) (bound : Nat) : Nat × UInt64 :=
+  let (u, s') := nextFloat s
+  (min bound ((u * Float.ofNat bound).toUInt64.toNat), s')
+
 /-! ## 加速後端派發 -/
 
 /-- matmul 使用 MPS GPU 的門檻：m·n·k 低於此值用 CPU（避免 per-call overhead）。 -/

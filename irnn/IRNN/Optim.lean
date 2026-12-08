@@ -112,4 +112,59 @@ def evalLoss (ls : Array Linear) (hiddenAct : Var → M Var) (X Y : Tensor) : IO
   catch e =>
     return .error (toString e)
 
+/-! ## 以參數列表為單位的 Adam（對應 `NN.Adam`，供 MNIST / GPT 使用） -/
+
+/-- Adam 超參數（`wd` 為 decoupled weight decay，0 表示不使用）。 -/
+structure AdamCfg where
+  lr : Float := 0.01
+  beta1 : Float := 0.9
+  beta2 : Float := 0.999
+  eps : Float := 1.0e-8
+  wd : Float := 0.0
+
+/-- 單一參數的 Adam 更新，回傳新參數、一階動量、二階動量。 -/
+def adamParam (lr b1 b2 eps : Float) (t : Nat) (p g m v : Tensor) :
+    Except String (Tensor × Tensor × Tensor) := do
+  let m' ← Tensor.map2 (fun (a b : Float) => b1 * a + (1 - b1) * b) m g
+  let v' ← Tensor.map2 (fun (a b : Float) => b2 * a + (1 - b2) * b * b) v g
+  let c1 := 1 - Float.pow b1 t.toFloat
+  let c2 := 1 - Float.pow b2 t.toFloat
+  let delta ← Tensor.map2
+    (fun (mi vi : Float) => lr * (mi / c1) / (Float.sqrt (vi / c2) + eps)) m' v'
+  let p' ← Tensor.map2 (fun (a b : Float) => a - b) p delta
+  pure (p', m', v')
+
+/-- 對整個參數列表做一次 Adam 更新。 -/
+def adamStep (lr b1 b2 eps : Float) (t : Nat) :
+    List Tensor → List Tensor → List (Tensor × Tensor) →
+    Except String (List Tensor × List (Tensor × Tensor))
+  | p :: ps, g :: gs, (m, v) :: st => do
+    let (p', m', v') ← adamParam lr b1 b2 eps t p g m v
+    let (ps', st') ← adamStep lr b1 b2 eps t ps gs st
+    pure (p' :: ps', (m', v') :: st')
+  | _, _, _ => pure ([], [])
+
+/-- 單一參數的 AdamW 更新（decoupled weight decay）：先做 Adam 的動量更新，
+    再額外減去 `lr · wd · p`（不把 wd 混入梯度，動量不受影響）。 -/
+def adamParamWd (lr b1 b2 eps wd : Float) (t : Nat) (p g m v : Tensor) :
+    Except String (Tensor × Tensor × Tensor) := do
+  let (pAdam, m', v') ← adamParam lr b1 b2 eps t p g m v
+  let p' ← Tensor.map2 (fun (a b : Float) => a - lr * wd * b) pAdam p
+  pure (p', m', v')
+
+/-- 對整個參數列表做一次 AdamW 更新。 -/
+def adamStepWd (lr b1 b2 eps wd : Float) (t : Nat) :
+    List Tensor → List Tensor → List (Tensor × Tensor) →
+    Except String (List Tensor × List (Tensor × Tensor))
+  | p :: ps, g :: gs, (m, v) :: st => do
+    let (p', m', v') ← adamParamWd lr b1 b2 eps wd t p g m v
+    let (ps', st') ← adamStepWd lr b1 b2 eps wd t ps gs st
+    pure (p' :: ps', (m', v') :: st')
+  | _, _, _ => pure ([], [])
+
+/-- 初始化 Adam 狀態（動量皆為零）。 -/
+def initAdam (params : List Tensor) : List (Tensor × Tensor) :=
+  params.map fun p =>
+    ((Tensor.zeros p.shape : Tensor), (Tensor.zeros p.shape : Tensor))
+
 end IRNN

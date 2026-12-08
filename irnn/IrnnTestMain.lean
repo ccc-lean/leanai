@@ -1,5 +1,4 @@
-import IRNN.Optim
-import IRNN.Layers
+import IRNN
 
 /-! # IRNN 測試：加速正確性、數值梯度檢查、XOR 訓練 -/
 
@@ -130,6 +129,51 @@ def main : IO Unit := do
     | .error e => throw (IO.userError s!"訓練失敗：{e}")
   IO.println s!"  SGD 線性迴歸損失: {l0} → {lEnd}"
   results := results.push (← check "SGD 訓練（線性迴歸 50 步損失下降且 < 0.1）" (lEnd < l0 && lEnd < 0.1))
+
+  -- 8) cross-entropy 對 logits 的梯度 = softmax - target
+  let logits := { shape := #[2, 3], data := #[1.0, 2.0, 3.0, 1.0, 0.5, -0.5] }
+  let oh := { shape := #[2, 3], data := #[0.0, 1.0, 0.0, 1.0, 0.0, 0.0] }
+  let (ce, ceTape) ← (do
+    let lg ← inputV logits
+    let t ← inputV oh
+    crossEntropyLoss lg t).run #[]
+  let ceGrads ← backwardTape ceTape ce.id
+  let lgId := 0
+  let ceGrad := (ceGrads.getD lgId none).getD (Tensor.zeros #[2, 3])
+  -- 損失 L = -(1/n)·Σ t·logsoftmax：dL/dlogits = (softmax − onehot)/n
+  -- softmax([1,2,3])[0] = 0.09003057；softmax([1,0.5,-0.5])[0] = 0.54653673
+  let expected0 := (0.09003057 - 0.0) / 2.0
+  let ok0 := Float.abs (ceGrad.data.getD 0 0 - expected0) < 1.0e-4
+  let expected4 := (0.54653673 - 1.0) / 2.0
+  let ok4 := Float.abs (ceGrad.data.getD 3 0 - expected4) < 1.0e-4
+  results := results.push (← check "cross-entropy 梯度 = softmax − onehot" (ok0 && ok4))
+
+  -- 9) gather / transpose / reshape 反向
+  let (g5, g5Tape) ← (do
+    let x ← paramV { shape := #[2, 3], data := #[1.0, 2.0, 3.0, 4.0, 5.0, 6.0] }
+    let xt ← transposeV x
+    let xr ← reshapeV xt #[3, 2]
+    let g ← gatherV xr #[0, 2, 1, 5] #[2, 2]
+    let s ← sumV g
+    let ss ← mulV s s
+    sumV ss).run #[]
+  let g5Grads ← backwardTape g5Tape g5.id
+  -- dL/ds = 2·s（s 為 gather 後的總和 = 1+2+4+6 = 13）；gather idx [0,2,1,5]
+  -- 跳過 xr 的位置 3、4，轉置還原後：dL/dx = [[2s, 2s, 0], [2s, 0, 2s]]
+  let twoT := 2.0 * 13.0
+  let g5x := (g5Grads.getD 0 none).getD (Tensor.zeros #[2, 3])
+  let okGather := (g5x.data.zip #[twoT, twoT, 0.0, twoT, 0.0, twoT]).all
+    (fun p => Float.abs (p.1 - p.2) < 1.0e-3)
+  results := results.push (← check "gather/transpose/reshape 反向（全元素梯度一致）" okGather)
+
+  -- 10) GPT checkpoint 存／載逐位元一致
+  let gcfg : GPTConfig := { vocab := 5, dim := 4, ctx := 3 }
+  let gparams := gcfg.initParams 9
+  let gvocab : Vocab := ⟨#['\n', 'a', 'b', 'c', 'd']⟩
+  saveGpt "/tmp/irnngpt-test.bin" gcfg gvocab gparams
+  let (_, _, gparams2) ← loadGpt "/tmp/irnngpt-test.bin"
+  let sameCkpt := (gparams.zip gparams2).all fun (a, b) => a.shape == b.shape && a.data == b.data
+  results := results.push (← check "GPT checkpoint 存／載逐位元一致" sameCkpt)
 
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"

@@ -16,10 +16,13 @@ inductive Op where
   | input
   | param
   | add | sub | mul | div | matmul
-  | relu | sigmoid | tanh | exp | neg
+  | relu | sigmoid | tanh | exp | log | neg
   | sum
   | sumAxis (axis : Nat)
   | scale (c : Float)
+  | transpose
+  | reshape (shape : Shape)
+  | gather (idx : Array Nat) (shape : Shape)
   deriving Inhabited
 
 /-- 計算圖節點。 -/
@@ -100,6 +103,9 @@ def expV (a : Var) : M Var := do
   let v ← unAccel .exp Float.exp a.value
   push .exp #[a.id] v
 
+def logV (a : Var) : M Var :=
+  push .log #[a.id] (Tensor.map1 Float.log a.value)
+
 def negV (a : Var) : M Var := do
   let v ← unAccel .neg (fun x => -x) a.value
   push .neg #[a.id] v
@@ -116,6 +122,36 @@ def scaleV (a : Var) (c : Float) : M Var :=
 def meanV (a : Var) : M Var := do
   let s ← sumV a
   scaleV s (1.0 / Float.ofNat a.value.data.size)
+
+/-- 轉置（二維）。 -/
+def transposeV (a : Var) : M Var := do
+  let v ← liftE (transposeT a.value)
+  push .transpose #[a.id] v
+
+/-- 重塑（元素數不變）。 -/
+def reshapeV (a : Var) (shape : Shape) : M Var := do
+  let v ← liftE (reshapeT a.value shape)
+  push (.reshape shape) #[a.id] v
+
+/-- out[k] = x[idx[k]]；索引超出範圍時填 0（卷積 im2col、池化用）。 -/
+def gatherOp (x : Tensor) (idx shape : Shape) : Tensor :=
+  { shape := shape,
+    data := idx.map fun i => if i < x.data.size then x.data[i]! else 0 }
+
+/-- gather 的反向：把梯度散射加回對應的輸入位置。 -/
+def scatterAdd (x : Tensor) (idx : Array Nat) (g : Tensor) : Tensor :=
+  let out : Array Float := Id.run do
+    let mut acc : Array Float := (Array.range x.data.size).map fun _ => 0
+    for k in [0:idx.size] do
+      let i := idx[k]!
+      if i < acc.size then
+        acc := acc.set! i (acc[i]! + g.data.getD k 0)
+    return acc
+  { shape := x.shape, data := out }
+
+/-- 扁平索引收集（可微分）。 -/
+def gatherV (a : Var) (idx shape : Shape) : M Var :=
+  push (.gather idx shape) #[a.id] (gatherOp a.value idx shape)
 
 /-! ## 反向傳播 -/
 
@@ -181,6 +217,18 @@ def backwardAccel (op : Op) (pvals : Array Tensor) (out g : Tensor) : IO (Array 
     return #[← liftEO (broadcastTo gk a.shape)]
   | .scale c =>
     return #[Tensor.map1 (fun x => x * c) g]
+  | .log =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let r ← liftEO (Tensor.map2 (fun x gi => gi / x) a g)
+    return #[r]
+  | .transpose =>
+    return #[← liftEO (transposeT g)]
+  | .reshape _ =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    return #[← liftEO (reshapeT g a.shape)]
+  | .gather idx _ =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    return #[scatterAdd a idx g]
 
 /-- 在 tape 上做反向傳播，回傳每個節點的梯度（不可達者為 none）。 -/
 def backwardTape (tape : Tape) (outId : Nat) : IO (Array (Option Tensor)) := do
@@ -202,5 +250,20 @@ def backwardTape (tape : Tape) (outId : Nat) : IO (Array (Option Tensor)) := do
             | none => some newG
           grads := grads.set! pid merged
   return grads
+
+/-- 執行建圖運算，把 IO 錯誤轉為 `Except String`。 -/
+def runTape {α : Type} (act : M α) : IO (Except String (α × Tape)) := do
+  try
+    let (a, tape) ← act.run #[]
+    return .ok (a, tape)
+  catch e =>
+    return .error (toString e)
+
+/-- 依 tape 順序取出 param 節點的梯度（與建圖時的參數順序一致）。 -/
+def paramGrads (tape : Tape) (grads : Array (Option Tensor)) : Array Tensor :=
+  (tape.zip grads).filterMap (fun p =>
+    match p.1.op, p.2 with
+    | .param, some g => some g
+    | _, _ => none)
 
 end IRNN

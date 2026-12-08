@@ -17,12 +17,26 @@
 
 | 模組 | 內容 |
 |---|---|
-| `IRNN.Base` | 廣播（NumPy 規則）、`transposeT`、`unbroadcast`、xorshift 隨機（`randTensor`）、後端派發（`binAccel`/`unAccel`/`matmulAccel`、GPU 尺寸門檻 `setGpuThreshold`） |
-| `IRNN.Autograd` | 連續 f32 張量的 tape 自動微分：`inputV`/`paramV`、加速的 `addV`…`matmulV`、`reluV`…`negV`、`sumV`/`sumAxisV`/`scaleV`/`meanV`、反向模式 `backwardTape`（matmul 反向同樣派發 GPU/CPU） |
+| `IRNN.Base` | 廣播（NumPy 規則）、`transposeT`、`unbroadcast`、xorshift 隨機（`randTensor`、`uniform`、`bernoulliMask`、`randPerm`、`nextBounded`）、後端派發（`binAccel`/`unAccel`/`matmulAccel`、GPU 尺寸門檻 `setGpuThreshold`） |
+| `IRNN.Autograd` | 連續 f32 張量的 tape 自動微分：加速的逐元素與 matmul 前向、`logV`/`transposeV`/`reshapeV`/`gatherV`（支援 im2col）、反向模式 `backwardTape`、`paramGrads` |
+| `IRNN.Func` | `logSoftmax`/`softmaxV`、`mseLoss`、`crossEntropyLoss`（數值穩定） |
 | `IRNN.Layers` | `Linear`（Glorot 初始化、權重存於 `IO.Ref`）、`mlpV`、`mse` 損失 |
-| `IRNN.Optim` | `sgdStep`、`Adam`（含偏差修正）、`trainStep`（建圖 → 前向 → 反向 → 更新）、`evalLoss` |
+| `IRNN.Optim` | `sgdStep`、`Adam`（含偏差修正）、列表版 `adamStep`/`adamStepWd`（AdamW）、`AdamCfg`、`trainStep`、`evalLoss` |
+| `IRNN.Seq` | `Layer`/`Sequential`（類似 `torch.nn.Sequential`）、`sgdUpdateWd`、`fit`/`fitMiniBatch`（洗牌切批、可重現）、inverted `dropoutMask`/`dropoutVar`、`stepLR` 排程 |
+| `IRNN.Transformer` | 小型 GPT：嵌入 + 位置編碼、單頭因果自注意力、前饋網路、`gptLogits`/`gptLossGraph`、自迴歸 `generate` |
+| `IRNN.Text` | 字元級 `Vocab`、`buildVocab`、語料工具 |
+| `IRNN.Checkpoint` | GPT checkpoint 存／載（自訂二進位格式、float 以 IEEE 754 bits 精確保存） |
+| `IRNN.MNIST` | `mlpModel`（784→H→10）與 `cnnModel`（3×3 卷積 im2col + 2×2 平均池化）、IDX 資料載入、Adam 批次訓練、測試集準確率 |
 
-## 使用範例
+## 範例（與 `nn/` 完全對齊）
+
+| 執行檔 | 內容 | 結果 |
+|---|---|---|
+| `lake exe irnndemo` | 線性迴歸、XOR（SGD + AdamW）、自動微分、minibatch 訓練、StepLR／weight decay／dropout 檢查 | 每個期望值都相符 |
+| `lake exe irnnmnist [mlp\|cnn] [步數] [樣本數]` | MNIST MLP（784→64→10）與 CNN（3×3 卷積 + 池化），Adam 訓練 | 僅 400/200 步即達 MLP 89.6% / CNN 87.2% |
+| `lake exe irnngpt nn/input.txt 3000` | 字元級 GPT 訓練、checkpoint 存檔 + 逐位元載入驗證、生成 | loss 3.7 → 1.0；生成連貫的接續文字 |
+
+內嵌用法：
 
 ```lean
 import IRNN
@@ -49,8 +63,10 @@ for _ in [0:3000] do
 ```sh
 sh ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
 lake build irnntest
-.lake/build/bin/irnntest   # 8 項測試：JIT/GPU 正確性、廣播、
-                           # 數值梯度檢查、XOR 訓練、SGD
+.lake/build/bin/irnntest   # 11 項測試：JIT/GPU 正確性、廣播、
+                           # 梯度檢查（MLP / cross-entropy / gather）、
+                           # XOR 訓練、SGD、checkpoint 往返
 ```
 
 `m·n·k ≥ 16384` 時自動使用 GPU；可用 `IRNN.setGpuThreshold` 調整。
+MNIST 資料檔重用 `nn/data`（可傳第 4 個參數覆寫路徑）。

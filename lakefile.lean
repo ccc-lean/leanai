@@ -78,13 +78,31 @@ def irLinkArgs : Array String :=
   let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
+/-- ir 加速後端的執行檔連結參數（Cranelift CPU JIT + Metal MPS GPU）。 -/
+def irExeLinkArgs : Array String :=
+  let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
+  let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
+  base ++ extra
+
+lean_exe irnndemo where
+  root := `IrnnDemo
+  srcDir := "irnn"
+  moreLinkArgs := irExeLinkArgs
+
+lean_exe irnnmnist where
+  root := `IrnnMnistMain
+  srcDir := "irnn"
+  moreLinkArgs := irExeLinkArgs
+
+lean_exe irnngpt where
+  root := `IrnnGptMain
+  srcDir := "irnn"
+  moreLinkArgs := irExeLinkArgs
+
 lean_exe irnntest where
   root := `IrnnTestMain
   srcDir := "irnn"
-  moreLinkArgs :=
-    let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
-    let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
-    base ++ extra
+  moreLinkArgs := irExeLinkArgs
 
 lean_exe irtest where
   root := `IrTestMain

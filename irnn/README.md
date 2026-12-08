@@ -17,12 +17,26 @@
 
 | Module | Contents |
 |---|---|
-| `IRNN.Base` | broadcast (NumPy rules), `transposeT`, `unbroadcast`, xorshift RNG (`randTensor`), backend dispatch (`binAccel`/`unAccel`/`matmulAccel`, GPU size threshold `setGpuThreshold`) |
-| `IRNN.Autograd` | tape autograd on continuous f32 tensors: `inputV`/`paramV`, accelerated `addV`…`matmulV`, `reluV`…`negV`, `sumV`/`sumAxisV`/`scaleV`/`meanV`, reverse-mode `backwardTape` (matmul grads also dispatched to GPU/CPU) |
+| `IRNN.Base` | broadcast (NumPy rules), `transposeT`, `unbroadcast`, xorshift RNG (`randTensor`, `uniform`, `bernoulliMask`, `randPerm`, `nextBounded`), backend dispatch (`binAccel`/`unAccel`/`matmulAccel`, GPU size threshold `setGpuThreshold`) |
+| `IRNN.Autograd` | tape autograd on continuous f32 tensors: accelerated elementwise & matmul forward, `logV`/`transposeV`/`reshapeV`/`gatherV` (im2col-capable), reverse-mode `backwardTape`, `paramGrads` |
+| `IRNN.Func` | `logSoftmax`/`softmaxV`, `mseLoss`, `crossEntropyLoss` (numerically stabilized) |
 | `IRNN.Layers` | `Linear` (Glorot init, weights in `IO.Ref`), `mlpV`, `mse` loss |
-| `IRNN.Optim` | `sgdStep`, `Adam` (bias-corrected), `trainStep` (build → forward → backward → update), `evalLoss` |
+| `IRNN.Optim` | `sgdStep`, `Adam` (bias-corrected), list-based `adamStep`/`adamStepWd` (AdamW), `AdamCfg`, `trainStep`, `evalLoss` |
+| `IRNN.Seq` | `Layer`/`Sequential` (like `torch.nn.Sequential`), `sgdUpdateWd`, `fit`/`fitMiniBatch` (shuffled batches, reproducible), inverted `dropoutMask`/`dropoutVar`, `stepLR` scheduler |
+| `IRNN.Transformer` | small GPT: embedding + positional encoding, single-head causal self-attention, FFN, `gptLogits`/`gptLossGraph`, autoregressive `generate` |
+| `IRNN.Text` | character-level `Vocab`, `buildVocab`, corpus helpers |
+| `IRNN.Checkpoint` | GPT checkpoint save/load (custom binary format, IEEE 754-exact floats) |
+| `IRNN.MNIST` | `mlpModel` (784→H→10) & `cnnModel` (3×3 conv via im2col + 2×2 avg-pool), IDX data loading, batched training with Adam, test-set accuracy |
 
-## Usage Examples
+## Examples (full parity with `nn/`)
+
+| Executable | Contents | Sample result |
+|---|---|---|
+| `lake exe irnndemo` | linear regression, XOR (SGD + AdamW), autodiff, minibatch training, StepLR/weight-decay/dropout checks | every expected value matches |
+| `lake exe irnnmnist [mlp\|cnn] [steps] [n]` | MNIST MLP (784→64→10) and CNN (3×3 conv + pooling) trained with Adam | MLP 89.6% / CNN 87.2% after only 400/200 steps |
+| `lake exe irnngpt nn/input.txt 3000` | char-level GPT training on the corpus, checkpoint save + byte-identical reload, generation | loss 3.7 → 1.0; generates coherent completions |
+
+Inline usage:
 
 ```lean
 import IRNN
@@ -50,8 +64,10 @@ The accelerated backends are built once from the repo root:
 ```sh
 sh ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
 lake build irnntest
-.lake/build/bin/irnntest   # 8 tests: JIT/GPU correctness, broadcast,
-                           # numerical gradient check, XOR training, SGD
+.lake/build/bin/irnntest   # 11 tests: JIT/GPU correctness, broadcast,
+                           # gradient checks (MLP / cross-entropy / gather),
+                           # XOR training, SGD, checkpoint round-trip
 ```
 
 GPU is used automatically when `m·n·k ≥ 16384`; tune with `IRNN.setGpuThreshold`.
+MNIST data files are reused from `nn/data` (pass a directory as 4th argument to override).

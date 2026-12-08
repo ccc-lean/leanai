@@ -48,7 +48,7 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `crypto/` | Pure-Lean hashing and encoding: SHA-1, SHA-256/HMAC, Base64 | hashlib / base64 | [`crypto/README.md`](crypto/README.md) |
 | `world/` | gym-style RL environments: FrozenLake & CartPole with `render_mode` (`ansi` text animation / `human` browser animation / `none`) | gym | [`world/README.md`](world/README.md) |
 | `ir/` | Compilable tensor-program IR with accelerated backends: SSA graph, shape inference, validator, evaluator, JSON serialization; Cranelift CPU JIT (elementwise), Apple MPS GPU matmul, LLVM IR (`.ll`) emission | XLA / TVM (compact) | [`ir/README.md`](ir/README.md) |
-| `irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul, Linear/MLP, SGD/Adam — the GPU sibling of `nn/` (which stays pure CPU, no `ir/` dependency) | PyTorch (accelerated) | [`irnn/README.md`](irnn/README.md) |
+| `irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`irnn/README.md`](irnn/README.md) |
 | `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`agent/README.md`](agent/README.md) |
 
 ## How it fits together

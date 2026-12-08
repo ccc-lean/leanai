@@ -1,4 +1,10 @@
 import IRNN.Base
 import IRNN.Autograd
+import IRNN.Func
 import IRNN.Layers
 import IRNN.Optim
+import IRNN.Seq
+import IRNN.Transformer
+import IRNN.Text
+import IRNN.Checkpoint
+import IRNN.MNIST

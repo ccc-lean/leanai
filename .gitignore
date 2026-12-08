@@ -19,3 +19,4 @@ ir/mlr/
 ir/metal/build/
 ir/rs/build/
 ir/rs/target/
+irnn-gpt.bin
