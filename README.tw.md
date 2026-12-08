@@ -53,7 +53,8 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 | `web/` | 網頁框架：HTTP/1.1 伺服器（路由、中介層、靜態檔、session、CORS、SSE）、WebSocket、HTTPS 客戶端與爬蟲 | Flask/FastAPI + requests | [`web/README.tw.md`](web/README.tw.md) |
 | `crypto/` | 純 Lean 雜湊與編碼：SHA-1、SHA-256/HMAC、Base64 | hashlib / base64 | [`crypto/README.tw.md`](crypto/README.tw.md) |
 | `world/` | gym 風格強化學習環境：FrozenLake 與 CartPole，`render_mode` 由命令列決定（`ansi` 文字動畫／`human` 瀏覽器動畫／`none`） | gym | [`world/README.tw.md`](world/README.tw.md) |
-| `ir/` | 可編譯的張量程式圖：SSA 圖、形狀推導、驗證器、參考求值器；JSON 協定接 Rust 後端（Cranelift JIT / wgpu GPU / MLIR+MPS — 見 roadmap6） | roadmap6（進行中） |
+| `ir/` | 可編譯的張量程式圖（含加速後端）：SSA 圖、形狀推導、驗證器、求值器、JSON 序列化；Cranelift CPU JIT（逐元素）、Apple MPS GPU matmul、LLVM IR（`.ll`）輸出 | XLA / TVM（精簡） | [`ir/README.md`](ir/README.md) |
+| `irnn/` | 建構在 `ir/` 後端上的加速神經網路：tape 自動微分（Cranelift JIT 逐元素 + MPS GPU matmul）、Linear/MLP、SGD/Adam——`nn/` 的 GPU 版（nn 維持純 CPU，不依賴 ir） | PyTorch（加速版） | [`irnn/README.md`](irnn/README.md) |
 | `agent/` | 純 Lean 的程式助理（類 Claude Code / opencode）：OpenAI 相容 chat completions（NVIDIA、MiniMax）、工具使用（bash／讀寫檔案／列目錄）與確認機制、REPL 與單次模式 | Claude Code / opencode | [`agent/README.tw.md`](agent/README.tw.md) |
 
 ## 怎麼組合

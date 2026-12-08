@@ -1,0 +1,206 @@
+import IRNN.Base
+
+/-! # IRNN 自動微分：tape 反向傳播（前向加速、反向 CPU）
+
+與 `NN.Autograd` 同構的 tape 設計，但：
+- 張量為 `IR.Tensor`（連續 f32，可直接餵 JIT/GPU）
+- 前向逐元素運算走 Cranelift JIT、matmul 走 MPS GPU
+- 建圖 monad 為 `StateT Tape IO`（加速後端是 IO）
+- 反向傳播在 tape 上以 CPU 完成（matmul 反向也會派發到 GPU/CPU） -/
+
+namespace IRNN
+open IR
+
+/-- 計算圖上的運算種類。 -/
+inductive Op where
+  | input
+  | param
+  | add | sub | mul | div | matmul
+  | relu | sigmoid | tanh | exp | neg
+  | sum
+  | sumAxis (axis : Nat)
+  | scale (c : Float)
+  deriving Inhabited
+
+/-- 計算圖節點。 -/
+structure Node where
+  op : Op
+  parents : Array Nat
+  value : Tensor
+  deriving Inhabited
+
+/-- tape：依建立順序排列，節點 id 即索引。 -/
+abbrev Tape := Array Node
+
+/-- 符號變數。 -/
+structure Var where
+  id : Nat
+  value : Tensor
+  deriving Inhabited
+
+/-- 建圖 monad。 -/
+abbrev M := StateT Tape IO
+
+def liftE {α : Type} (e : Except String α) : M α :=
+  match e with
+  | .ok x => pure x
+  | .error msg => throw (IO.userError msg)
+
+def liftEO {α : Type} (e : Except String α) : IO α :=
+  match e with
+  | .ok x => return x
+  | .error msg => throw (IO.userError msg)
+
+def push (op : Op) (parents : Array Nat) (value : Tensor) : M Var := do
+  let tape ← get
+  set (tape.push { op := op, parents := parents, value := value })
+  return { id := tape.size, value := value }
+
+/-- 建立常數輸入。 -/
+def inputV (x : Tensor) : M Var := push .input #[] x
+
+/-- 建立可學習參數。 -/
+def paramV (w : Tensor) : M Var := push .param #[] w
+
+/-! ## 前向運算（加速） -/
+
+def addV (a b : Var) : M Var := do
+  let v ← binAccel .add (· + ·) a.value b.value
+  push .add #[a.id, b.id] v
+
+def subV (a b : Var) : M Var := do
+  let v ← binAccel .sub (· - ·) a.value b.value
+  push .sub #[a.id, b.id] v
+
+def mulV (a b : Var) : M Var := do
+  let v ← binAccel .mul (· * ·) a.value b.value
+  push .mul #[a.id, b.id] v
+
+def divV (a b : Var) : M Var := do
+  let v ← binAccel .div (· / ·) a.value b.value
+  push .div #[a.id, b.id] v
+
+def matmulV (a b : Var) : M Var := do
+  let v ← matmulAccel a.value b.value
+  push .matmul #[a.id, b.id] v
+
+def reluV (a : Var) : M Var := do
+  let v ← unAccel .relu (fun x => if x > 0 then x else 0) a.value
+  push .relu #[a.id] v
+
+def sigmoidV (a : Var) : M Var := do
+  let v ← unAccel .sigmoid (fun x => 1 / (1 + Float.exp (-x))) a.value
+  push .sigmoid #[a.id] v
+
+def tanhV (a : Var) : M Var := do
+  let v ← unAccel .tanh Float.tanh a.value
+  push .tanh #[a.id] v
+
+def expV (a : Var) : M Var := do
+  let v ← unAccel .exp Float.exp a.value
+  push .exp #[a.id] v
+
+def negV (a : Var) : M Var := do
+  let v ← unAccel .neg (fun x => -x) a.value
+  push .neg #[a.id] v
+
+def sumV (a : Var) : M Var := push .sum #[a.id] (sumAllT a.value)
+
+def sumAxisV (a : Var) (axis : Nat) : M Var := do
+  let v ← liftE (a.value.sumAxis axis)
+  push (.sumAxis axis) #[a.id] v
+
+def scaleV (a : Var) (c : Float) : M Var :=
+  push (.scale c) #[a.id] (Tensor.map1 (fun x => x * c) a.value)
+
+def meanV (a : Var) : M Var := do
+  let s ← sumV a
+  scaleV s (1.0 / Float.ofNat a.value.data.size)
+
+/-! ## 反向傳播 -/
+
+/-- 單一運算的反向規則（matmul 反向走加速路徑）。 -/
+def backwardAccel (op : Op) (pvals : Array Tensor) (out g : Tensor) : IO (Array Tensor) := do
+  match op with
+  | .input | .param => return #[]
+  | .add =>
+    let ga ← liftEO (unbroadcast g (pvals.getD 0 (Tensor.zeros #[])).shape)
+    let gb ← liftEO (unbroadcast g (pvals.getD 1 (Tensor.zeros #[])).shape)
+    return #[ga, gb]
+  | .sub =>
+    let ga ← liftEO (unbroadcast g (pvals.getD 0 (Tensor.zeros #[])).shape)
+    let gb ← liftEO (unbroadcast (Tensor.map1 (fun x => -x) g) (pvals.getD 1 (Tensor.zeros #[])).shape)
+    return #[ga, gb]
+  | .mul =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let b := pvals.getD 1 (Tensor.zeros #[])
+    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi * y) g b)
+    let gb0 ← liftEO (Tensor.map2 (fun gi x => gi * x) g a)
+    let ga ← liftEO (unbroadcast ga0 a.shape)
+    let gb ← liftEO (unbroadcast gb0 b.shape)
+    return #[ga, gb]
+  | .div =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let b := pvals.getD 1 (Tensor.zeros #[])
+    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi / y) g b)
+    let t1 ← liftEO (Tensor.map2 (fun gi x => gi * x) g a)
+    let t2 ← liftEO (Tensor.map2 (fun y y2 => y * y2) b b)
+    let t3 ← liftEO (Tensor.map2 (fun x d => x / d) t1 t2)
+    let gb0 := Tensor.map1 (fun x => -x) t3
+    let ga ← liftEO (unbroadcast ga0 a.shape)
+    let gb ← liftEO (unbroadcast gb0 b.shape)
+    return #[ga, gb]
+  | .matmul =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let b := pvals.getD 1 (Tensor.zeros #[])
+    let bT ← liftEO (transposeT b)
+    let aT ← liftEO (transposeT a)
+    let ga ← matmulAccel g bT
+    let gb ← matmulAccel aT g
+    return #[ga, gb]
+  | .relu =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let r ← liftEO (Tensor.map2 (fun x gi => if x > 0 then gi else 0) a g)
+    return #[← liftEO (unbroadcast r a.shape)]
+  | .sigmoid =>
+    let r ← liftEO (Tensor.map2 (fun y gi => gi * y * (1 - y)) out g)
+    return #[r]
+  | .tanh =>
+    let r ← liftEO (Tensor.map2 (fun y gi => gi * (1 - y * y)) out g)
+    return #[r]
+  | .exp =>
+    let r ← liftEO (Tensor.map2 (fun y gi => gi * y) out g)
+    return #[r]
+  | .neg =>
+    return #[Tensor.map1 (fun x => -x) g]
+  | .sum =>
+    return #[broadcastScalar (g.data.getD 0 0) (pvals.getD 0 (Tensor.zeros #[])).shape]
+  | .sumAxis axis =>
+    let a := pvals.getD 0 (Tensor.zeros #[])
+    let gk ← liftEO (reshapeT g (a.shape.set! axis 1))
+    return #[← liftEO (broadcastTo gk a.shape)]
+  | .scale c =>
+    return #[Tensor.map1 (fun x => x * c) g]
+
+/-- 在 tape 上做反向傳播，回傳每個節點的梯度（不可達者為 none）。 -/
+def backwardTape (tape : Tape) (outId : Nat) : IO (Array (Option Tensor)) := do
+  let mut grads : Array (Option Tensor) := Array.replicate tape.size none
+  grads := grads.set! outId (some { shape := #[1], data := #[1.0] })
+  let mut i := tape.size
+  while i > 0 do
+    i := i - 1
+    if let some g := grads.getD i none then
+      let node := tape.getD i default
+      let pvals := node.parents.map (fun p => (tape.getD p default).value)
+      let gs ← backwardAccel node.op pvals node.value g
+      for k in [0:node.parents.size] do
+        let pid := node.parents.getD k 0
+        if k < gs.size then
+          let newG := gs.getD k (Tensor.zeros #[])
+          let merged := match grads.getD pid none with
+            | some e => some ((Tensor.map2 (fun x y => x + y) e newG).toOption.getD e)
+            | none => some newG
+          grads := grads.set! pid merged
+  return grads
+
+end IRNN

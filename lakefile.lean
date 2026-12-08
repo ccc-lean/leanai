@@ -33,6 +33,7 @@ lean_lib Web where srcDir := "web"
 lean_lib Agent where srcDir := "agent"
 lean_lib Crypto where srcDir := "crypto"
 lean_lib IR where srcDir := "ir"
+lean_lib IRNN where srcDir := "irnn"
 lean_lib DB where srcDir := "db"
 
 lean_exe gpt where
@@ -76,6 +77,14 @@ lean_exe dbdemo where
 def irLinkArgs : Array String :=
   let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
+
+lean_exe irnntest where
+  root := `IrnnTestMain
+  srcDir := "irnn"
+  moreLinkArgs :=
+    let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
+    let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
+    base ++ extra
 
 lean_exe irtest where
   root := `IrTestMain
