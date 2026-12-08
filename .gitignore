@@ -8,6 +8,9 @@ target/
 *.pt
 *.zip
 
-# 金鑰不 入庫：只透過環境變數使用
+# 金鑰只透過環境變數使用
 .env
 *.env
+
+# MLR 只在本機參考（ir/roadmap6），不納入版本控制
+ir/mlr/

@@ -8,4 +8,5 @@ import World
 import Web
 import Agent
 import Crypto
+import IR
 import DB

@@ -32,6 +32,7 @@ lean_lib World where srcDir := "world"
 lean_lib Web where srcDir := "web"
 lean_lib Agent where srcDir := "agent"
 lean_lib Crypto where srcDir := "crypto"
+lean_lib IR where srcDir := "ir"
 lean_lib DB where srcDir := "db"
 
 lean_exe gpt where

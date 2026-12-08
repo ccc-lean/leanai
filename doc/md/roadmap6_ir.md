@@ -50,7 +50,7 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 - 不改 nn/ 的公開 API（本藍圖期間）
 - 全部可重現：同 seed、同 IR 圖，任何後端結果位元級一致（浮點順序差異另以容差驗證）
 
-## 第一階段：ir 核心（Lean 端 IR 與序列化）
+## 第一階段：ir 核心（Lean 端 IR 與序列化，✅ 已完成）
 
 | 項目 | 說明 |
 |---|---|
@@ -59,7 +59,10 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 | 形狀推導 | 每節點標注輸入/輸出 shape（類似 MLR 的 `Tensor<64x128xf32>`） |
 | 驗證器 | 圖的合法性：形狀相符、無未定義節點、單一輸出 |
 
-驗證基準：iris 大小的圖可序列化往返、驗證器能抓出形狀錯誤。
+驗證基準：已於 `ir/tests/Check.lean` 驗證——形狀推導、relu(x+B) 參考求值、
+形狀不符與引用較晚節點的錯誤偵測、JSON 序列化、reduce sum(axis=0, keepDims)。
+另：MLR 已複製到本機 `/Users/Shared/ccc/project/mlr/` 供第二／四階段參考，
+**不納入版本控制**（`.gitignore` 已排除 `ir/mlr/`）。
 
 ## 第二階段：Cranelift CPU JIT（Rust）
 
@@ -114,7 +117,7 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 已完成 | nn 純 Lean 直譯（tape autograd、GPT、MNIST）、MLR 參考實作（MLIR 文字 + MPS runtime） | — |
-| ⬜ 第一階段 | `ir` 核心：Node/Graph/形狀推導/驗證器 + JSON 序列化 | 待做 |
+| ✅ 第一階段 | `ir` 核心：Node/Graph/形狀推導/驗證器 + JSON 序列化 + 純 Lean 參考求值器（6 項測試） | 完成 |
 | ⬜ 第二階段 | Cranelift CPU JIT（elementwise/reduce；目標 ≥ 10× Lean 直譯） | 待做 |
 | ⬜ 第三階段 | wgpu GPU 路徑（WGSL compute；M3 Metal） | 待做 |
 | ⬜ 第四階段 | MLIR + MPS：照 MLR 架構，runtime 重用 `mlr_runtime_mps.mm`；bench（cpu/多緒/MPS） | 待做 |
