@@ -200,3 +200,161 @@ LEAN_EXPORT lean_obj_res leanai_ffmpeg_close(uint64_t h, lean_obj_arg w) {
   if (d) dec_free(d);
   return lean_io_result_mk_ok(lean_box_uint32(0));
 }
+
+/* ────────────────────────────────────────────────────────────────────────
+ * 音訊解碼（第四階段）：avcodec + swresample → 交錯 f32 PCM
+ * ──────────────────────────────────────────────────────────────────────── */
+#include <libswresample/swresample.h>
+
+typedef struct {
+  AVFormatContext* fmt;
+  AVCodecContext* codec;
+  int aidx;
+  AVFrame* frame;
+  AVPacket* pkt;
+  SwrContext* swr;
+  int targetRate, targetCh;
+  uint8_t* out;
+  int outCap;
+  int64_t totalSamples;   /* 每聲道累積樣本數 */
+  int eof;
+} AudioDec;
+
+static void adec_free(void* p) {
+  AudioDec* d = (AudioDec*)p;
+  if (!d) return;
+  if (d->swr) swr_free(&d->swr);
+  if (d->frame) av_frame_free(&d->frame);
+  if (d->pkt) av_packet_free(&d->pkt);
+  if (d->codec) avcodec_free_context(&d->codec);
+  if (d->fmt) avformat_close_input(&d->fmt);
+  if (d->out) free(d->out);
+  free(d);
+}
+
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_audio_open(b_lean_obj_arg path,
+                                                  uint32_t targetRate, uint32_t targetCh,
+                                                  lean_obj_arg w) {
+  (void)w;
+  const char* cpath = lean_string_cstr(path);
+  AudioDec* d = (AudioDec*)calloc(1, sizeof(AudioDec));
+  if (!d) return lean_io_result_mk_ok(lean_box_uint64(0));
+  if (avformat_open_input(&d->fmt, cpath, NULL, NULL) < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  if (avformat_find_stream_info(d->fmt, NULL) < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  int aidx = av_find_best_stream(d->fmt, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+  if (aidx < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  d->aidx = aidx;
+  AVStream* st = d->fmt->streams[aidx];
+  const AVCodec* codec = avcodec_find_decoder(st->codecpar->codec_id);
+  if (!codec) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  d->codec = avcodec_alloc_context3(codec);
+  if (!d->codec) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  if (avcodec_parameters_to_context(d->codec, st->codecpar) < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  if (avcodec_open2(d->codec, codec, NULL) < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  d->frame = av_frame_alloc();
+  d->pkt = av_packet_alloc();
+  if (!d->frame || !d->pkt) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  /* swresample：任意輸入格式 → 交錯 f32、目標取樣率/聲道數（0 = 原生） */
+  d->targetRate = (targetRate > 0) ? (int)targetRate : st->codecpar->sample_rate;
+  d->targetCh = (targetCh > 0) ? (int)targetCh : st->codecpar->ch_layout.nb_channels;
+  AVChannelLayout outLayout;
+  av_channel_layout_default(&outLayout, d->targetCh);
+  int rc = swr_alloc_set_opts2(&d->swr, &outLayout, AV_SAMPLE_FMT_FLT, d->targetRate,
+                               &st->codecpar->ch_layout, (enum AVSampleFormat)st->codecpar->format,
+                               st->codecpar->sample_rate, 0, NULL);
+  if (rc < 0 || swr_init(d->swr) < 0) { adec_free(d); return lean_io_result_mk_ok(lean_box_uint64(0)); }
+  return lean_io_result_mk_ok(lean_box_uint64((uint64_t)(uintptr_t)d));
+}
+
+/* 把目前 d->frame 轉成交錯 f32 並附加到 d->out 尾端；回傳附加的每聲道樣本數。 */
+static int adec_convert(AudioDec* d) {
+  int maxOut = swr_get_out_samples(d->swr, d->frame->nb_samples);
+  if (maxOut <= 0) return 0;
+  int64_t needed = (d->totalSamples + maxOut) * d->targetCh * 4;
+  if (d->outCap < needed) {
+    uint8_t* p = (uint8_t*)realloc(d->out, needed);
+    if (!p) return -1;
+    d->out = p;
+    d->outCap = (int)needed;
+  }
+  uint8_t* dst[1] = { d->out + d->totalSamples * d->targetCh * 4 };
+  int n = swr_convert(d->swr, dst, maxOut, (const uint8_t**)d->frame->extended_data, d->frame->nb_samples);
+  if (n < 0) return -1;
+  if (n > 0) d->totalSamples += n;
+  return n;
+}
+
+/* 讀取全部音訊：回傳交錯 f32 LE ByteArray（EOF 或錯誤時回傳目前累積內容）。 */
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_audio_read_all(uint64_t h, lean_obj_arg w) {
+  (void)w;
+  AudioDec* d = (AudioDec*)(uintptr_t)h;
+  if (!d) return lean_io_result_mk_ok(lean_alloc_sarray(1, 0, 0));
+  int rc;
+  while (1) {
+    rc = avcodec_receive_frame(d->codec, d->frame);
+    if (rc == 0) {
+      int n = adec_convert(d);
+      if (n < 0) break;
+      continue;
+    }
+    if (rc == AVERROR_EOF) break;
+    if (rc != AVERROR(EAGAIN)) break;
+    /* 需要更多輸入 */
+    int got = 0;
+    while (1) {
+      rc = av_read_frame(d->fmt, d->pkt);
+      if (rc < 0) {
+        avcodec_send_packet(d->codec, NULL);   /* 沖刷 */
+        got = 1;
+        break;
+      }
+      if (d->pkt->stream_index == d->aidx) {
+        avcodec_send_packet(d->codec, d->pkt);
+        av_packet_unref(d->pkt);
+        got = 1;
+        break;
+      }
+      av_packet_unref(d->pkt);
+    }
+    (void)got;
+  }
+  /* 沖刷 swr 的殘留樣本 */
+  int flushN = swr_get_out_samples(d->swr, 0);
+  if (flushN > 0) {
+    if (d->outCap < (d->totalSamples + flushN) * d->targetCh * 4) {
+      uint8_t* p = (uint8_t*)realloc(d->out, (d->totalSamples + flushN) * d->targetCh * 4);
+      if (p) { d->out = p; d->outCap = (d->totalSamples + flushN) * d->targetCh * 4; }
+    }
+    uint8_t* dst[1] = { d->out + d->totalSamples * d->targetCh * 4 };
+    int n = swr_convert(d->swr, dst, flushN, NULL, 0);
+    if (n > 0) d->totalSamples += n;
+  }
+  d->eof = 1;
+  int bytes = (int)(d->totalSamples * d->targetCh * 4);
+  lean_object* out = lean_alloc_sarray(1, bytes, bytes);
+  if (bytes > 0) memcpy(lean_sarray_cptr(out), d->out, bytes);
+  return lean_io_result_mk_ok(out);
+}
+
+/* 音訊資訊：16 bytes = [sampleRate u32][channels u32][totalSamples u64]。 */
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_audio_meta(uint64_t h, lean_obj_arg w) {
+  (void)w;
+  AudioDec* d = (AudioDec*)(uintptr_t)h;
+  if (!d) return lean_io_result_mk_ok(lean_alloc_sarray(1, 0, 0));
+  lean_object* out = lean_alloc_sarray(1, 16, 16);
+  uint8_t* p = (uint8_t*)lean_sarray_cptr(out);
+  uint32_t rate = (uint32_t)d->targetRate;
+  uint32_t ch = (uint32_t)d->targetCh;
+  uint64_t n = (uint64_t)d->totalSamples;
+  memcpy(p, &rate, 4);
+  memcpy(p + 4, &ch, 4);
+  memcpy(p + 8, &n, 8);
+  return lean_io_result_mk_ok(out);
+}
+
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_audio_close(uint64_t h, lean_obj_arg w) {
+  (void)w;
+  AudioDec* d = (AudioDec*)(uintptr_t)h;
+  if (d) adec_free(d);
+  return lean_io_result_mk_ok(lean_box_uint32(0));
+}

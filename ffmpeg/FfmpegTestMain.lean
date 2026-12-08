@@ -214,6 +214,37 @@ def main : IO UInt32 := do
       | .error _ => results := results.push (← check "toFlatTensor" false)
   | .error _ => results := results.push (← check "toFlatTensor：抽幀（error）" false)
 
+  -- ── 第四階段：音訊 ──
+  -- FFT 純度檢查：常數 1（n=8）→ re[0] = 8，其餘 ≈ 0
+  let (re8, im8) := fft (Array.replicate 8 1.0) (Array.replicate 8 0.0)
+  results := results.push (← check "fft：常數訊號 → 只有 DC"
+    (Float.abs (re8.getD 0 0 - 8.0) < 1.0e-3
+      && (re8.drop 1).all (fun v => Float.abs v < 1.0e-3)
+      && (im8.all (fun v => Float.abs v < 1.0e-3))))
+  -- FFT 脈衝檢查：[1,0,0,...] → 全為 1
+  let (reI, _) := fft ((Array.range 8).map (fun i => if i == 0 then 1.0 else 0.0)) (Array.replicate 8 0.0)
+  results := results.push (← check "fft：脈衝 → 平坦頻譜"
+    (reI.all (fun v => Float.abs (v - 1.0) < 1.0e-3)))
+
+  -- readAudio：從測試影片（440Hz sine）解碼為 mono 44100
+  match ← readAudio tv 44100 1 with
+  | .error e => results := results.push (← check s!"readAudio（{e}）" false)
+  | .ok a =>
+    results := results.push (← check "readAudio：44100Hz mono、時長約 3 秒"
+      (a.sampleRate == 44100 && a.channels == 1 && approx a.duration 3.0 0.3))
+    results := results.push (← check "readAudio：值域 -1~1、RMS > 0.05"
+      (a.samples.data.all (fun v => v >= -1.0 && v <= 1.0) && a.rms > 0.05))
+    -- STFT：峰值頻率應為 440Hz
+    match stft a 1024 512 with
+    | .error e => results := results.push (← check s!"stft（{e}）" false)
+    | .ok spec =>
+      let halfBins := spec.shape[1]!
+      let (bestBin, _) := (spec.data.zipIdx).foldl
+        (fun acc p => if p.1 > acc.2 then ((p.2 % halfBins), p.1) else acc)
+        (0, -1.0)
+      results := results.push (← check s!"stft：峰值頻率 ≈ 440Hz（得 {bestBin * 44100 / 1024}）"
+        (Float.abs (Float.ofNat (bestBin * 44100 / 1024) - 440.0) < 30.0))
+
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   return if failed == 0 then 0 else 1

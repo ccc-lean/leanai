@@ -67,3 +67,21 @@ let batch ← framesToTensor fs        -- [T,H,W,C]
 
 `lake exe videomlp`：影片 → 12 幀（32×32 灰階）→ IR.Tensor → irnn MLP 推論。
 
+## API (Phase 4: audio)
+
+```lean
+import FFmpeg
+open FFmpeg
+
+-- 解碼為交錯 f32 PCM（swresample 重採樣；0 = 原生取樣率/聲道數）
+match ← readAudio "song.mp3" 44100 1 with
+| .ok a =>
+  IO.println s!"{a.sampleRate}Hz × {a.channels}ch，{a.duration}s，RMS {a.rms}"
+  let mono := a.mono                     -- 單聲道化（平均）
+  match stft mono 1024 512 with          -- STFT 幅度譜 → IR.Tensor [T, 512]
+  | .ok spec => pure ()                  -- 可畫成 rplot 熱圖或餵模型
+  | .error e => pure ()
+| .error e => pure ()
+```
+
+

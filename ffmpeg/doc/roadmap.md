@@ -85,10 +85,10 @@ ffmpeg/
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | ✅ 第零階段 | 環境調查：本機 ffmpeg 8.1.1（Homebrew），libav 62.x 經 pkg-config 可用；libx264 與 VideoToolbox（h264/hevc/prores）編碼器都在 | 完成 |
-| ⬜ 第一階段 | **CLI 包裝**：`FFmpeg.Cli`（找 ffmpeg/ffprobe、執行、錯誤處理）、`FFmpeg.Probe`（ffprobe JSON → MediaInfo）、Movie v1（cut/gif/extract-audio/scale/thumbnail） | 待做 |
-| ⬜ 第二階段 | **FFI 基礎**：C shim（avformat 開檔 → avcodec 逐畫格解碼 → RGBA/Gray bytes）、`Frame.lean`、`readFrames`；測試：lavfi testsrc 生成 5 秒 30fps 影片，比對幀數與畫素雜湊 | 待做 |
-| ⬜ 第三階段 | **張量互通**：`Frame → IR.Tensor`（[H,W,3] f32 正規化）、縮放（swscale）、畫格批次 → `irnn/` 推論管線範例（影片 → 幀 → 模型） | 待做 |
-| ⬜ 第四階段 | **音訊**：decode → f32 PCM（`Audio`：sampleRate、channels、samples）、swresample 重採樣、RMS/波形、STFT 譜圖（純 Lean，可畫成 rplot 熱圖）、`readAudio` | 待做 |
+| ✅ 第一階段 | **CLI 包裝**：`FFmpeg.Cli`（找 ffmpeg/ffprobe、執行、錯誤處理）、`FFmpeg.Probe`（ffprobe JSON → MediaInfo）、Movie v1（cut/gif/extract-audio/scale/thumbnail） | 完成 |
+| ✅ 第二階段 | **FFI 基礎**：C shim（avformat 開檔 → avcodec 逐畫格解碼 → RGBA/Gray bytes）、`Frame.lean`、`readFrames`；測試：lavfi testsrc 生成 5 秒 30fps 影片，比對幀數與畫素雜湊 | 完成 |
+| ✅ 第三階段 | **張量互通**：`Frame → IR.Tensor`（[H,W,3] f32 正規化）、縮放（swscale）、畫格批次 → `irnn/` 推論管線範例（影片 → 幀 → 模型） | 完成 |
+| ✅ 第四階段 | **音訊**：decode → f32 PCM（`Audio`：sampleRate、channels、samples）、swresample 重採樣、RMS/波形、STFT 譜圖（純 Lean radix-2 FFT，可畫成 rplot 熱圖）、`readAudio` | 完成 |
 | ⬜ 第五階段 | **編碼與濾鏡**：C shim 的 encode/mux（張量序列 → mp4）、libavfilter 濾鏡圖（`FFmpeg.Filter.apply "scale=640:360,fade=in"`）、Movie v2（concat/fade/speed/text） | 待做 |
 | ⬜ 第六階段 | **硬體加速**：hwaccel 解碼（macOS VideoToolbox、Linux NVDEC/VAAPI）、hwaccel 編碼（h264_videotoolbox）、bench（軟解 vs 硬解 1080p） | 待做 |
 | ⬜ 第七階段 | **高階 API 與生態**：`Movie` 完整版（字幕燒錄、逐畫格 Lean 回呼 → 每幀做運算再寫回）、ffmpeg 套件 README（雙語）、根 README 表格、Reservoir 對齐 | 待做 |
