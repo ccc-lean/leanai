@@ -80,6 +80,18 @@ def irLinkArgs : Array String :=
   let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
+/-- ffmpeg 原生連結參數：C shim + libav（Homebrew dylib / 系統 libav）。
+    需先執行 `sh ffmpeg/build.sh`。 -/
+def ffmpegLinkArgs : Array String :=
+  let base := #["ffmpeg/build/leanai_ffmpeg_shim.o"]
+  if System.Platform.isOSX then
+    base ++ #["-L/opt/homebrew/lib", "-L/usr/local/lib",
+              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavutil"]
+  else
+    -- Ubuntu 的多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中
+    base ++ #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu",
+              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavutil"]
+
 /-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh gui/native/build.sh`。 -/
 def guiNativeLinkArgs : Array String :=
   let d := "gui/native"
@@ -119,6 +131,7 @@ def irExeLinkArgs : Array String :=
 lean_exe ffmpegtest where
   root := `FfmpegTestMain
   srcDir := "ffmpeg"
+  moreLinkArgs := ffmpegLinkArgs
 
 lean_exe guihello where
   root := `examples.Hello

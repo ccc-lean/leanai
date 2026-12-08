@@ -24,3 +24,6 @@ irnn-gpt.bin
 # gui 原生建置產物
 gui/native/target/
 gui/native/build/
+
+# ffmpeg 原生建置產物
+ffmpeg/build/

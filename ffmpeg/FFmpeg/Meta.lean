@@ -69,4 +69,16 @@ def formatTime (sec : Float) : String :=
   let r := ms % 1000
   s!"{h}:{m}:{s}.{r}"
 
+/-! ## 小端讀取（C shim 的二進位欄位） -/
+
+/-- 從 ByteArray 讀小端 u64（越界視為 0）。 -/
+def readU64LE (b : ByteArray) (off : Nat) : Nat :=
+  (List.range 8).foldl (fun acc i =>
+    acc + (b.get! (off + i)).toNat * (2 ^ (8 * i))) 0
+
+/-- 從 ByteArray 讀小端 u32（越界視為 0）。 -/
+def readU32LE (b : ByteArray) (off : Nat) : Nat :=
+  (List.range 4).foldl (fun acc i =>
+    acc + (b.get! (off + i)).toNat * (2 ^ (8 * i))) 0
+
 end FFmpeg

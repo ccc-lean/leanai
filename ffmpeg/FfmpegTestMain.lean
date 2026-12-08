@@ -108,6 +108,73 @@ def main : IO UInt32 := do
   results := results.push (← check "probe：不存在檔案 → error"
     (match ← probe "/tmp/leanai_ff_nonexist.mp4" with | .error _ => true | .ok _ => false))
 
+  -- ── 第二階段：libav FFI 解碼 ──
+  match ← Frame.openVideo tv with
+  | .error e => results := results.push (← check s!"FFI：開啟影片（{e}）" false)
+  | .ok h =>
+    -- 第一幀：原生解析度 RGBA
+    match ← Frame.next h .rgba 0 0 with
+    | .error e => results := results.push (← check s!"FFI：讀取第一幀（{e}）" false)
+    | .ok none => results := results.push (← check "FFI：讀取第一幀" false)
+    | .ok (some f) =>
+      results := results.push (← check "FFI：第一幀 320x240 RGBA 大小正確"
+        (f.width == 320 && f.height == 240 && f.data.size == 320 * 240 * 4
+          && f.index == 1 && f.ptsMs < 100))
+      -- 灰階
+    match ← Frame.seek h 0.0 with
+    | .error _ => results := results.push (← check "FFI：seek 回起點" false)
+    | .ok _ =>
+      match ← Frame.next h .gray8 0 0 with
+      | .ok (some g) =>
+        results := results.push (← check "FFI：GRAY8 大小正確" (g.data.size == 320 * 240))
+      | _ => results := results.push (← check "FFI：GRAY8 大小正確" false)
+      -- seek 到 1.5 秒
+      match ← Frame.seek h 1.5 with
+      | .error _ => results := results.push (← check "FFI：seek 1.5s" false)
+      | .ok _ =>
+        let mut f2pts := 0
+        let mut okSkip := false
+        for _ in [0:120] do
+          match ← Frame.next h .rgba 0 0 with
+          | .ok (some f2) =>
+            f2pts := f2.ptsMs
+            if f2.ptsMs >= 1450 then okSkip := true
+          | _ => break
+        results := results.push (← check s!"FFI：seek 1.5s 後解到 ≥1450ms（最後 pts={f2pts}）" okSkip)
+      -- 縮放到 160x120（重開一個 handle，驗證 sws 縮放路徑本身）
+      match ← Frame.openVideo tv with
+      | .ok h2 =>
+        match ← Frame.next h2 .rgba 160 120 with
+        | .ok (some fs) =>
+          results := results.push (← check "FFI：縮放 160x120"
+            (fs.width == 160 && fs.height == 120 && fs.data.size == 160 * 120 * 4))
+        | .ok none => results := results.push (← check "FFI：縮放 160x120（EOF！）" false)
+        | .error e => results := results.push (← check s!"FFI：縮放 160x120（{e}）" false)
+        Frame.close h2
+      | .error e => results := results.push (← check s!"FFI：縮放（重開失敗 {e}）" false)
+    Frame.close h
+
+  -- readFrames：10 幀 @ 10fps，灰階
+  match ← Frame.readFrames tv 0.0 10 10 true 0 0 with
+  | .error e => results := results.push (← check s!"readFrames（{e}）" false)
+  | .ok fs =>
+    let mono := fs.all (fun f => f.ptsMs < 1100 && f.data.size == 320 * 240)
+    let ptsRising := (fs.zip (fs.drop 1)).all (fun p => p.1.ptsMs <= p.2.ptsMs)
+    results := results.push (← check s!"readFrames：10 幀 @10fps、灰階、pts 遞增（得 {fs.size} 幀）"
+      (fs.size == 10 && mono && ptsRising))
+
+  -- readFrames：不存在檔案 → error
+  results := results.push (← check "readFrames：不存在檔案 → error"
+    (match ← Frame.readFrames "/tmp/leanai_ff_nonexist.mp4" 0 5 10 false 0 0 with
+     | .error _ => true | .ok _ => false))
+
+  -- 全片解碼：3 秒 30fps 應有約 90 幀
+  match ← Frame.readFrames tv 0.0 1000 30 false 0 0 with
+  | .error e => results := results.push (← check s!"全片解碼（{e}）" false)
+  | .ok fs =>
+    results := results.push (← check s!"全片解碼：約 90 幀（得 {fs.size}）"
+      (fs.size >= 85 && fs.size <= 95))
+
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   return if failed == 0 then 0 else 1
