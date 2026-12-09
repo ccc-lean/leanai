@@ -37,6 +37,7 @@ lean_lib IRNN where srcDir := "irnn"
 lean_lib DB where srcDir := "db"
 lean_lib GUI where srcDir := "gui"
 lean_lib FFmpeg where srcDir := "ffmpeg"
+lean_lib Image where srcDir := "image"
 
 lean_exe gpt where
   root := `GptMain
@@ -180,3 +181,7 @@ lean_exe irtest where
     let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
     base ++ extra
 
+
+lean_exe imgtool where
+  root := `ImageMain
+  srcDir := "image"
