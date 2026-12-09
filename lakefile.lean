@@ -81,17 +81,25 @@ def irLinkArgs : Array String :=
   let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
-/-- ffmpeg 原生連結參數：C shim + libav（Homebrew dylib / 系統 libav）。
-    需先執行 `sh ffmpeg/build.sh`。 -/
+/-- ffmpeg C shim 的目的檔。以原始碼為相依：改動 `c/leanai_ffmpeg_shim.c` 後會重新執行
+    `sh ffmpeg/build.sh`，並讓連結它的執行檔自動重新連結（否則 lake 不會察覺 .o 已更新）。 -/
+target ffmpegShimO pkg : System.FilePath := do
+  let src ← inputTextFile (pkg.dir / "ffmpeg" / "c" / "leanai_ffmpeg_shim.c")
+  let obj := pkg.dir / "ffmpeg" / "build" / "leanai_ffmpeg_shim.o"
+  buildFileAfterDep obj src fun _ => do
+    let out ← IO.Process.output { cmd := "sh", args := #["ffmpeg/build.sh"], cwd := some pkg.dir }
+    unless out.exitCode == 0 do
+      error s!"ffmpeg/build.sh 失敗：\n{out.stderr}"
+
+/-- ffmpeg 的 libav 系統連結參數（Homebrew dylib / 系統 libav）；shim 目的檔由 `ffmpegShimO` 提供。 -/
 def ffmpegLinkArgs : Array String :=
-  let base := #["ffmpeg/build/leanai_ffmpeg_shim.o"]
   if System.Platform.isOSX then
-    base ++ #["-L/opt/homebrew/lib", "-L/usr/local/lib",
-              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
+    #["-L/opt/homebrew/lib", "-L/usr/local/lib",
+      "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
   else
     -- Ubuntu 的多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中
-    base ++ #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu",
-              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
+    #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu",
+      "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
 
 /-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh gui/native/build.sh`。 -/
 def guiNativeLinkArgs : Array String :=
@@ -132,11 +140,13 @@ def irExeLinkArgs : Array String :=
 lean_exe videomlp where
   root := `examples.VideoMlp
   srcDir := "ffmpeg"
+  moreLinkObjs := #[ffmpegShimO]
   moreLinkArgs := ffmpegLinkArgs ++ irExeLinkArgs
 
 lean_exe ffmpegtest where
   root := `FfmpegTestMain
   srcDir := "ffmpeg"
+  moreLinkObjs := #[ffmpegShimO]
   moreLinkArgs := ffmpegLinkArgs
 
 lean_exe guihello where

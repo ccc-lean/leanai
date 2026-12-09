@@ -96,4 +96,30 @@ match ← readAudio "song.mp3" 44100 1 with
 | .error e => pure ()
 ```
 
+## API（第五階段：編碼／濾鏡／Movie v2）
 
+```lean
+import FFmpeg
+open FFmpeg
+
+-- RGBA 畫格序列 → mp4（libx264，yuv420p）
+let frames : Array ByteArray := ...      -- 每格 w·h·4 bytes
+let _ ← Encode.framesToVideo "out.mp4" 640 360 30 frames
+
+-- 逐格寫入（畫格很多時不必整批放進記憶體）
+let .ok h ← Encode.openVideo "out.mp4" 640 360 30 | pure ()
+let _ ← Encode.writeFrame h rgba
+let _ ← Encode.close h
+
+-- libavfilter 濾鏡圖（一次套多個；輸出不含音訊）
+let _ ← Filter.apply "in.mp4" "scale=640:360,fade=t=in:st=0:d=1" "out.mp4"
+
+-- Movie v2
+let _ ← Movie.concat #[("a.mp4", 0, 5), ("b.mp4", 0, 5)] "out.mp4"
+let _ ← Movie.fade "in.mp4" "out.mp4" 1.0 1.0     -- 首尾淡入淡出（保留音訊）
+let _ ← Movie.speed "in.mp4" "fast.mp4" 2.0      -- 2 倍速（音訊以 atempo 變速）
+let _ ← Movie.overlayText "in.mp4" "out.mp4" "hello" 32
+```
+
+已知限制：`Encode` 只寫視訊、不含音軌；`Filter.apply`、`Movie.concat`／`fade`／`overlayText`
+對音訊的處理（丟棄或複製）以各函式的文件註解為準。

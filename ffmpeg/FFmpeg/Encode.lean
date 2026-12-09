@@ -62,23 +62,4 @@ def framesToVideo (path : String) (w h fps : Nat) (frames : Array ByteArray)
 
 end Encode
 
-/-! ## 濾鏡（libavfilter 一次式） -/
-
-namespace Frame
-
-@[extern "leanai_ffmpeg_filter_apply"]
-opaque filterApplyFF (inPath desc outPath : @& String) : IO UInt32
-
-end Frame
-
-/-- 對影片套用 libavfilter 濾鏡描述（一次套多個，如 "scale=640:360,fade=t=in"）。
-    輸出為重編碼的視訊流（yuv420p/libx264），不含音訊。 -/
-def applyFilter (inPath outPath filterDesc : String) : IO (Except String Unit) := do
-  match ← Frame.filterApplyFF inPath filterDesc outPath with
-  | 0 => return .ok ()
-  | 1 => return .error s!"無法開啟輸入影片：{inPath}"
-  | 2 => return .error "解碼失敗（沒有視訊串流或不支援的編碼）"
-  | 3 => return .error s!"濾鏡圖建立失敗：{filterDesc}"
-  | _ => return .error "編碼輸出失敗"
-
 end FFmpeg
