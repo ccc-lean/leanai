@@ -1,4 +1,6 @@
 import FFmpeg.Probe
+import FFmpeg.Frame
+import FFmpeg.Encode
 
 /-! # FFmpeg.Movie v1：以 CLI 實現的常用剪輯操作（moviepy 風格）
 
@@ -134,15 +136,87 @@ def speed (inPath outPath : String) (factor : Float) : IO (Except String Unit) :
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p",
            "-c:a", "aac", outPath] outPath
 
-/-- 疊文字（drawtext；字型交由 fontconfig 選擇）。 -/
+/-- 本機 ffmpeg 是否編入指定濾鏡（如 "drawtext"、"subtitles"）。 -/
+def hasFilter (name : String) : IO Bool := do
+  match ← Cli.run "ffmpeg" #["-hide_banner", "-filters"] with
+  | .ok out => return out.contains s!" {name} "
+  | .error _ => return false
+
+/-- 濾鏡參數值的跳脫：反斜線、冒號、單引號、百分號。 -/
+def escFilterValue (s : String) : String :=
+  s.foldl (fun acc c =>
+    if c == '\\' || c == ':' || c == '\'' || c == '%' then acc ++ "\\" ++ String.singleton c
+    else acc ++ String.singleton c) ""
+
+/-- 疊文字（drawtext；字型交由 fontconfig 選擇）。需要 ffmpeg 編有 drawtext（freetype）。 -/
 def overlayText (inPath outPath : String) (text : String)
     (fontSize : Nat := 32) : IO (Except String Unit) := do
-  -- drawtext 的 text 需轉義：\ : ' %
-  let esc := text.foldl (fun s c =>
-    if c == '\\' || c == ':' || c == '\'' || c == '%' then s ++ "\\" ++ String.singleton c
-    else s ++ String.singleton c) ""
+  if !(← hasFilter "drawtext") then
+    return .error "overlayText：本機 ffmpeg 未編入 drawtext（需 freetype），請安裝含 freetype 的 ffmpeg"
   runOut #["-i", inPath, "-vf",
-           s!"drawtext=text='{esc}':fontcolor=white:fontsize={fontSize}:x=10:y=10",
+           s!"drawtext=text='{escFilterValue text}':fontcolor=white:fontsize={fontSize}:x=10:y=10",
            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "copy", outPath] outPath
+
+/-! ## v3：字幕燒錄、逐畫格處理（pull/push，純 Lean） -/
+
+/-- 字幕燒錄：把字幕檔（.srt／.ass）的文字永久畫進畫面，音訊保留。
+    需要 ffmpeg 編有 libass（`subtitles` 濾鏡）。 -/
+def burnSubtitles (inPath subPath outPath : String) : IO (Except String Unit) := do
+  if !(← hasFilter "subtitles") then
+    return .error "burnSubtitles：本機 ffmpeg 未編入 subtitles 濾鏡（需 libass），請安裝含 libass 的 ffmpeg"
+  runOut #["-i", inPath, "-vf", s!"subtitles='{escFilterValue subPath}'",
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "copy", outPath] outPath
+
+/-- 逐畫格處理：來源每格（RGBA）交給 `f`，回傳的 RGBA 寫入新影片。
+    純 Lean 迴圈：`Frame.next` → `f` → `Encode.writeFrame`，不需要 C 端呼叫 Lean。
+    約定：`f` 必須回傳與輸入同尺寸的 RGBA（w·h·4 bytes）；輸出僅含視訊，幀率為來源四捨五入後的整數。 -/
+def mapFrames (inPath outPath : String) (f : Frame → IO ByteArray) : IO (Except String Unit) := do
+  match ← probe inPath with
+  | .error e => return .error e
+  | .ok info =>
+    match info.videoStream with
+    | none => return .error "mapFrames：來源沒有視訊串流"
+    | some v =>
+      let fps0 := (parseRatio v.rFrameRate).round.toUInt64.toNat
+      let fps := if fps0 == 0 then 30 else fps0
+      match ← Frame.openVideo inPath with
+      | .error e => return .error e
+      | .ok h =>
+        let mut enc : Option UInt64 := none
+        let mut err : Option String := none
+        let mut more := true
+        let mut count := 0
+        while more do
+          match ← Frame.next h .rgba 0 0 with
+          | .error e =>
+            err := some e
+            more := false
+          | .ok none => more := false
+          | .ok (some fr) =>
+            let out ← f fr
+            if out.size != fr.width * fr.height * 4 then
+              err := some s!"mapFrames：回傳大小需為 {fr.width}×{fr.height} RGBA（{fr.width * fr.height * 4} bytes），得 {out.size}"
+              more := false
+            else
+              if enc.isNone then
+                match ← Encode.openVideo outPath fr.width fr.height fps with
+                | .error e =>
+                  err := some e
+                  more := false
+                | .ok eh => enc := some eh
+              if let some eh := enc then
+                match ← Encode.writeFrame eh out with
+                | .error e =>
+                  err := some e
+                  more := false
+                | .ok _ => count := count + 1
+        Frame.close h
+        let closed ← match enc with
+          | some eh => Encode.close eh
+          | none => pure (.ok ())
+        if let some e := err then return .error e
+        if let .error e := closed then return .error e
+        if count == 0 then return .error "mapFrames：來源沒有可解碼的畫格"
+        return .ok ()
 
 end FFmpeg.Movie

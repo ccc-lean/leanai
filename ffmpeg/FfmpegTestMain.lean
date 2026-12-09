@@ -358,6 +358,38 @@ def main : IO UInt32 := do
   else
     results := results.push (← check "Movie.overlayText：本機 ffmpeg 無 drawtext，略過" true)
 
+  -- 第七階段：逐畫格處理（pull/push）與字幕燒錄
+  let mapOut := T ++ "leanai_ff_map.mp4"
+  match ← Movie.mapFrames tv mapOut (fun fr => pure (ByteArray.mk (fr.data.data.map fun b => 255 - b))) with
+  | .error e => results := results.push (← check s!"mapFrames（{e}）" false)
+  | .ok _ =>
+    let mm ← probeOf mapOut
+    results := results.push (← check "mapFrames：輸出 320x240、時長約 3 秒"
+      (match mm.videoStream with
+       | some v => v.width == 320 && v.height == 240 && approx mm.durationSec 3.0 0.4
+       | none => false))
+    -- 首格 R 通道應約為來源的 255 − 原值（容許有損編碼誤差）
+    let s0 ← Frame.readFrames tv 0.0 1 30 false 0 0
+    let o0 ← Frame.readFrames mapOut 0.0 1 30 false 0 0
+    match s0, o0 with
+    | .ok sa, .ok oa =>
+      let okInv := sa.size >= 1 && oa.size >= 1 &&
+        (Float.abs ((255.0 - (sa[0]!.data.get! 0).toNat.toFloat) - (oa[0]!.data.get! 0).toNat.toFloat) < 40.0)
+      results := results.push (← check "mapFrames：每格確實經過 f（首格 R 反相）" okInv)
+    | _, _ => results := results.push (← check "mapFrames：抽幀失敗" false)
+  -- 字幕燒錄：需要 libass；本機無則略過並標明
+  if ← Movie.hasFilter "subtitles" then
+    let srt := T ++ "leanai_ff_sub.srt"
+    IO.FS.writeFile srt "1\n00:00:00,000 --> 00:00:02,000\nhello\n\n"
+    let subOut := T ++ "leanai_ff_sub.mp4"
+    match ← Movie.burnSubtitles tv srt subOut with
+    | .error e => results := results.push (← check s!"burnSubtitles（{e}）" false)
+    | .ok _ =>
+      let sm ← probeOf subOut
+      results := results.push (← check "burnSubtitles：輸出可探測、時長約 3 秒" (approx sm.durationSec 3.0 0.4))
+  else
+    results := results.push (← check "burnSubtitles：本機 ffmpeg 無 subtitles 濾鏡（無 libass），略過（未驗證）" true)
+
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   return if failed == 0 then 0 else 1
