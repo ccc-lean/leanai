@@ -91,7 +91,7 @@ ffmpeg/
 | ✅ 第四階段 | **音訊**：decode → f32 PCM（`Audio`：sampleRate、channels、samples）、swresample 重採樣、RMS/波形、STFT 譜圖（純 Lean radix-2 FFT，可畫成 rplot 熱圖）、`readAudio` | 完成 |
 | ✅ 第五階段 | **編碼與濾鏡**：RGBA 畫格 → mp4（libx264，`Encode.framesToVideo`）、libavfilter 單次濾鏡圖（`Filter.apply`）、Movie v2：concat／fade／speed（setpts + atempo 鏈）／overlayText | 完成 |
 | ⛔ 第六階段 | **硬體加速**：hwaccel 解碼／編碼、bench（軟解 vs 硬解 1080p） | 不做（已決定） |
-| ⬜ 第七階段 | **高階 API 與生態**：`Movie` 完整版（字幕燒錄、逐畫格 Lean 回呼 → 每幀做運算再寫回）、ffmpeg 套件 README（雙語）、根 README 表格、Reservoir 對齐 | 待做 |
+| ✅ 第七階段 | **高階 API 與生態**：`Movie.mapFrames`（pull/push 逐畫格處理，取代回呼）、`Movie.burnSubtitles`（libass，本機未編入時明確報錯）、`hasFilter`；雙語 README 與根 README 表格補齊；Reservoir 對齊（見下） | 完成（drawtext／subtitles 本機未驗證） |
 
 ## 各階段細節
 
@@ -155,9 +155,11 @@ ffmpeg/
 
 | 項目 | 說明 |
 |---|---|
-| 逐幀回呼 | `FFmpeg.mapFrames inPath outPath (frame → IO frame)`：Lean 端每幀做任意運算（加水印、亮度曲線、ir 推論疊字），C 端管線往返 |
-| 文件 | 雙語 README（EN=README.md、TW=README.tw.md）、根 README 表格（類比 ffmpeg-python + PyAV + moviepy） |
-| CI | GitHub Actions 安裝 ffmpeg（apt/brew），跑全套測試 |
+| 逐畫格處理 | `Movie.mapFrames inPath outPath f`：`Frame.next` → `f` → `Encode.writeFrame` 的純 Lean pull/push 迴圈；不採用 C 端呼叫 Lean closure 的回呼設計 |
+| 字幕燒錄 | `Movie.burnSubtitles`：`subtitles` 濾鏡（libass）；本機未編入時回傳明確錯誤 |
+| 文件 | 雙語 README 補齊各階段 API；根 README 套件表補上 `ffmpeg/` 與 `image/` |
+| Reservoir | 公開索引要求 repo 根目錄有 `lake-manifest.json` 與 LICENSE（已具備）；lakefile 版本與發布標籤對齊 |
+
 
 ## 測試策略
 
@@ -181,6 +183,5 @@ ffmpeg/
 
 ## 下一步
 
-1. 第七階段：以 pull／push 組合（`Frame.next` → 處理 → `Encode.writeFrame`）取代原本的
-   `mapFrames` 回呼設計，避免 C 端呼叫 Lean closure 的風險
-2. 音軌混入（encode 時帶入來源音訊）列為待定，視需求決定是否排入第七階段
+1. 音軌混入（encode 時帶入來源音訊）：列為待定，視需求決定是否排入後續階段
+2. 在裝有 libass／freetype 的 ffmpeg 上驗證 `burnSubtitles` 與 `overlayText`

@@ -14,8 +14,11 @@ This package is a **Lean wrapper around FFmpeg/libav**, not a complete FFmpeg bi
 - **Covered now (phases 1–5):** probing, cut/convert/gif/thumbnail via the `ffmpeg` CLI;
   in-memory frame decoding (RGBA/gray, seek, scaling) via libav; audio decoding to f32 PCM
   with resampling; STFT spectrograms (pure Lean FFT); frame → `IR.Tensor` conversion;
-  encoding RGBA frames to mp4 (libx264); single-pass libavfilter graphs; concat/fade/speed/text.
-- **Not yet implemented:** per-frame Lean callbacks, subtitles, audio muxing into encoded video.
+  encoding RGBA frames to mp4 (libx264); single-pass libavfilter graphs; concat/fade/speed/text;
+  per-frame processing with `Movie.mapFrames` (pull/push, pure Lean); subtitle burn-in (needs libass).
+- **Not yet implemented:** audio muxing into encoded video (frame-processing and encoding output are video-only).
+- **Verification gap:** the local FFmpeg build has neither `drawtext` nor `subtitles` (no freetype/libass),
+  so `overlayText` and `burnSubtitles` return a descriptive error here and their output is untested.
 - **Not a goal:** hardware acceleration (VideoToolbox / NVDEC / NVENC; decided against after
   benchmarking), and exposing every FFmpeg filter, codec, or container option. Anything outside
   the list above is reachable only by passing a raw filter description or CLI arguments.
@@ -126,3 +129,24 @@ let _ ← Movie.overlayText "in.mp4" "out.mp4" "hello" 32
 
 Known limits: `Encode` writes video only (no audio track); `Filter.apply` and
 `Movie.concat`/`fade`/`overlayText` drop or copy audio as noted in each function's doc.
+
+## API (Phase 7: Movie v3)
+
+```lean
+import FFmpeg
+open FFmpeg
+
+-- Per-frame processing: each decoded RGBA frame goes through your Lean function.
+-- The function must return an RGBA buffer of the same size (w·h·4 bytes).
+let _ ← Movie.mapFrames "in.mp4" "out.mp4" fun fr => do
+  pure (ByteArray.mk (fr.data.data.map fun b => 255 - b))   -- invert colors
+
+-- Subtitle burn-in (requires an ffmpeg built with libass)
+let _ ← Movie.burnSubtitles "in.mp4" "subs.srt" "out.mp4"
+
+-- Check whether a filter is compiled into the local ffmpeg
+let ok ← Movie.hasFilter "subtitles"
+```
+
+Frame processing is a pull/push loop (`Frame.next` → your function → `Encode.writeFrame`),
+so no C code ever calls back into Lean. Output frame rate is the source rate rounded to an integer.

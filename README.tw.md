@@ -57,6 +57,8 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 | `irnn/` | 建構在 `ir/` 後端上的加速神經網路：tape 自動微分（Cranelift JIT 逐元素 + MPS GPU matmul）；與 `nn/` 範例完全對齊（Sequential/fit/minibatch、dropout、AdamW、MNIST MLP 與 CNN、字元級 GPT 含 checkpoint）——nn 維持純 CPU，不依賴 ir | PyTorch（加速版） | [`irnn/README.md`](irnn/README.md) |
 | `gui/` | 在 Lean 中建立桌面視窗：Rust/Tauri + 系統 WebView（WebKitGTK / WebKit）、字串與 JSON 協定、`eval`、背景計算 + 主執行緒派送、資源目錄、自訂 `leanaigui://` scheme | Electron / Tauri（精簡） | [`gui/README.md`](gui/README.md) |
 | `agent/` | 純 Lean 的程式助理（類 Claude Code / opencode）：OpenAI 相容 chat completions（NVIDIA、MiniMax）、工具使用（bash／讀寫檔案／列目錄）與確認機制、REPL 與單次模式 | Claude Code / opencode | [`agent/README.tw.md`](agent/README.tw.md) |
+| `ffmpeg/` | 基於 FFmpeg/libav 的影音處理：探測、剪輯轉檔、畫格 → 張量、音訊 → PCM 與 STFT、編碼、濾鏡、逐畫格 `Movie.mapFrames`、字幕燒錄 | ffmpeg-python + PyAV + moviepy | [`ffmpeg/README.tw.md`](ffmpeg/README.tw.md) |
+| `image/` | 純 Lean 影像處理（命令列 `imgtool` + 函式庫）：BMP/PNG/JPEG/PPM 編解碼、濾鏡、Canny、色彩空間 | Pillow / OpenCV（精簡版） | [`image/README.md`](image/README.md) |
 
 ## 怎麼組合
 

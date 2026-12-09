@@ -51,6 +51,8 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`irnn/README.md`](irnn/README.md) |
 | `gui/` | Desktop GUI from Lean via Rust/Tauri + the OS WebView (WebKitGTK / WebKit): string & JSON protocols, `eval`, background work + main-thread dispatch, assets dir, custom `leanaigui://` scheme | Electron / Tauri (compact) | [`gui/README.md`](gui/README.md) |
 | `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`agent/README.md`](agent/README.md) |
+| `ffmpeg/` | Audio/video processing via FFmpeg/libav: probe, cut/convert, frames → tensors, audio → PCM & STFT, encode, filters, per-frame `Movie.mapFrames`, subtitle burn-in | ffmpeg-python + PyAV + moviepy | [`ffmpeg/README.md`](ffmpeg/README.md) |
+| `image/` | Pure-Lean image processing (CLI `imgtool` + library): BMP/PNG/JPEG/PPM codecs, filters, Canny, color spaces | Pillow / OpenCV (compact) | [`image/README.md`](image/README.md) |
 
 ## How it fits together
 

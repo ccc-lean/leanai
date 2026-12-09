@@ -4,7 +4,7 @@ open Lake DSL
 /-- leanai 單一套件：多個 lean_lib（資料夾即模組根，以 srcDir 指向各子目錄），
     下游只需 `require leanai`，不會有套件名衝突。 -/
 package leanai where
-  version := v!"1.2.0"
+  version := v!"1.9.0"
 
 /-- db 的 Rust 後端連結參數。需先 `sh db/build.sh`（cargo）；只有執行檔需要連結。 -/
 def dbLinkArgs : Array String :=

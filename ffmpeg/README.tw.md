@@ -13,8 +13,11 @@ leanai 的影音處理套件，底層用 [FFmpeg](https://ffmpeg.org/)——探�
 - **目前已涵蓋（第一至第五階段）：** 透過 `ffmpeg` CLI 做探測、剪輯、轉檔、gif、縮圖；
   透過 libav 做記憶體內的畫格解碼（RGBA/灰階、seek、縮放）；音訊解碼成 f32 PCM 並可重採樣；
   STFT 譜圖（純 Lean FFT）；畫格 → `IR.Tensor` 轉換；RGBA 畫格編碼成 mp4（libx264）；
-  單次 libavfilter 濾鏡圖；concat／fade／speed／文字疊加。
-- **尚未實作：** 逐畫格 Lean 回呼、字幕、編碼影片的音軌混入。
+  單次 libavfilter 濾鏡圖；concat／fade／speed／文字疊加；
+  以 `Movie.mapFrames` 逐畫格處理（純 Lean 的 pull/push）；字幕燒錄（需要 libass）。
+- **尚未實作：** 編碼影片的音軌混入（逐畫格處理與編碼的輸出都只含視訊）。
+- **驗證缺口：** 本機 FFmpeg 未編入 `drawtext` 與 `subtitles`（沒有 freetype／libass），
+  因此 `overlayText` 與 `burnSubtitles` 在這裡會回傳明確錯誤，輸出未經測試。
 - **不在目標內：** 硬體加速（VideoToolbox／NVDEC／NVENC；經實測後決定不做），以及包裝 FFmpeg 的所有濾鏡、編解碼器或容器選項。超出上述範圍的功能，
   只能透過自行傳入的濾鏡描述或 CLI 參數使用。
 - **執行期需要** 已安裝 FFmpeg（CLI 及／或 libav 共享函式庫）；leanai 的核心套件不依賴它。
@@ -122,3 +125,23 @@ let _ ← Movie.overlayText "in.mp4" "out.mp4" "hello" 32
 
 已知限制：`Encode` 只寫視訊、不含音軌；`Filter.apply`、`Movie.concat`／`fade`／`overlayText`
 對音訊的處理（丟棄或複製）以各函式的文件註解為準。
+
+## API（第七階段：Movie v3）
+
+```lean
+import FFmpeg
+open FFmpeg
+
+-- 逐畫格處理：每格解碼後的 RGBA 交給 Lean 函式；回傳的 RGBA 必須與輸入同尺寸（w·h·4 bytes）
+let _ ← Movie.mapFrames "in.mp4" "out.mp4" fun fr => do
+  pure (ByteArray.mk (fr.data.data.map fun b => 255 - b))   -- 反相
+
+-- 字幕燒錄（需要含 libass 的 ffmpeg）
+let _ ← Movie.burnSubtitles "in.mp4" "subs.srt" "out.mp4"
+
+-- 檢查本機 ffmpeg 是否編入某濾鏡
+let ok ← Movie.hasFilter "subtitles"
+```
+
+逐畫格處理是 pull/push 迴圈（`Frame.next` → 你的函式 → `Encode.writeFrame`），
+C 端從不呼叫回 Lean。輸出幀率為來源幀率四捨五入後的整數。
