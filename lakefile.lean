@@ -86,11 +86,11 @@ def ffmpegLinkArgs : Array String :=
   let base := #["ffmpeg/build/leanai_ffmpeg_shim.o"]
   if System.Platform.isOSX then
     base ++ #["-L/opt/homebrew/lib", "-L/usr/local/lib",
-              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavutil"]
+              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
   else
     -- Ubuntu 的多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中
     base ++ #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu",
-              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavutil"]
+              "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
 
 /-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh gui/native/build.sh`。 -/
 def guiNativeLinkArgs : Array String :=

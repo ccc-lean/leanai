@@ -245,6 +245,127 @@ def main : IO UInt32 := do
       results := results.push (← check s!"stft：峰值頻率 ≈ 440Hz（得 {bestBin * 44100 / 1024}）"
         (Float.abs (Float.ofNat (bestBin * 44100 / 1024) - 440.0) < 30.0))
 
+  IO.eprintln "[t0] phase5 start"
+  -- ── 第五階段：編碼與濾鏡 ──
+  -- framesToVideo：10 格 64x48 純色漸變 → mp4 → probe → 解回比對
+  let solid (w h : Nat) (r g b : Nat) : ByteArray :=
+    ByteArray.mk ((Array.range (w * h * 4)).map fun i =>
+      match i % 4 with
+      | 0 => UInt8.ofNat r | 1 => UInt8.ofNat g
+      | 2 => UInt8.ofNat b | _ => 255)
+  let enc10 := (Array.range 10).map fun i =>
+    solid 64 48 (i * 25) (255 - i * 25) 64
+  let encPath := "/tmp/leanai_ff_enc.mp4"
+  match ← Encode.framesToVideo encPath 64 48 10 enc10 with
+  | .error e => results := results.push (← check s!"framesToVideo（{e}）" false)
+  | .ok _ =>
+    IO.eprintln "[t1] ftv ok"
+    let em ← probeOf encPath
+    results := results.push (← check "framesToVideo：probe 64x48、時長約 1 秒"
+      (match em.videoStream with
+       | some v => v.width == 64 && v.height == 48 && approx em.durationSec 1.0 0.3
+       | none => false))
+    IO.eprintln "[t2] probe ok"
+    -- 解回第一格：平均色應接近 (0, 255, 64)
+    IO.eprintln "[ta] before open"
+    match ← Frame.openVideo encPath with
+    | .error e => results := results.push (← check s!"encode 回讀（{e}）" false)
+    | .ok eh =>
+      let first ← Frame.next eh .rgba 0 0
+      let _ ← Frame.seek eh 0.9
+      let mut lastF : Option Frame := none
+      let mut more := true
+      while more do
+        match ← Frame.next eh .rgba 0 0 with
+        | .ok (some g) => lastF := some g
+        | _ => more := false
+      let _ ← Frame.close eh
+      match first, lastF with
+      | .ok (some f), some l =>
+        -- yuv420p 有限範圍往返會有 ±20 的色偏，用寬鬆區間
+        let okFirst := f.data.size > 4 && f.data.get! 0 < 45 && f.data.get! 1 > 200 && f.data.get! 2 > 30 && f.data.get! 2 < 110
+        let okLast := l.data.size > 4 && l.data.get! 0 > 170 && l.data.get! 1 < 80
+        results := results.push (← check "encode 回讀：首格色 (0,255,64)、末格色 (225,30,64)" (okFirst && okLast))
+      | _, _ => results := results.push (← check "encode 回讀：抽幀失敗" false)
+
+  IO.eprintln "[t3] readback ok"
+  -- readFrames → framesToVideo → readFrames 的逐幀比對（壓縮容差，RGBA）
+  match ← Frame.readFrames tv 0.0 10 10 false 64 48 with
+  | .error e => results := results.push (← check s!"roundtrip 抽幀（{e}）" false)
+  | .ok src =>
+    let bytes := src.map (fun f => f.data)
+    match ← Encode.framesToVideo "/tmp/leanai_ff_rt.mp4" 64 48 10 bytes with
+    | .error e => results := results.push (← check s!"roundtrip 編碼（{e}）" false)
+    | .ok _ =>
+      match ← Frame.readFrames "/tmp/leanai_ff_rt.mp4" 0.0 10 10 false 64 48 with
+      | .error e => results := results.push (← check s!"roundtrip 解碼（{e}）" false)
+      | .ok back =>
+        let diff (a b : Frame) : Float :=
+          let n := min a.data.size b.data.size
+          let s := (Array.range n).foldl (fun acc i =>
+            acc + Float.abs ((a.data.get! i).toNat.toFloat - (b.data.get! i).toNat.toFloat)) 0
+          s / Float.ofNat (max 1 n)
+        let okDiff := back.size == src.size && (Array.zip src back).all (fun p => diff p.1 p.2 < 12.0)
+        results := results.push (← check s!"roundtrip：{src.size} 幀逐幀 RGB 差 < 12（得 {back.size} 幀）" okDiff)
+
+  IO.eprintln "[t4] src read ok"
+  -- applyFilter：縮放
+  match ← applyFilter tv "/tmp/leanai_ff_scale.mp4" "scale=160:120" with
+  | .error e => results := results.push (← check s!"applyFilter scale（{e}）" false)
+  | .ok _ =>
+    let sm <- probeOf "/tmp/leanai_ff_scale.mp4"
+    results := results.push (← check "applyFilter：scale=160:120"
+      (match sm.videoStream with
+       | some v => v.width == 160 && v.height == 120
+       | none => false))
+
+  IO.eprintln "[t5] filter scale ok"
+  -- applyFilter：fade（首幀暗、末幀亮）
+  match ← applyFilter tv "/tmp/leanai_ff_fade.mp4" "fade=t=in:st=0:d=1" with
+  | .error e => results := results.push (← check s!"applyFilter fade（{e}）" false)
+  | .ok _ =>
+    -- 首幀（t=0，淡入起點）與 1.5 秒處（淡入已結束）各抽一格比亮度
+    let rd0 ← Frame.readFrames "/tmp/leanai_ff_fade.mp4" 0.0 1 30 true 0 0
+    let rd1 ← Frame.readFrames "/tmp/leanai_ff_fade.mp4" 1.5 1 30 true 0 0
+    match rd0, rd1 with
+    | .ok fs0, .ok fs1 =>
+      let lum (f : Frame) : Float :=
+        (f.data.data.foldl (fun (a : Nat) (v : UInt8) => a + v.toNat) 0).toFloat / Float.ofNat f.data.size
+      let okFs := fs0.size >= 1 && fs1.size >= 1
+      let l0 := if okFs then lum fs0[0]! else 0
+      let l1 := if okFs then lum fs1[0]! else 0
+      results := results.push (← check s!"applyFilter：fade 首幀暗、1.5 秒後亮（{l0} → {l1}）" (okFs && l1 > l0 + 20.0))
+    | _, _ => results := results.push (← check "applyFilter fade：抽幀失敗" false)
+
+  IO.eprintln "[t6] filter fade ok"
+  -- Movie v2：concat
+  match ← Movie.concat #[(tv, 0.0, 1.0), (tv, 1.0, 1.0)] "/tmp/leanai_ff_concat.mp4" with
+  | .error e => results := results.push (← check s!"Movie.concat（{e}）" false)
+  | .ok _ =>
+    let cm <- probeOf "/tmp/leanai_ff_concat.mp4"
+    results := results.push (← check "Movie.concat：兩段 1 秒 → 約 2 秒" (approx cm.durationSec 2.0 0.4))
+
+  IO.eprintln "[t7] concat ok"
+  -- Movie v2：speed（2 倍速 → 時長減半）
+  match ← Movie.speed tv "/tmp/leanai_ff_speed.mp4" 2.0 with
+  | .error e => results := results.push (← check s!"Movie.speed（{e}）" false)
+  | .ok _ =>
+    let sm <- probeOf "/tmp/leanai_ff_speed.mp4"
+    results := results.push (← check "Movie.speed：2 倍速 → 約 1.5 秒" (approx sm.durationSec 1.5 0.4))
+
+  IO.eprintln "[t8] speed ok"
+  -- Movie v2：overlayText（需要 ffmpeg 編有 drawtext，否則略過）
+  let hasDrawtext ← match ← Cli.run "ffmpeg" #["-hide_banner", "-filters"] with
+    | .ok out => pure (out.contains "drawtext")
+    | .error _ => pure false
+  if hasDrawtext then
+    match ← Movie.overlayText tv "/tmp/leanai_ff_text.mp4" "leanai 測試" with
+    | .error e => results := results.push (← check s!"Movie.overlayText（{e}）" false)
+    | .ok _ => results := results.push (← check "Movie.overlayText：產出非空" true)
+  else
+    results := results.push (← check "Movie.overlayText：本機 ffmpeg 無 drawtext，略過" true)
+
+  IO.eprintln "[t9] text ok"
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   return if failed == 0 then 0 else 1

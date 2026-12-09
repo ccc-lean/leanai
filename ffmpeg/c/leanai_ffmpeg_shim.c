@@ -358,3 +358,294 @@ LEAN_EXPORT lean_obj_res leanai_ffmpeg_audio_close(uint64_t h, lean_obj_arg w) {
   if (d) adec_free(d);
   return lean_io_result_mk_ok(lean_box_uint32(0));
 }
+
+/* ────────────────────────────────────────────────────────────────────────
+ * 視訊編碼（第五階段）：RGBA 畫格 → yuv420p → mp4/mkv（handle 式）
+ * ──────────────────────────────────────────────────────────────────────── */
+#include <libavfilter/avfilter.h>
+#include <libavfilter/buffersrc.h>
+#include <libavfilter/buffersink.h>
+#include <libavutil/opt.h>
+
+typedef struct {
+  AVFormatContext* fmt;
+  AVCodecContext* codec;
+  AVStream* st;
+  AVFrame* yuv;               /* yuv420p 畫格緩衝 */
+  AVPacket* pkt;
+  struct SwsContext* sws;     /* RGBA → yuv420p（handle 模式用） */
+  int64_t index;              /* 已寫入畫格數（= pts，time_base = 1/fps） */
+  int w, h;
+} Enc;
+
+static void enc_free(Enc* e) {
+  if (!e) return;
+  if (e->sws) sws_freeContext(e->sws);
+  if (e->yuv) av_frame_free(&e->yuv);
+  if (e->pkt) av_packet_free(&e->pkt);
+  if (e->codec) avcodec_free_context(&e->codec);
+  if (e->fmt) {
+    if (!(e->fmt->oformat->flags & AVFMT_NOFILE) && e->fmt->pb) avio_closep(&e->fmt->pb);
+    avformat_free_context(e->fmt);
+  }
+  free(e);
+}
+
+/* 送編碼器並寫出所有產出的 packet（f 的 pts 覆寫為序號）。 */
+static int enc_send(Enc* e, AVFrame* f) {
+  f->pts = e->index;
+  f->pict_type = AV_PICTURE_TYPE_NONE;
+  if (avcodec_send_frame(e->codec, f) < 0) return -1;
+  while (1) {
+    int rc = avcodec_receive_packet(e->codec, e->pkt);
+    if (rc == AVERROR(EAGAIN) || rc == AVERROR_EOF) break;
+    if (rc < 0) return -1;
+    av_packet_rescale_ts(e->pkt, e->codec->time_base, e->st->time_base);
+    if (e->pkt->duration <= 0)   /* 末幀沒有 duration，mp4 會把它視為零長度而不顯示 */
+      e->pkt->duration = av_rescale_q(1, e->codec->time_base, e->st->time_base);
+    e->pkt->stream_index = e->st->index;
+    if (av_interleaved_write_frame(e->fmt, e->pkt) < 0) { av_packet_unref(e->pkt); return -1; }
+    av_packet_unref(e->pkt);
+  }
+  e->index += 1;
+  return 0;
+}
+
+/* 收解碼器/濾鏡產出的畫格：非 yuv420p 時以 sws 轉換，再送編碼器。 */
+static int enc_write_converted(Enc* e, AVFrame* f, struct SwsContext** psw) {
+  if (f->format != AV_PIX_FMT_YUV420P) {
+    if (!*psw)
+      *psw = sws_getContext(f->width, f->height, (enum AVPixelFormat)f->format,
+                            e->w, e->h, AV_PIX_FMT_YUV420P, SWS_BILINEAR, NULL, NULL, NULL);
+    if (!*psw) return -1;
+    av_frame_make_writable(e->yuv);
+    if (sws_scale(*psw, (const uint8_t* const*)f->data, f->linesize, 0, f->height,
+                  e->yuv->data, e->yuv->linesize) <= 0) return -1;
+    return enc_send(e, e->yuv);
+  }
+  av_frame_make_writable(e->yuv);
+  if (av_frame_copy(e->yuv, f) < 0) return -1;
+  return enc_send(e, e->yuv);
+}
+
+/* 開啟輸出檔與編碼器；失敗回 NULL。codecName 為空時用輸出格式的預設視訊編碼器。 */
+static Enc* enc_open(const char* path, int w, int h, int fpsNum, int fpsDen, const char* codecName) {
+  if (fpsNum <= 0 || fpsDen <= 0) return NULL;
+  Enc* e = (Enc*)calloc(1, sizeof(Enc));
+  if (!e) return NULL;
+  if (avformat_alloc_output_context2(&e->fmt, NULL, NULL, path) < 0) { enc_free(e); return NULL; }
+  const AVCodec* codec = NULL;
+  if (codecName && codecName[0]) codec = avcodec_find_encoder_by_name(codecName);
+  if (!codec) codec = avcodec_find_encoder(e->fmt->oformat->video_codec);
+  if (!codec) { enc_free(e); return NULL; }
+  e->st = avformat_new_stream(e->fmt, NULL);
+  if (!e->st) { enc_free(e); return NULL; }
+  e->codec = avcodec_alloc_context3(codec);
+  if (!e->codec) { enc_free(e); return NULL; }
+  e->codec->width = w;
+  e->codec->height = h;
+  e->codec->pix_fmt = AV_PIX_FMT_YUV420P;
+  e->codec->time_base = (AVRational){ fpsDen, fpsNum };
+  e->codec->gop_size = 12;
+  if (e->fmt->oformat->flags & AVFMT_GLOBALHEADER)
+    e->codec->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+  if (avcodec_open2(e->codec, codec, NULL) < 0) { enc_free(e); return NULL; }
+  e->st->time_base = e->codec->time_base;
+  if (avcodec_parameters_from_context(e->st->codecpar, e->codec) < 0) { enc_free(e); return NULL; }
+  if (!(e->fmt->oformat->flags & AVFMT_NOFILE)) {
+    if (avio_open(&e->fmt->pb, path, AVIO_FLAG_WRITE) < 0) { enc_free(e); return NULL; }
+  }
+  if (avformat_write_header(e->fmt, NULL) < 0) { enc_free(e); return NULL; }
+  e->yuv = av_frame_alloc();
+  if (!e->yuv) { enc_free(e); return NULL; }
+  e->yuv->format = AV_PIX_FMT_YUV420P;
+  e->yuv->width = w;
+  e->yuv->height = h;
+  if (av_frame_get_buffer(e->yuv, 0) < 0) { enc_free(e); return NULL; }
+  e->pkt = av_packet_alloc();
+  if (!e->pkt) { enc_free(e); return NULL; }
+  e->w = w;
+  e->h = h;
+  return e;
+}
+
+/* 寫入收尾：沖刷編碼器、寫 trailer。 */
+static int enc_finish(Enc* e) {
+  if (!e) return -1;
+  avcodec_send_frame(e->codec, NULL);
+  while (1) {
+    int rc = avcodec_receive_packet(e->codec, e->pkt);
+    if (rc == AVERROR(EAGAIN) || rc == AVERROR_EOF) break;
+    if (rc < 0) return -1;
+    av_packet_rescale_ts(e->pkt, e->codec->time_base, e->st->time_base);
+    if (e->pkt->duration <= 0)   /* 末幀沒有 duration，mp4 會把它視為零長度而不顯示 */
+      e->pkt->duration = av_rescale_q(1, e->codec->time_base, e->st->time_base);
+    e->pkt->stream_index = e->st->index;
+    if (av_interleaved_write_frame(e->fmt, e->pkt) < 0) { av_packet_unref(e->pkt); return -1; }
+    av_packet_unref(e->pkt);
+  }
+  if (av_write_trailer(e->fmt) < 0) return -1;
+  return 0;
+}
+
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_encode_open(b_lean_obj_arg path, uint32_t w, uint32_t h,
+                                                   uint32_t fpsNum, uint32_t fpsDen,
+                                                   b_lean_obj_arg codecName, lean_obj_arg lw) {
+  (void)lw;
+  Enc* e = enc_open(lean_string_cstr(path), (int)w, (int)h, (int)fpsNum, (int)fpsDen,
+                    lean_string_cstr(codecName));
+  return lean_io_result_mk_ok(lean_box_uint64((uint64_t)(uintptr_t)e));
+}
+
+/* 寫入一格 RGBA（w·h·4 bytes）；0 成功、1 大小不符、2 swscale 失敗、3 寫出失敗。 */
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_encode_frame(uint64_t h, b_lean_obj_arg rgba, lean_obj_arg w) {
+  (void)w;
+  Enc* e = (Enc*)(uintptr_t)h;
+  if (!e) return lean_io_result_mk_ok(lean_box_uint32(1));
+  int bytes = e->w * e->h * 4;
+  if ((int)lean_sarray_size(rgba) != bytes) return lean_io_result_mk_ok(lean_box_uint32(1));
+  if (!e->sws) {
+    e->sws = sws_getContext(e->w, e->h, AV_PIX_FMT_RGBA, e->w, e->h, AV_PIX_FMT_YUV420P,
+                            SWS_BILINEAR, NULL, NULL, NULL);
+    if (!e->sws) return lean_io_result_mk_ok(lean_box_uint32(2));
+  }
+  av_frame_make_writable(e->yuv);
+  uint8_t* src[1] = { (uint8_t*)lean_sarray_cptr(rgba) };
+  int ls[1] = { e->w * 4 };
+  if (sws_scale(e->sws, (const uint8_t* const*)src, ls, 0, e->h, e->yuv->data, e->yuv->linesize) <= 0)
+    return lean_io_result_mk_ok(lean_box_uint32(2));
+  if (enc_send(e, e->yuv) != 0) return lean_io_result_mk_ok(lean_box_uint32(3));
+  return lean_io_result_mk_ok(lean_box_uint32(0));
+}
+
+/* 收尾並釋放：0 成功。 */
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_encode_close(uint64_t h, lean_obj_arg w) {
+  (void)w;
+  Enc* e = (Enc*)(uintptr_t)h;
+  if (!e) return lean_io_result_mk_ok(lean_box_uint32(0));
+  int rc = enc_finish(e);
+  enc_free(e);
+  return lean_io_result_mk_ok(lean_box_uint32(rc == 0 ? 0 : 1));
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+ * libavfilter 濾鏡（第五階段）：解碼 → filter graph → 編碼（一次式，視訊流）
+ * ──────────────────────────────────────────────────────────────────────── */
+
+/* 對 inPath 套用 filterDesc（如 "scale=160:120,fade=t=in"）寫到 outPath。
+ * 回傳 0 成功；1 開檔失敗、2 沒有視訊流/解碼失敗、3 濾鏡圖失敗、4 編碼失敗。 */
+LEAN_EXPORT lean_obj_res leanai_ffmpeg_filter_apply(b_lean_obj_arg inPath, b_lean_obj_arg desc,
+                                                    b_lean_obj_arg outPath, lean_obj_arg w) {
+  (void)w;
+  VideoDec* d = (VideoDec*)calloc(1, sizeof(VideoDec));
+  if (!d) return lean_io_result_mk_ok(lean_box_uint32(1));
+  if (avformat_open_input(&d->fmt, lean_string_cstr(inPath), NULL, NULL) < 0 ||
+      avformat_find_stream_info(d->fmt, NULL) < 0) { dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(1)); }
+  int vidx = av_find_best_stream(d->fmt, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
+  if (vidx < 0) { dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(2)); }
+  d->vidx = vidx;
+  AVStream* st = d->fmt->streams[vidx];
+  const AVCodec* codec = avcodec_find_decoder(st->codecpar->codec_id);
+  if (!codec) { dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(2)); }
+  d->codec = avcodec_alloc_context3(codec);
+  if (!d->codec) { dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(2)); }
+  if (avcodec_parameters_to_context(d->codec, st->codecpar) < 0 ||
+      avcodec_open2(d->codec, codec, NULL) < 0) { dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(2)); }
+  d->frame = av_frame_alloc();
+  d->pkt = av_packet_alloc();
+  AVFrame* filt = av_frame_alloc();
+  struct SwsContext* sws = NULL;   /* 濾鏡輸出非 yuv420p 時的轉換器（通常不需要） */
+  if (!d->frame || !d->pkt || !filt) { av_frame_free(&filt); dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(2)); }
+
+  /* 濾鏡圖：buffer（輸入）→ desc → buffersink（強制 yuv420p） */
+  AVFilterGraph* graph = avfilter_graph_alloc();
+  if (!graph) { av_frame_free(&filt); dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(3)); }
+  char args[512];
+  AVRational fr = st->avg_frame_rate;
+  if (fr.num <= 0 || fr.den <= 0) fr = (AVRational){ 25, 1 };
+  snprintf(args, sizeof(args),
+           "video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d:frame_rate=%d/%d",
+           st->codecpar->width, st->codecpar->height, st->codecpar->format,
+           st->time_base.num, st->time_base.den,
+           st->codecpar->sample_aspect_ratio.num, st->codecpar->sample_aspect_ratio.den,
+           fr.num, fr.den);
+  AVFilterContext* srcCtx = NULL;
+  AVFilterContext* sinkCtx = NULL;
+  sinkCtx = avfilter_graph_alloc_filter(graph, avfilter_get_by_name("buffersink"), "out");
+  int fail = sinkCtx == NULL || avfilter_init_str(sinkCtx, NULL) < 0;
+  if (!fail) {
+    fail = avfilter_graph_create_filter(&srcCtx, avfilter_get_by_name("buffer"), "in", args, NULL, graph) < 0;
+  }
+  AVFilterInOut* outs = NULL;
+  AVFilterInOut* ins = NULL;
+  if (!fail) {
+    outs = avfilter_inout_alloc();
+    ins = avfilter_inout_alloc();
+    if (outs) { outs->name = av_strdup("in"); outs->filter_ctx = srcCtx; outs->pad_idx = 0; outs->next = NULL; }
+    if (ins) { ins->name = av_strdup("out"); ins->filter_ctx = sinkCtx; ins->pad_idx = 0; ins->next = NULL; }
+    fail = !outs || !ins ||
+      avfilter_graph_parse_ptr(graph, lean_string_cstr(desc), &ins, &outs, NULL) < 0 ||
+      avfilter_graph_config(graph, NULL) < 0;
+  }
+  avfilter_inout_free(&outs);
+  avfilter_inout_free(&ins);
+  if (fail) { avfilter_graph_free(&graph); av_frame_free(&filt); dec_free(d); return lean_io_result_mk_ok(lean_box_uint32(3)); }
+
+  /* 主迴圈：解碼 → 濾鏡 → 編碼（第一格出來才知道輸出尺寸，之後才開編碼器） */
+  Enc* e = NULL;
+  int rc2 = 0;
+  int done = 0;
+  while (!done) {
+    int rc = avcodec_receive_frame(d->codec, d->frame);
+    if (rc == 0) {
+      d->frame->pict_type = AV_PICTURE_TYPE_NONE;
+      if (av_buffersrc_add_frame_flags(srcCtx, d->frame, AV_BUFFERSRC_FLAG_KEEP_REF) < 0) { rc2 = 3; break; }
+      av_frame_unref(d->frame);
+      while (av_buffersink_get_frame(sinkCtx, filt) >= 0) {
+        filt->pict_type = AV_PICTURE_TYPE_NONE;
+        if (!e) {
+          e = enc_open(lean_string_cstr(outPath), filt->width, filt->height, fr.num, fr.den, "libx264");
+          if (!e) { av_frame_unref(filt); rc2 = 4; break; }
+        }
+        filt->pts = e->index;
+        if (enc_write_converted(e, filt, &sws) != 0) { av_frame_unref(filt); rc2 = 4; break; }
+        av_frame_unref(filt);
+      }
+      continue;
+    }
+    if (rc == AVERROR_EOF) { done = 1; break; }
+    if (rc != AVERROR(EAGAIN)) { rc2 = 2; break; }
+    /* 需要更多輸入 */
+    while (1) {
+      rc = av_read_frame(d->fmt, d->pkt);
+      if (rc < 0) { avcodec_send_packet(d->codec, NULL); break; }
+      if (d->pkt->stream_index == d->vidx) {
+        avcodec_send_packet(d->codec, d->pkt);
+        av_packet_unref(d->pkt);
+        break;
+      }
+      av_packet_unref(d->pkt);
+    }
+  }
+  /* 沖刷濾鏡圖與解碼器殘餘 */
+  if (rc2 == 0) {
+    if (av_buffersrc_add_frame_flags(srcCtx, NULL, 0) < 0) rc2 = 3;
+    while (av_buffersink_get_frame(sinkCtx, filt) >= 0) {
+      if (!e) {
+        e = enc_open(lean_string_cstr(outPath), filt->width, filt->height, fr.num, fr.den, "libx264");
+        if (!e) { rc2 = 4; break; }
+      }
+      filt->pict_type = AV_PICTURE_TYPE_NONE;
+      filt->pts = e->index;
+      if (enc_write_converted(e, filt, &sws) != 0) { rc2 = 4; break; }
+      av_frame_unref(filt);
+    }
+    if (enc_finish(e) != 0) rc2 = 4;
+  }
+  enc_free(e);
+  if (sws) sws_freeContext(sws);
+  avfilter_graph_free(&graph);
+  av_frame_free(&filt);
+  dec_free(d);
+  return lean_io_result_mk_ok(lean_box_uint32((uint32_t)rc2));
+}
