@@ -7,6 +7,21 @@ probe media, cut/convert, extract frames to tensors, decode audio to PCM,
 apply filters, encode video, with hardware acceleration. The analogue of
 `ffmpeg-python` + `PyAV` + `moviepy`.
 
+## Scope
+
+This package is a **Lean wrapper around FFmpeg/libav**, not a complete FFmpeg binding.
+
+- **Covered now (phases 1–5):** probing, cut/convert/gif/thumbnail via the `ffmpeg` CLI;
+  in-memory frame decoding (RGBA/gray, seek, scaling) via libav; audio decoding to f32 PCM
+  with resampling; STFT spectrograms (pure Lean FFT); frame → `IR.Tensor` conversion;
+  encoding RGBA frames to mp4 (libx264); single-pass libavfilter graphs; concat/fade/speed/text.
+- **Not yet implemented:** hardware acceleration (VideoToolbox / NVDEC / NVENC, phase 6),
+  per-frame Lean callbacks, subtitles, audio muxing into encoded video.
+- **Not a goal:** exposing every FFmpeg filter, codec, or container option. Anything outside
+  the list above is reachable only by passing a raw filter description or CLI arguments.
+- **Requires** FFmpeg installed at runtime (CLI and/or shared libav libraries); the core
+  `leanai` packages do not depend on it.
+
 Roadmap: [`doc/roadmap.md`](doc/roadmap.md).
 
 ## Quick Start
