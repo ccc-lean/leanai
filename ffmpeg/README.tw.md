@@ -3,7 +3,7 @@
 [English](README.md) | [繁體中文](README.tw.md)
 
 leanai 的影音處理套件，底層用 [FFmpeg](https://ffmpeg.org/)——探測媒體、剪輯轉檔、
-抽畫格成張量、解碼音訊成 PCM、套濾鏡、編碼影片、硬體加速。
+抽畫格成張量、解碼音訊成 PCM、套濾鏡、編碼影片。
 定位類比 `ffmpeg-python` + `PyAV` + `moviepy`。
 
 ## 範圍
@@ -14,9 +14,8 @@ leanai 的影音處理套件，底層用 [FFmpeg](https://ffmpeg.org/)——探�
   透過 libav 做記憶體內的畫格解碼（RGBA/灰階、seek、縮放）；音訊解碼成 f32 PCM 並可重採樣；
   STFT 譜圖（純 Lean FFT）；畫格 → `IR.Tensor` 轉換；RGBA 畫格編碼成 mp4（libx264）；
   單次 libavfilter 濾鏡圖；concat／fade／speed／文字疊加。
-- **尚未實作：** 硬體加速（VideoToolbox／NVDEC／NVENC，第六階段）、逐畫格 Lean 回呼、字幕、
-  編碼影片的音軌混入。
-- **不在目標內：** 包裝 FFmpeg 的所有濾鏡、編解碼器或容器選項。超出上述範圍的功能，
+- **尚未實作：** 逐畫格 Lean 回呼、字幕、編碼影片的音軌混入。
+- **不在目標內：** 硬體加速（VideoToolbox／NVDEC／NVENC；經實測後決定不做），以及包裝 FFmpeg 的所有濾鏡、編解碼器或容器選項。超出上述範圍的功能，
   只能透過自行傳入的濾鏡描述或 CLI 參數使用。
 - **執行期需要** 已安裝 FFmpeg（CLI 及／或 libav 共享函式庫）；leanai 的核心套件不依賴它。
 

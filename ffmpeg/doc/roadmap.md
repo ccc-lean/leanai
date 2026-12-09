@@ -90,7 +90,7 @@ ffmpeg/
 | ✅ 第三階段 | **張量互通**：`Frame → IR.Tensor`（[H,W,3] f32 正規化）、縮放（swscale）、畫格批次 → `irnn/` 推論管線範例（影片 → 幀 → 模型） | 完成 |
 | ✅ 第四階段 | **音訊**：decode → f32 PCM（`Audio`：sampleRate、channels、samples）、swresample 重採樣、RMS/波形、STFT 譜圖（純 Lean radix-2 FFT，可畫成 rplot 熱圖）、`readAudio` | 完成 |
 | ✅ 第五階段 | **編碼與濾鏡**：RGBA 畫格 → mp4（libx264，`Encode.framesToVideo`）、libavfilter 單次濾鏡圖（`Filter.apply`）、Movie v2：concat／fade／speed（setpts + atempo 鏈）／overlayText | 完成 |
-| ⬜ 第六階段 | **硬體加速**：hwaccel 解碼（macOS VideoToolbox、Linux NVDEC/VAAPI）、hwaccel 編碼（h264_videotoolbox）、bench（軟解 vs 硬解 1080p） | 待做 |
+| ⛔ 第六階段 | **硬體加速**：hwaccel 解碼／編碼、bench（軟解 vs 硬解 1080p） | 不做（已決定） |
 | ⬜ 第七階段 | **高階 API 與生態**：`Movie` 完整版（字幕燒錄、逐畫格 Lean 回呼 → 每幀做運算再寫回）、ffmpeg 套件 README（雙語）、根 README 表格、Reservoir 對齐 | 待做 |
 
 ## 各階段細節
@@ -140,7 +140,10 @@ ffmpeg/
 | `Movie` v2 | `concat`（含重編碼對齊）、`fade`、`speed`（setpts/atempo）、`overlayText`、`framesToVideo`（Lean 產生的張量序列 → 影片） |
 | 測試 | 張量 → encode → decode → 逐幀畫素比對（容差）；fade 後首尾幀亮度比對 |
 
-### 第六階段：硬體加速
+### 第六階段：硬體加速（不做）
+
+> 決定不做。依第六階段前的實測（M3、ffmpeg 8.1.1、20 秒 1080p 合成片）：VideoToolbox 解碼比軟解慢（0.51 秒 → 1.69 秒），硬編 `h264_videotoolbox` 約快 1.8 倍但畫質與位元率效率不同，兩者都不列入本套件範圍。以下保留原規劃作為紀錄。
+
 
 | 項目 | 說明 |
 |---|---|
@@ -178,9 +181,6 @@ ffmpeg/
 
 ## 下一步
 
-1. 第六階段：先確認本機 VideoToolbox 可用（`av_hwdevice_ctx_create`），實作硬體解碼與
-   `h264_videotoolbox` 編碼，失敗時自動退回軟體路徑；bench 記錄於 `doc/bench.md`
-   （Linux 的 NVDEC/VAAPI 無法在本機驗證，文件需標明只驗證過 macOS）
-2. 第七階段：以 pull／push 組合（`Frame.next` → 處理 → `Encode.writeFrame`）取代原本的
+1. 第七階段：以 pull／push 組合（`Frame.next` → 處理 → `Encode.writeFrame`）取代原本的
    `mapFrames` 回呼設計，避免 C 端呼叫 Lean closure 的風險
-3. 音軌混入（encode 時帶入來源音訊）列為待定，視需求決定是否排入第七階段
+2. 音軌混入（encode 時帶入來源音訊）列為待定，視需求決定是否排入第七階段
