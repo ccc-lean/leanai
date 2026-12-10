@@ -38,6 +38,8 @@ lean_lib DB where srcDir := "db"
 lean_lib GUI where srcDir := "gui"
 lean_lib FFmpeg where srcDir := "ffmpeg"
 lean_lib Image where srcDir := "image"
+lean_lib Expert where srcDir := "expert"
+lean_lib PExpert where srcDir := "pexpert"
 lean_lib Sym where srcDir := "sym"
 lean_lib Ct where srcDir := "ct"
 

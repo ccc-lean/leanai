@@ -59,6 +59,8 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 | `agent/` | 純 Lean 的程式助理（類 Claude Code / opencode）：OpenAI 相容 chat completions（NVIDIA、MiniMax）、工具使用（bash／讀寫檔案／列目錄）與確認機制、REPL 與單次模式 | Claude Code / opencode | [`agent/README.tw.md`](agent/README.tw.md) |
 | `ffmpeg/` | 基於 FFmpeg/libav 的影音處理：探測、剪輯轉檔、畫格 → 張量、音訊 → PCM 與 STFT、編碼、濾鏡、逐畫格 `Movie.mapFrames`、字幕燒錄 | ffmpeg-python + PyAV + moviepy | [`ffmpeg/README.tw.md`](ffmpeg/README.tw.md) |
 | `image/` | 純 Lean 影像處理（命令列 `imgtool` + 函式庫）：BMP/PNG/JPEG/PPM 編解碼、濾鏡、Canny、色彩空間 | Pillow / OpenCV（精簡版） | [`image/README.md`](image/README.md) |
+| `expert/` | Lean 專家系統（Datalog 風格）：後向鏈結、回溯、推理追蹤、詢問使用者，以及 `expert` DSL | Prolog／CLIPS（精簡版） | [`expert/README.md`](expert/README.md) |
+| `pexpert/` | 機率式專家系統：貝氏網路（noisy-OR）、變數消去、列舉交叉驗證，以及機率 DSL | Hugin／pgmpy（精簡版） | [`pexpert/README.md`](pexpert/README.md) |
 
 ## 怎麼組合
 

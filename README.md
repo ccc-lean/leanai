@@ -53,6 +53,8 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`agent/README.md`](agent/README.md) |
 | `ffmpeg/` | Audio/video processing via FFmpeg/libav: probe, cut/convert, frames → tensors, audio → PCM & STFT, encode, filters, per-frame `Movie.mapFrames`, subtitle burn-in | ffmpeg-python + PyAV + moviepy | [`ffmpeg/README.md`](ffmpeg/README.md) |
 | `image/` | Pure-Lean image processing (CLI `imgtool` + library): BMP/PNG/JPEG/PPM codecs, filters, Canny, color spaces | Pillow / OpenCV (compact) | [`image/README.md`](image/README.md) |
+| `expert/` | Lean expert system (Datalog-style): backward chaining, backtracking, proof traces, user queries, and a `expert` DSL | Prolog / CLIPS (compact) | [`expert/README.md`](expert/README.md) |
+| `pexpert/` | Probabilistic expert system: Bayesian networks with noisy-OR, variable elimination, enumeration cross-check, and a probabilistic DSL | Hugin / pgmpy (compact) | [`pexpert/README.md`](pexpert/README.md) |
 
 ## How it fits together
 
