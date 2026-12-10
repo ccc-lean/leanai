@@ -182,8 +182,8 @@ lean_exe irnnconnect4 where
   srcDir := "irnn"
   moreLinkArgs := irExeLinkArgs
 
-lean_exe mujocoppo where
-  root := `MujocoPPOMain
+lean_exe world_ppo where
+  root := `WorldPPOMain
   srcDir := "world"
   moreLinkArgs := irExeLinkArgs
 

@@ -4,13 +4,13 @@ import World.PPO
 
 用法（在儲存庫根目錄執行）：
 
-  lake exe mujocoppo --env Walker2d-v5                        # 連續：預設限時 10 分鐘
-  lake exe mujocoppo --env CartPole-v1 --minutes 3            # 離散：原生 Lean 環境
-  lake exe mujocoppo --env FrozenLake-v1 --minutes 3 --no-obs-norm
-  lake exe mujocoppo --env Walker2d-v5 --resume --minutes 30  # 從存檔接續
-  lake exe mujocoppo --env CartPole-v1 --eval --episodes 100  # 評估（確定性策略，不顯示畫面）
-  lake exe mujocoppo --env CartPole-v1 --play --episodes 3    # 播放（每步顯示畫面）
-  lake exe mujocoppo selftest                                  # 梯度檢查（連續與離散）
+  lake exe world_ppo --env Walker2d-v5                        # 連續：預設限時 10 分鐘
+  lake exe world_ppo --env CartPole-v1 --minutes 3            # 離散：原生 Lean 環境
+  lake exe world_ppo --env FrozenLake-v1 --minutes 3 --no-obs-norm
+  lake exe world_ppo --env Walker2d-v5 --resume --minutes 30  # 從存檔接續
+  lake exe world_ppo --env CartPole-v1 --eval --episodes 100  # 評估（確定性策略，不顯示畫面）
+  lake exe world_ppo --env CartPole-v1 --play --episodes 3    # 播放（每步顯示畫面）
+  lake exe world_ppo selftest                                  # 梯度檢查（連續與離散）
 
 環境由 `World.Gym` 提供：CartPole、FrozenLake 為原生 Lean 實作，其餘（如 Walker2d）經 Python 橋接。
 其他參數：--lr 3e-4 --rollout 2048 --epochs 10 --minibatch 64 --seed 0 --hidden 64
@@ -20,8 +20,8 @@ open World.PPO
 open IR IRNN
 
 def usage : String :=
-  "用法：lake exe mujocoppo --env <id> [--minutes M] [--resume] [--eval | --play] [其他參數]\n" ++
-  "       lake exe mujocoppo selftest"
+  "用法：lake exe world_ppo --env <id> [--minutes M] [--resume] [--eval | --play] [其他參數]\n" ++
+  "       lake exe world_ppo selftest"
 
 /-- 解析十進位浮點數（如 `3e-4`、`0.5`、`10`）。 -/
 def parseFloat? (s : String) : Option Float :=
