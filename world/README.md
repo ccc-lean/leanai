@@ -10,6 +10,7 @@ A reinforcement learning environment library similar to Python's `gym` package. 
 |---|---|---|
 | `World.FrozenLake` | Frozen Lake | The 4x4 default map of gym `FrozenLake-v1`: walk from S to G; falling into H means failure; supports slippery tiles (`stepSlippery`, a 1/3 chance of deviating from the original direction) |
 | `World.CartPole` | Cart-Pole | The classic mechanics of gym `CartPole-v1` (Euler discretization): push the cart to keep the pole upright; the episode ends when the cart leaves the track (|x| > 2.4), the pole tips more than 12 degrees, or the step count reaches 500; each surviving step earns 1 point |
+| `World.Gym` | Gymnasium (Python bridge) | Pong (`Pong-v4`, ALE), Walker2d (`Walker2d-v5`), Humanoid (`Humanoid-v5`), and any other Gymnasium env, run by Python through `gym_bridge.py`; see the section below |
 
 ## Usage Example
 
@@ -67,6 +68,38 @@ Other correspondences: `isSlippery := false` is `gym.make("FrozenLake-v1", is_sl
 Environments have internal state: `reset` starts a new episode, `step` returns (reward, done),
 calling `step` after the episode has ended throws an error, `policy` provides a default policy (used by the animation loop),
 and `close` keeps the interface.
+
+## Gymnasium Environments via the Python Bridge (`World.Gym`)
+
+Pong (Atari, ALE) and the MuJoCo tasks Walker2d and Humanoid are implemented in Python Gymnasium, so `World.Gym` runs
+them in a child process: `world/gym_bridge.py` answers JSON lines (one request, one response) over stdin/stdout.
+
+Requirements (Python): `gymnasium`, `mujoco` (Walker2d/Humanoid), `ale-py` (Pong). The interpreter is `python3`
+unless `WORLD_PYTHON` is set (e.g. `WORLD_PYTHON=~/.venv/bin/python3`). Run from the repository root.
+
+```lean
+import World.Gym
+open World.Gym
+
+let env ← make "Walker2d-v5" (seed := 1)
+let obs ← env.reset (seed := some 1)          -- 17 floats
+let r ← env.step (.continuous #[0.1, 0, 0, 0, 0, 0])
+env.close
+```
+
+- Discrete actions: `Action.discrete a` (Pong: 6 actions). Continuous actions: `Action.continuous xs` (Walker2d 6, Humanoid 17), each within the bounds in `Space.box`.
+- Observations are flat `Array Float`; `Env.obsShape` gives the shape (Pong RAM 128, Walker2d 17, Humanoid 348).
+- `make id options` passes `options` to `gymnasium.make`. Pong defaults to RAM observations (128 bytes); `obs_type=rgb` gives the 210×160×3 screen but is about 100k numbers per step, so it is slow over JSON.
+
+```bash
+lake exe gymenv Pong-v4 3 1 2000                       # 3 random episodes, seed 1, max 2000 steps
+lake exe gymenv Walker2d-v5 5 1 1000
+lake exe gymenv Humanoid-v5 5 1 1000
+```
+
+Notes: the Pong ID is `v4` because the installed `ale-py` 0.12 registers `Pong-v0`/`v4` only (the 0.28.1 docs' `v5` is not
+available here); `v4` has no sticky actions. Walker2d and Humanoid are `v5` (the current docs). Only the random-policy
+demo is included; the browser animation (`World.Animate`) does not yet support these environments.
 
 ## Executables: `render_mode` Determined by the Command Line
 

@@ -10,6 +10,7 @@
 |---|---|---|
 | `World.FrozenLake` | 凍湖 | gym `FrozenLake-v1` 的 4x4 預設地圖：從 S 走到 G，掉進 H 即失敗；支援打滑（`stepSlippery`，1/3 機率偏離原方向） |
 | `World.CartPole` | 小車倒立擺 | gym `CartPole-v1` 的經典力學（Euler 離散化）：推車保持竿直立，車出軌（|x| > 2.4）、竿倒超過 12 度或步數達 500 步則結束，每存活一步得 1 分 |
+| `World.Gym` | Gymnasium（Python 橋接） | Pong（`Pong-v4`，ALE）、Walker2d（`Walker2d-v5`）、Humanoid（`Humanoid-v5`）等，經 `gym_bridge.py` 由 Python 執行；見下方一節 |
 
 ## 使用範例
 
@@ -67,6 +68,38 @@ IO.println (← env2.render)
 環境有內部狀態：`reset` 重開回合、`step` 回傳（獎勵、是否結束）、
 回合結束後再 `step` 會擲出錯誤、`policy` 提供預設策略（動畫迴圈用）、
 `close` 保留介面。
+
+## 透過 Python 橋接的 Gymnasium 環境（`World.Gym`）
+
+Pong（Atari，ALE）以及 MuJoCo 的 Walker2d、Humanoid 是以 Python 版 Gymnasium 實作，因此 `World.Gym` 以子行程執行：
+`world/gym_bridge.py` 透過 stdin／stdout 以 JSON 行協定回應（一行請求、一行回應）。
+
+前置需求（Python）：`gymnasium`、`mujoco`（Walker2d／Humanoid）、`ale-py`（Pong）。直譯器預設為 `python3`，
+可用環境變數 `WORLD_PYTHON` 指定（例如 `WORLD_PYTHON=~/.venv/bin/python3`）。需在儲存庫根目錄執行。
+
+```lean
+import World.Gym
+open World.Gym
+
+let env ← make "Walker2d-v5" (seed := 1)
+let obs ← env.reset (seed := some 1)          -- 17 個浮點數
+let r ← env.step (.continuous #[0.1, 0, 0, 0, 0, 0])
+env.close
+```
+
+- 離散動作：`Action.discrete a`（Pong 有 6 個動作）。連續動作：`Action.continuous xs`（Walker2d 6 維、Humanoid 17 維），每維需在 `Space.box` 的邊界內。
+- 觀測為扁平的 `Array Float`，`Env.obsShape` 給出形狀（Pong RAM 128、Walker2d 17、Humanoid 348）。
+- `make id options` 會把 `options` 傳給 `gymnasium.make`。Pong 預設用 RAM 觀測（128 位元組）；`obs_type=rgb` 會得到 210×160×3 的畫面，但每步約 10 萬個數字，經 JSON 傳輸很慢。
+
+```bash
+lake exe gymenv Pong-v4 3 1 2000                       # 3 回合隨機策略，seed 1，最多 2000 步
+lake exe gymenv Walker2d-v5 5 1 1000
+lake exe gymenv Humanoid-v5 5 1 1000
+```
+
+注意：Pong 使用 `v4`，因為目前安裝的 `ale-py` 0.12 只註冊 `Pong-v0`／`v4`（0.28.1 文件中的 `v5` 在此無法使用）；
+`v4` 沒有 sticky actions。Walker2d 與 Humanoid 使用 `v5`（目前文件版本）。目前只提供隨機策略示範；
+瀏覽器動畫（`World.Animate`）尚未支援這些環境。
 
 ## 執行檔：`render_mode` 由命令列決定
 

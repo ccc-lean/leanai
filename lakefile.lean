@@ -66,6 +66,10 @@ lean_exe world where
   root := `WorldMain
   srcDir := "world"
 
+lean_exe gymenv where
+  root := `GymMain
+  srcDir := "world"
+
 lean_exe agent where
   root := `AgentMain
   srcDir := "agent"
