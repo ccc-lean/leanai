@@ -1,59 +1,35 @@
 import World.PPO
+import World.Cli
 
-/-! # ppo（Lean 版 PPO；連續與離散動作）
+/-! # world_ppo：Lean 版 PPO（離散與連續動作）
 
 用法（在儲存庫根目錄執行）：
 
-  lake exe world_ppo --env Walker2d-v5                        # 連續：預設限時 10 分鐘
-  lake exe world_ppo --env CartPole-v1 --minutes 3            # 離散：原生 Lean 環境
-  lake exe world_ppo --env FrozenLake-v1 --minutes 3 --no-obs-norm
-  lake exe world_ppo --env Walker2d-v5 --resume --minutes 30  # 從存檔接續
-  lake exe world_ppo --env CartPole-v1 --eval --episodes 100  # 評估（確定性策略，不顯示畫面）
-  lake exe world_ppo --env CartPole-v1 --play --episodes 3    # 播放（每步顯示畫面）
-  lake exe world_ppo selftest                                  # 梯度檢查（連續與離散）
+  lake exe world_ppo --env <環境 id> [--mode train] [訓練參數]    # 訓練（預設）
+  lake exe world_ppo --env <環境 id> --mode eval [--episodes N]  # 評估：確定性策略，不顯示畫面
+  lake exe world_ppo --env <環境 id> --mode play [--episodes N]  # 播放：每一步顯示畫面
+  lake exe world_ppo --selftest                                  # 梯度檢查（連續與離散）
 
-環境由 `World.Gym` 提供：CartPole、FrozenLake 為原生 Lean 實作，其餘（如 Walker2d）經 Python 橋接。
-其他參數：--lr 3e-4 --rollout 2048 --epochs 10 --minibatch 64 --seed 0 --hidden 64
-          --save 路徑（預設依環境命名，如 cartpole_ppo.bin、walker2d_ppo.bin） -/
+訓練參數（皆可省略，括號內為預設值）：
+  --minutes 10      時間預算（分鐘）
+  --lr 3e-4         初始學習率（線性衰減到 10%）
+  --rollout 2048    每次更新取樣的步數
+  --epochs 10       每次更新的 PPO 迭代次數
+  --minibatch 64    小批次大小
+  --hidden 64       隱藏層寬度
+  --seed 0          隨機種子
+  --resume          從存檔接續訓練（環境與隱藏層寬度須與存檔相符）
+  --no-obs-norm     關閉觀測正規化（例如 FrozenLake 的 one-hot 觀測）
+
+共用參數：
+  --env id          環境（CartPole-v1、FrozenLake-v1 為原生實作；其餘經 Python 橋接）
+  --save path       存檔路徑（預設 `<環境>_ppo.bin`，如 cartpole_ppo.bin）
+  --episodes N      評估回合數（預設 100）或播放回合數（預設 3）
+
+訓練每分鐘與結束時各存檔一次。 -/
 
 open World.PPO
 open IR IRNN
-
-def usage : String :=
-  "用法：lake exe world_ppo --env <id> [--minutes M] [--resume] [--eval | --play] [其他參數]\n" ++
-  "       lake exe world_ppo selftest"
-
-/-- 解析十進位浮點數（如 `3e-4`、`0.5`、`10`）。 -/
-def parseFloat? (s : String) : Option Float :=
-  let s := String.ofList s.toList
-  let (neg, body) := if s.startsWith "-" then (true, String.ofList (s.toList.drop 1)) else (false, s)
-  let (mant, expoStr) := match body.splitOn "e" with
-    | [m] => (m, "0")
-    | [m, e] => (m, e)
-    | _ => ("", "")
-  let parts := mant.splitOn "."
-  let ip := parts.headD ""
-  let fp := if parts.length == 2 then parts[1]! else ""
-  if mant.isEmpty || parts.length > 2 then none
-  else
-    match (if ip.isEmpty then some 0 else ip.toNat?), (if fp.isEmpty then some 0 else fp.toNat?),
-          expoStr.toInt? with
-    | some iv, some fv, some ev =>
-      let v := (Float.ofNat iv + Float.ofNat fv / Float.pow 10.0 fp.length.toFloat)
-        * Float.pow 10.0 (Float.ofInt ev)
-      some (if neg then -v else v)
-    | _, _, _ => none
-
-def optStr (args : List String) (flag : String) (dflt : String) : String :=
-  match args.dropWhile (· != flag) with
-  | _ :: v :: _ => v
-  | _ => dflt
-
-def optNat (args : List String) (flag : String) (dflt : Nat) : Nat :=
-  (optStr args flag "").toNat?.getD dflt
-
-def optFloat (args : List String) (flag : String) (dflt : Float) : Float :=
-  (parseFloat? (optStr args flag "")).getD dflt
 
 /-- PPO 損失的梯度檢查：解析梯度與有限差分比較（數個參數的前幾個元素）。
     `discrete = true` 時動作為 one-hot，網路輸出 logits。 -/
@@ -111,33 +87,51 @@ def selfTest : IO UInt32 := do
   IO.println s!"{if okD then "PASS" else "FAIL"}  PPO 離散動作損失的梯度與有限差分一致"
   pure (if okC && okD then 0 else 1)
 
-def main (args : List String) : IO UInt32 := do
-  match args with
-  | ["selftest"] => selfTest
-  | _ =>
-    let env := optStr args "--env" ""
+def usage : String :=
+  "用法：lake exe world_ppo --env <環境 id> [--mode train|eval|play] [參數]\n" ++
+  "       lake exe world_ppo --selftest\n" ++
+  "  --mode train（預設）  訓練；--minutes --lr --rollout --epochs --minibatch --hidden --seed\n" ++
+  "                        --resume（接續存檔）、--no-obs-norm（關閉觀測正規化）\n" ++
+  "  --mode eval           確定性策略評估，不顯示畫面；--episodes（預設 100）\n" ++
+  "  --mode play           確定性策略播放，每步顯示畫面；--episodes（預設 3）\n" ++
+  "  共用：--env、--save（預設 <環境>_ppo.bin）、--selftest（梯度檢查）"
+
+def main (args : List String) : IO UInt32 :=
+  World.Cli.runCli usage args
+    ["--env", "--mode", "--minutes", "--lr", "--rollout", "--epochs", "--minibatch",
+     "--hidden", "--seed", "--resume", "--no-obs-norm", "--save", "--episodes", "--selftest"] do
+    if args.contains "--selftest" then
+      return (← selfTest)
+    let env := World.Cli.str args "--env" ""
     if env.isEmpty then
-      IO.println usage; return 1
+      IO.eprintln "錯誤：必須指定 --env <環境 id>"
+      return 1
     let logFn := fun (msg : String) => IO.println msg
-    if args.contains "--eval" || args.contains "--play" then
-      let save := optStr args "--save" (defaultSave env)
-      let render := args.contains "--play"
-      let episodes := optNat args "--episodes" (if render then 3 else 100)
+    let mode := World.Cli.str args "--mode" "train"
+    match mode with
+    | "eval" | "play" =>
+      let render := mode == "play"
+      let save := World.Cli.str args "--save" (defaultSave env)
+      let episodes ← World.Cli.nat args "--episodes" (if render then 3 else 100)
       let (meanR, meanS) ← evaluate save episodes render logFn
       IO.println s!"平均回報 {meanR}，平均步數 {meanS}（{episodes} 回合）"
       pure 0
-    else
+    | "train" =>
+      let minutes ← World.Cli.float args "--minutes" 10.0
+      let lr ← World.Cli.float args "--lr" 3e-4
+      let rollout ← World.Cli.nat args "--rollout" 2048
+      let epochs ← World.Cli.nat args "--epochs" 10
+      let minibatch ← World.Cli.nat args "--minibatch" 64
+      let seed ← World.Cli.nat args "--seed" 0
+      let hidden ← World.Cli.nat args "--hidden" 64
       let cfg : Cfg :=
-        { env := env
-          minutes := optFloat args "--minutes" 10.0
-          lr := optFloat args "--lr" 3e-4
-          rollout := optNat args "--rollout" 2048
-          epochs := optNat args "--epochs" 10
-          minibatch := optNat args "--minibatch" 64
-          seed := optNat args "--seed" 0
-          hidden := optNat args "--hidden" 64
-          save := optStr args "--save" ""
-          resume := args.contains "--resume"
+        { env := env, minutes := minutes, lr := lr, rollout := rollout,
+          epochs := epochs, minibatch := minibatch, seed := seed, hidden := hidden,
+          save := World.Cli.str args "--save" "",
+          resume := args.contains "--resume",
           normObs := !args.contains "--no-obs-norm" }
       train cfg logFn
       pure 0
+    | _ =>
+      IO.eprintln s!"錯誤：未知的 --mode {mode}（可用 train、eval、play）"
+      pure 1

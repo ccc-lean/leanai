@@ -74,7 +74,7 @@ graph LR
     web --> agent["agent (HTTPS client)"]
 ```
 
-Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh leanweb/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
+Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh web/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
 
 ## Directory Layout
 
@@ -179,8 +179,8 @@ All commands run from the repository root.
 | ml plotting (browser) | `lake env lean --run ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
 | ml structural tests (40) | `lake env lean --run ml/tests/Check.lean` | seconds |
 | world text-environment demo | `lake env lean world/Demo.lean` | seconds |
-| world random-policy simulation | `lake exe world 5` | seconds |
-| world browser animation | `sh leanweb/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole human` | seconds |
+| world random-policy simulation | `lake exe world --episodes 5` | seconds |
+| world browser animation | `sh web/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole human` | seconds |
 | db demo (SQLite in memory) | `sh db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | seconds |
 | db tests (10 checks) | `./.lake/build/bin/dbtest` | seconds |
 | coding agent (one-shot, needs API key) | `lake exe agent "列出 agent/ 目錄"` | seconds–minutes |

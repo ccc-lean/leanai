@@ -86,7 +86,7 @@ graph LR
 `tensor`；`rstat` 用 `tensor` 與 `lib`；`rplot` 用 `rstat`；`ml` 用 `lib`、`tensor`、
 `rstat`、`rplot`；`web` 與 `db` 經 FFI 呼叫各自的 Rust 後端；`world` 用 `web`；
 `agent` 用 `web`。兩個 Rust 後端收錄於本儲存庫、按需建置
-（`sh leanweb/tls/build.sh`、`sh db/build.sh` —— Rust/cargo 只在連結使用它們的
+（`sh web/tls/build.sh`、`sh db/build.sh` —— Rust/cargo 只在連結使用它們的
 執行檔時需要）。
 
 ## 目錄結構
@@ -194,8 +194,8 @@ lake build                        # 在儲存庫根目錄：建置所有函式�
 | ml 繪圖（瀏覽器） | `lake env lean --run ml/PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
 | ml 結構性測試（40 項） | `lake env lean --run ml/tests/Check.lean` | 數秒 |
 | world 文字環境示範 | `lake env lean world/Demo.lean` | 數秒 |
-| world 隨機策略模擬 | `lake exe world 5` | 數秒 |
-| world 瀏覽器動畫 | `sh leanweb/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole human` | 數秒 |
+| world 隨機策略模擬 | `lake exe world --episodes 5` | 數秒 |
+| world 瀏覽器動畫 | `sh web/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole human` | 數秒 |
 | db 示範（記憶體 SQLite） | `sh db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | 數秒 |
 | db 測試（10 項） | `./.lake/build/bin/dbtest` | 數秒 |
 | 程式助理（單次，需 API 金鑰） | `lake exe agent "列出 agent/ 目錄"` | 數秒～數分鐘 |

@@ -1,14 +1,16 @@
 import World.Gym
+import World.Cli
 
 /-! # gymenv：Gymnasium 環境的隨機策略示範
 
 用法（在儲存庫根目錄執行）：
-  lake exe gymenv <環境 id> [回合數=1] [seed=0] [最大步數=1000] [key=value ...]
+  lake exe gymenv --env <環境 id> [--episodes N] [--seed S] [--max-steps M] [--opt key=value ...]
 
-- 環境 id 例如 `Pong-v4`、`Walker2d-v5`、`Humanoid-v5`。
-- `key=value` 會放進傳給 `gymnasium.make` 的選項。值為整數、`true`／`false` 時轉型，其餘為字串。
-  例如 `lake exe gymenv Walker2d-v5 3 1 500 healthy_z_range=1`（浮點數目前不支援，請用預設值）。
-- Pong 預設使用 RAM 觀測（128 個位元組）；要用畫面請加 `obs_type=rgb`（每步約 10 萬個數字，很慢）。
+- `--env`：例如 `Pong-v4`、`Walker2d-v5`、`Humanoid-v5`（必填）。
+- `--episodes`：回合數（預設 1）；`--seed`：隨機種子（預設 0）；`--max-steps`：每回合上限（預設 1000）。
+- `--opt key=value`：放進傳給 `gymnasium.make` 的選項，可重複。值為整數、`true`／`false` 時會轉型，其餘為字串。
+  例如 `--opt healthy_z_range=1`（浮點數目前不支援，請用預設值）。
+- Pong 預設使用 RAM 觀測（128 個位元組）；要用畫面請加 `--opt obs_type=rgb`（每步約 10 萬個數字，很慢）。
 - 需要的 Python 套件見 `World/Gym.lean`；可用 `WORLD_PYTHON` 指定直譯器。 -/
 
 open World.Gym
@@ -21,9 +23,9 @@ def parseOpt (s : String) : Json :=
     | some n => toJson n
     | none => toJson s
 
-/-- 解析 `key=value` 參數（忽略不含 `=` 的項目）。 -/
-def parseOptions (args : List String) : Json :=
-  let kvs := args.filterMap fun a =>
+/-- 解析 `key=value` 項目（不含 `=` 者忽略）。 -/
+def parseOptions (items : List String) : Json :=
+  let kvs := items.filterMap fun a =>
     match a.splitOn "=" with
     | [k, v] => some (k, parseOpt v)
     | _ => none
@@ -42,17 +44,19 @@ def randomAction : Space → IO Action
     pure (.continuous xs)
 
 def usage : String :=
-  "用法：lake exe gymenv <環境 id> [回合數=1] [seed=0] [最大步數=1000] [key=value ...]"
+  "用法：lake exe gymenv --env <環境 id> [--episodes N] [--seed S] [--max-steps M] [--opt key=value ...]"
 
-def main (args : List String) : IO UInt32 := do
-  match args with
-  | [] => IO.println usage; pure 1
-  | id :: rest =>
-    let positional := rest.takeWhile (!·.contains '=')
-    let episodes := (positional.getD 0 "1").toNat?.getD 1
-    let seed := (positional.getD 1 "0").toNat?.getD 0
-    let maxSteps := (positional.getD 2 "1000").toNat?.getD 1000
-    let kv := rest.dropWhile (!·.contains '=')
+def main (args : List String) : IO UInt32 :=
+  World.Cli.runCli usage args ["--env", "--episodes", "--seed", "--max-steps", "--opt"] do
+    let id := World.Cli.str args "--env" ""
+    if id.isEmpty then
+      IO.eprintln s!"錯誤：必須指定 --env"
+      IO.eprintln usage
+      return 1
+    let episodes ← World.Cli.nat args "--episodes" 1
+    let seed ← World.Cli.nat args "--seed" 0
+    let maxSteps ← World.Cli.nat args "--max-steps" 1000
+    let kv := World.Cli.all args "--opt"
     -- Pong 預設用 RAM 觀測，除非使用者指定 obs_type
     let opts :=
       if id.startsWith "Pong" && !(kv.any (·.startsWith "obs_type=")) then

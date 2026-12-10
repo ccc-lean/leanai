@@ -1,5 +1,6 @@
 import World.FrozenLake
 import World.CartPole
+import World.Cli
 
 open World.FrozenLake (defaultGrid)
 open World.CartPole (init isDone)
@@ -39,11 +40,20 @@ def runCart (episodes : Nat) : IO Unit := do
       t := t + 1
     IO.println s!"第 {e} 回合：存活 {t} 步，累計獎勵 {t.toFloat}"
 
-/-- 用法：lake exe world [回合數]，預設 5。 -/
-def main (args : List String) : IO Unit := do
-  let episodes := (args.headD "5").toNat!
-  IO.println "=== 凍湖（隨機策略，含打滑）==="
-  runFrozen episodes
-  IO.println ""
-  IO.println "=== 小車倒立擺（隨機策略）==="
-  runCart episodes
+/-- 用法：`lake exe world [--episodes N] [--seed S]`（預設 5 回合、seed 0）。 -/
+def usage : String :=
+  "用法：lake exe world [--episodes N] [--seed S]\n" ++
+  "  --episodes  每個環境的回合數（預設 5）\n" ++
+  "  --seed      隨機種子（預設 0）"
+
+def main (args : List String) : IO UInt32 :=
+  World.Cli.runCli usage args ["--episodes", "--seed"] do
+    let episodes ← World.Cli.nat args "--episodes" 5
+    let seed ← World.Cli.nat args "--seed" 0
+    IO.setRandSeed seed
+    IO.println "=== 凍湖（隨機策略，含打滑）==="
+    runFrozen episodes
+    IO.println ""
+    IO.println "=== 小車倒立擺（隨機策略）==="
+    runCart episodes
+    pure 0

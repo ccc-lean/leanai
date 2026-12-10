@@ -1,165 +1,195 @@
-# world: Reinforcement Learning Environments (gym-style)
+# world: Reinforcement Learning Environments
 
 [English](README.md) | [繁體中文](README.tw.md)
 
-A reinforcement learning environment library similar to Python's `gym` package. All environments provide `step` (single-step transition), `reward` (reward), and a text-based `render` (rendered as a string), which can be inspected with `#eval` or in the terminal; there is also `World.Animate`, which displays animations in the browser via the WebSocket of the vendored `web/` package ([LeanWeb](https://github.com/ccc-lean/leanweb)).
+`world` is a reinforcement-learning environment library modeled on Python's `gym`. It provides:
 
-## Contents
+- **Environments** in pure Lean (CartPole, FrozenLake) and, through a Python bridge, any Gymnasium environment (Pong, Walker2d, Humanoid, ...).
+- **A PPO trainer** that works on both discrete and continuous action spaces.
+- **Command-line tools** for watching environments in the terminal or in a browser.
 
-| Module | Environment | Description |
+## Quick start
+
+```bash
+# from the repository root
+lake env lean world/Demo.lean                        # text demo of the pure-Lean environments
+lake exe world --episodes 5                          # random-policy simulation
+lake exe cartpole --mode ansi                        # watch a balancing policy in the terminal
+lake exe world_ppo --env CartPole-v1 --minutes 3     # train a PPO agent for 3 minutes
+lake exe world_ppo --env CartPole-v1 --mode eval     # evaluate the saved agent
+```
+
+## Environments
+
+| Environment | Implementation | Observation | Actions | Episode limit |
+|---|---|---|---|---|
+| `CartPole-v1` | Pure Lean (`World.CartPole`) | `(x, ẋ, θ, θ̇)` | 0 = push left, 1 = push right | 500 steps; ends when `\|x\| > 2.4` or `\|θ\| > 12°` |
+| `FrozenLake-v1` | Pure Lean (`World.FrozenLake`) | one-hot grid position (16) | 0 left, 1 down, 2 right, 3 up | 100 steps; slippery by default |
+| `Pong-v4` | Python bridge (ALE) | RAM bytes (128) by default | 6 discrete | Gymnasium default |
+| `Walker2d-v5` | Python bridge (MuJoCo) | 17 floats | 6 continuous | Gymnasium default |
+| `Humanoid-v5` | Python bridge (MuJoCo) | 348 floats | 17 continuous | Gymnasium default |
+
+`CartPole-v1` and `FrozenLake-v1` are registered natively and take precedence over the bridge. Any other ID is sent to Gymnasium.
+
+## Command-line conventions
+
+All executables in this directory follow the same rules:
+
+- Options are written `--name value`, with kebab-case names. Switches such as `--resume` take no value.
+- There are no positional arguments. Environments are selected with `--env <id>`, except for the fixed-environment viewers `cartpole` and `frozenlake`.
+- `--help` prints the usage and exits with code 0.
+- An unknown option, a missing value, or a malformed number prints an error and exits with code 1.
+
+| Executable | Purpose | Options (default in parentheses) |
 |---|---|---|
-| `World.FrozenLake` | Frozen Lake | The 4x4 default map of gym `FrozenLake-v1`: walk from S to G; falling into H means failure; supports slippery tiles (`stepSlippery`, a 1/3 chance of deviating from the original direction) |
-| `World.CartPole` | Cart-Pole | The classic mechanics of gym `CartPole-v1` (Euler discretization): push the cart to keep the pole upright; the episode ends when the cart leaves the track (|x| > 2.4), the pole tips more than 12 degrees, or the step count reaches 500; each surviving step earns 1 point |
-| `World.Gym` | Gymnasium (Python bridge) | Pong (`Pong-v4`, ALE), Walker2d (`Walker2d-v5`), Humanoid (`Humanoid-v5`), and any other Gymnasium env, run by Python through `gym_bridge.py`; see the section below |
+| `lake exe world` | Random-policy simulation of FrozenLake and CartPole | `--episodes` (5), `--seed` (0) |
+| `lake exe cartpole` | CartPole viewer | `--mode` ansi \| human \| none (ansi), `--episodes` (3), `--port` (8766) |
+| `lake exe frozenlake` | FrozenLake viewer | `--mode` ansi \| human \| none (ansi), `--episodes` (3), `--port` (8765) |
+| `lake exe gymenv` | Random-policy runner for any environment | `--env` (required), `--episodes` (1), `--seed` (0), `--max-steps` (1000), `--opt key=value` (repeatable) |
+| `lake exe world_ppo` | PPO training, evaluation, playback | `--env` (required), `--mode` train \| eval \| play (train), plus the training options below; `--selftest` |
 
-## Usage Example
+### Viewer modes
+
+`cartpole` and `frozenlake` share the same three modes:
+
+| `--mode` | Output |
+|---|---|
+| `ansi` (default) | Text animation in the terminal, redrawn frame by frame |
+| `human` | Browser animation at `http://127.0.0.1:<port>/`, served over LeanWeb's WebSocket. The browser opens automatically. |
+| `none` | No rendering. One summary line per episode. |
+
+In `human` mode the page buttons send JSON commands over the WebSocket: `restart` starts a new episode, `pause` pauses or resumes, and `slow` and `fast` change the speed. Each connection gets its own environment, and the browser reconnects automatically after a disconnect.
+
+The `human` mode needs the TLS library, built once with `sh web/tls/build.sh` (requires Rust/cargo).
+
+```bash
+lake exe cartpole --mode human                       # http://127.0.0.1:8766/
+lake exe frozenlake --mode human --port 9000         # http://127.0.0.1:9000/
+lake exe frozenlake --mode none --episodes 5         # five episodes, summaries only
+```
+
+### Gymnasium runner: `gymenv`
+
+```bash
+lake exe gymenv --env Pong-v4 --episodes 3 --seed 1 --max-steps 2000
+lake exe gymenv --env Walker2d-v5 --episodes 5 --max-steps 1000
+lake exe gymenv --env Humanoid-v5 --opt healthy_z_range=1
+```
+
+`--opt key=value` passes options to `gymnasium.make`. Values that look like integers or `true`/`false` are converted; everything else is a string. Floating-point values are not supported yet, so use the defaults for those.
+
+Pong defaults to RAM observations (128 bytes). Pass `--opt obs_type=rgb` for the 210×160×3 screen, which is about 100,000 numbers per step and slow over JSON.
+
+## PPO: `world_ppo`
+
+`world_ppo` trains a PPO agent with a tanh actor-critic, generalized advantage estimation (GAE), the clipped probability ratio, and running normalization of observations and returns. Discrete and continuous actions are both supported; the trainer picks the path from the environment's action space.
+
+### Modes
+
+```bash
+lake exe world_ppo --env CartPole-v1 --minutes 3                   # train (default mode)
+lake exe world_ppo --env CartPole-v1 --mode eval --episodes 100    # deterministic evaluation, no drawing
+lake exe world_ppo --env CartPole-v1 --mode play --episodes 3      # deterministic playback, drawn every step
+lake exe world_ppo --selftest                                      # gradient check, continuous and discrete
+```
+
+Evaluation picks the most likely action for discrete environments and the mean action for continuous ones. Playback draws every step.
+
+### Training options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--minutes` | 10 | Time budget for this run, in minutes |
+| `--lr` | 3e-4 | Initial learning rate, decayed linearly to 10% over the budget |
+| `--rollout` | 2048 | Environment steps collected per update |
+| `--epochs` | 10 | PPO passes over each rollout |
+| `--minibatch` | 64 | Minibatch size |
+| `--hidden` | 64 | Hidden-layer width |
+| `--seed` | 0 | Random seed |
+| `--resume` | off | Continue from the checkpoint. The environment and `--hidden` must match the checkpoint. |
+| `--no-obs-norm` | off | Turn off observation normalization. Recommended for FrozenLake, whose one-hot observations do not need it. |
+
+### Checkpoints
+
+`--save path` sets the checkpoint file. The default is `<env>_ppo.bin` in the current directory, for example `cartpole_ppo.bin`. Training saves once a minute and at the end, so an interrupted run can be continued with `--resume`. Evaluation and playback read the same file.
+
+```bash
+lake exe world_ppo --env Walker2d-v5 --minutes 30                  # first session
+lake exe world_ppo --env Walker2d-v5 --minutes 30 --resume         # continue later
+```
+
+The checkpoint stores the policy, optimizer state, normalization statistics, and elapsed time. Checkpoints contain binary data and are not meant to be committed.
+
+### Measured results
+
+Each result is a single run without tuning:
+
+- **CartPole-v1**, 3 minutes (about 45 updates): the deterministic policy reaches the 500-step cap in 100 of 100 evaluation episodes. Random play averages about 21 steps.
+- **FrozenLake-v1** (slippery), 4 minutes: 68% success over 200 evaluation episodes. The optimal policy on this map succeeds about 74% of the time.
+
+## Using the environments from Lean
+
+### Pure-Lean environments
+
+The `World.CartPole` and `World.FrozenLake` modules are pure functions. `step` takes a state and an action and returns the next state, so they are easy to test and reproduce. The slippery FrozenLake transition takes its random number as an argument (`stepSlippery g s a k` with `k : Nat`).
 
 ```lean
 import World
 
 open World.FrozenLake (defaultGrid)
 
--- 凍湖：不打滑單步轉移
 #eval World.FrozenLake.render defaultGrid ⟨0, 0⟩
 #eval World.FrozenLake.step defaultGrid ⟨0, 0⟩ .right
-
--- 小車倒立擺：力學模擬
 #eval World.CartPole.render World.CartPole.init 0
 #eval World.CartPole.step World.CartPole.init .right
 ```
 
-## Inspection Commands
+### Stateful environments: `World.make`
 
-```bash
-# from the repository root
-lake env lean world/Demo.lean   # text demo (routes, slipping, balancing, render_mode)
-
-# random-policy simulation (default 5 episodes)
-lake exe world 5
-```
-
-## gym Style: `World.make` and `render_mode` (`World.Env`)
-
-`World/Env.lean` provides environment objects corresponding to `gym.make(id, render_mode=...)`:
+`World.make` creates an environment object with state, similar to `gym.make(id, render_mode=...)`:
 
 ```lean
 import World.Env
 
--- 文字模式（預設 "ansi"）
 let env ← World.make "CartPole-v1" (renderMode := "ansi") (seed := some 7)
 env.reset
-let (reward, done) ← env.step 1     -- 0=左推、1=右推
-IO.println (← env.render)           -- 文字畫面（含步數與結果）
-
--- 動畫模式："human" 的 render 回傳 JSON 狀態幀
-let env2 ← World.make "FrozenLake-v1" (renderMode := "human")
-env2.reset
-IO.println (← env2.render)
+let (reward, done) ← env.step 1          -- 0 = push left, 1 = push right
+IO.println (← env.render)
 ```
 
-| render_mode | Output of `env.render` |
+| `renderMode` | `env.render` returns |
 |---|---|
-| `"ansi"` (default) | Text screen (inspect with `#eval`／in the terminal) |
-| `"human"` | JSON state frames (sent straight to the browser canvas via `World.Animate`'s WebSocket) |
-| `"none"` | Empty string |
+| `"ansi"` (default) | A text frame |
+| `"human"` | A JSON state frame, which the browser animation draws |
+| `"none"` | An empty string |
 
-Other correspondences: `isSlippery := false` is `gym.make("FrozenLake-v1", is_slippery=False)`;
-`seed := some n` sets the `IO` random seed; unknown environments or render_modes throw an exception (same as gym).
-Environments have internal state: `reset` starts a new episode, `step` returns (reward, done),
-calling `step` after the episode has ended throws an error, `policy` provides a default policy (used by the animation loop),
-and `close` keeps the interface.
+Unknown environment IDs and render modes raise an error. `isSlippery := false` gives the deterministic FrozenLake.
 
-## Gymnasium Environments via the Python Bridge (`World.Gym`)
+### Gymnasium environments: `World.Gym`
 
-Pong (Atari, ALE) and the MuJoCo tasks Walker2d and Humanoid are implemented in Python Gymnasium, so `World.Gym` runs
-them in a child process: `world/gym_bridge.py` answers JSON lines (one request, one response) over stdin/stdout.
-
-Requirements (Python): `gymnasium`, `mujoco` (Walker2d/Humanoid), `ale-py` (Pong). The interpreter is `python3`
-unless `WORLD_PYTHON` is set (e.g. `WORLD_PYTHON=~/.venv/bin/python3`). Run from the repository root.
+`World.Gym.make` checks the native registry first and falls back to the Python bridge:
 
 ```lean
 import World.Gym
 open World.Gym
 
 let env ← make "Walker2d-v5" (seed := 1)
-let obs ← env.reset (seed := some 1)          -- 17 floats
+let obs ← env.reset (seed := some 1)                  -- 17 floats
 let r ← env.step (.continuous #[0.1, 0, 0, 0, 0, 0])
 env.close
 ```
 
-- Discrete actions: `Action.discrete a` (Pong: 6 actions). Continuous actions: `Action.continuous xs` (Walker2d 6, Humanoid 17), each within the bounds in `Space.box`.
-- Observations are flat `Array Float`; `Env.obsShape` gives the shape (Pong RAM 128, Walker2d 17, Humanoid 348).
-- `make id options` passes `options` to `gymnasium.make`. Pong defaults to RAM observations (128 bytes); `obs_type=rgb` gives the 210×160×3 screen but is about 100k numbers per step, so it is slow over JSON.
+- A discrete action is `Action.discrete a`. A continuous action is `Action.continuous xs`, with each component inside the bounds given by `Space.box`.
+- Observations are flat `Array Float`. `Env.obsShape` gives the shape.
+- `make id options seed` passes `options` to `gymnasium.make`.
 
-```bash
-lake exe gymenv Pong-v4 3 1 2000                       # 3 random episodes, seed 1, max 2000 steps
-lake exe gymenv Walker2d-v5 5 1 1000
-lake exe gymenv Humanoid-v5 5 1 1000
-```
+Running the bridge environments needs Python with `gymnasium`, `mujoco` (for Walker2d and Humanoid), and `ale-py` (for Pong). The interpreter is `python3` unless `WORLD_PYTHON` is set, for example `WORLD_PYTHON=~/.venv/bin/python3`. Run commands from the repository root, because the bridge script is located by a relative path.
 
-Notes: the Pong ID is `v4` because the installed `ale-py` 0.12 registers `Pong-v0`/`v4` only (the 0.28.1 docs' `v5` is not
-available here); `v4` has no sticky actions. Walker2d and Humanoid are `v5` (the current docs). Only the random-policy
-demo is included; the browser animation (`World.Animate`) does not yet support these environments.
+Pong is pinned to `Pong-v4`. The installed `ale-py` 0.12 registers `Pong-v0` and `Pong-v4` only, so the `v5` name from the current documentation is not available here. `v4` has no sticky actions.
 
-## Native Gym Environments and PPO (`World.Gym`, `World.PPO`, `world_ppo`)
+## Design notes
 
-`World.Gym.make` checks a native registry first and falls back to the Python bridge otherwise. Native
-(pure Lean): `CartPole-v1` (observation `(x, ẋ, θ, θ̇)`, 2 discrete actions) and `FrozenLake-v1`
-(one-hot position, 4 actions, slippery by default, `is_slippery=false` available). Everything else is bridged.
-
-`world_ppo` trains a PPO agent (tanh actor-critic, GAE, clipped ratio, running observation/return normalization)
-on any of these environments; discrete and continuous actions are both supported:
-
-```bash
-lake exe world_ppo --env CartPole-v1 --minutes 3
-lake exe world_ppo --env CartPole-v1 --eval --episodes 100    # deterministic policy, no rendering
-lake exe world_ppo --env FrozenLake-v1 --minutes 4 --no-obs-norm
-lake exe world_ppo --env Walker2d-v5 --resume --minutes 30   # resume from the checkpoint
-lake exe world_ppo --env CartPole-v1 --play --episodes 3     # render every step
-lake exe world_ppo selftest                                  # gradient check (continuous and discrete)
-```
-
-Checkpoints default to `<env>_ppo.bin` (e.g. `cartpole_ppo.bin`) in the current directory; `--save` overrides this.
-Saves happen every minute and at the end, so `--resume` continues after an interruption.
-
-Measured results (single run each, not tuned): CartPole-v1, 3 minutes, greedy policy holds 500 steps in
-100/100 episodes; FrozenLake-v1 (slippery), 4 minutes, 68% success over 200 episodes (optimal is about 74%).
-
-## Executables: `render_mode` Determined by the Command Line
-
-Each environment has its own executable (sharing the presentation utilities in `World/WebAnim.lean`); usage is the same:
-
-```bash
-sh leanweb/tls/build.sh    # requires Rust (cargo); only needed once
-
-# from the repository root
-lake exe frozenlake [render_mode] [args]
-lake exe cartpole   [render_mode] [args]
-```
-
-| render_mode | Behavior | Second argument |
-|---|---|---|
-| `ansi` (default) | Terminal text animation (ANSI clear-screen codes redraw frame by frame) | Number of episodes (default 3) |
-| `human` | Browser animation: starts the LeanWeb WebSocket server, opens the browser automatically, canvas drawn frame by frame | Port (FrozenLake default 8765, CartPole 8766) |
-| `none` | No rendering; prints a one-line summary at the end of each episode (steps, cumulative reward, result) | Number of episodes (default 3) |
-
-Examples:
-
-```bash
-lake exe cartpole ansi 1          # 終端機看平衡策略（可撐滿 500 步）
-lake exe frozenlake none 5        # 只看 5 回合的統計（通常掉進洞）
-lake exe cartpole human 8766      # 瀏覽器動畫（http://127.0.0.1:8766/）
-lake exe frozenlake human         # 瀏覽器動畫（http://127.0.0.1:8765/）
-```
-
-In `human` mode, the page buttons send JSON commands `{"cmd": "..."}` over WebSocket:
-`restart` (start a new episode), `pause` (pause／resume), `slow`／`fast` (slower／faster).
-The server creates environments with `World.make id (renderMode := "human")`; the generic animation loop is
-"`env.render` sends a frame → `env.step (← env.policy)` → …"; each connection has its own environment object,
-and the sending loop ends on disconnect; after the browser disconnects it reconnects automatically.
-
-## Design Notes
-
-- Environments are pure functions: `step : State → Action → StepResult`, which makes testing and reproduction easy.
-- Random numbers needed for slippery tiles and random policies are passed in by the caller (FrozenLake's `stepSlippery` takes a `k : Nat`; the executables generate it with `IO.rand`); the library itself does not touch `IO`.
-- Both environments have a `render` that draws the state as ASCII text: Frozen Lake uses `P` to mark the agent's position, and the cart-pole shows `C` (cart) and `o` (pole tip) on a 41-column-wide track.
+- Environments are pure functions where possible, which keeps tests and reproductions simple. Randomness is passed in by the caller. The pure modules never perform IO.
+- Each render is plain ASCII text. FrozenLake marks the agent with `P`. CartPole draws the cart as `C` and the pole tip as `o` on a 41-column track.
+- The bridge is a child process that speaks one JSON object per line over stdin and stdout. ALE's C-level output is redirected to stderr so it cannot corrupt the protocol.
+- The PPO trainer runs on the IRNN autograd engine on the CPU and is checked by finite-difference gradient tests.
