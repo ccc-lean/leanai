@@ -182,6 +182,11 @@ lean_exe irnnconnect4 where
   srcDir := "irnn"
   moreLinkArgs := irExeLinkArgs
 
+lean_exe mujocoppo where
+  root := `MujocoPPOMain
+  srcDir := "world"
+  moreLinkArgs := irExeLinkArgs
+
 lean_exe irnnmnist where
   root := `IrnnMnistMain
   srcDir := "irnn"

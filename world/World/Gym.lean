@@ -131,6 +131,11 @@ def Env.step (e : Env) (a : Action) : IO StepResult := do
   let trunc ← IO.ofExcept (r.getObjValAs? Bool "truncated")
   pure { obs := obs, reward := reward, terminated := term, truncated := trunc }
 
+/-- 顯示目前畫面（`render_mode="human"` 時會開視窗）。 -/
+def Env.render (e : Env) : IO Unit := do
+  let _ ← rpc e.child (Json.mkObj [("op", toJson "render")])
+  pure ()
+
 /-- 關閉環境並等待子行程結束。 -/
 def Env.close (e : Env) : IO Unit := do
   let _ ← rpc e.child (Json.mkObj [("op", toJson "close")])

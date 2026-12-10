@@ -5,6 +5,7 @@
   {"op": "make",  "id": "Walker2d-v5", "options": {...}, "seed": 1}
   {"op": "reset", "seed": null}
   {"op": "step",  "action": 3}            （離散）或 [0.1, -0.4, ...]（連續）
+  {"op": "render"}                    （human 模式下顯示視窗）
   {"op": "close"}
 回應：{"ok": true, ...} 或 {"ok": false, "error": "..."}
 
@@ -84,6 +85,9 @@ def handle(req):
         obs, reward, terminated, truncated, _ = env.step(act)
         return {"ok": True, "obs": flat(obs), "reward": float(reward),
                 "terminated": bool(terminated), "truncated": bool(truncated)}
+    if op == "render":
+        env.render()
+        return {"ok": True}
     if op == "close":
         if env is not None:
             env.close()
