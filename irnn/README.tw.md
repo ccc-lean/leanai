@@ -80,10 +80,17 @@ MNIST 資料檔重用 `nn/data`（可傳第 4 個參數覆寫路徑）。
 ```sh
 lake build irnnconnect4
 .lake/build/bin/irnnconnect4 selftest                       # 規則、MCTS 立即勝著、損失下降
-.lake/build/bin/irnnconnect4 train --iters 25 --games 40 --sims 80 --steps 200
+.lake/build/bin/irnnconnect4 train --minutes 10                # 訓練 10 分鐘（存到 irnn/c4_az.bin）
+.lake/build/bin/irnnconnect4 train --resume --minutes 60       # 從存檔接續，再訓練 60 分鐘
 .lake/build/bin/irnnconnect4 eval irnn/c4_az.bin            # 對隨機玩家的勝/和/負
 .lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # 你（X，先手）對 AI（O）
 ```
 
-網路採殘差 CNN（3×3 卷積以 im2col + matmul 實作，見 `IRNN/Conv.lean`），結構同參考專案但預設較小。
-存檔包含網路設定，採小型二進位格式（`IRNAZ002`），不是 PyTorch 的 `.pt`。
+網路採殘差 CNN（3×3 卷積以 im2col + matmul 實作，見 `IRNN/Conv.lean`），結構同參考專案但預設較小（32 濾波器、2 殘差塊；可用 `--filters`／`--blocks` 改）。
+
+`train` 參數：`--minutes M`（本次執行的牆鐘時間預算；時間到時自我對弈提早結束，該輪仍會訓練並存檔）、
+`--iters N`（輪數上限，未指定 `--minutes` 時使用）、`--resume`（從 `--out`（預設 `irnn/c4_az.bin`）接續：
+網路、Adam 狀態、回放緩衝與輪數都會還原）。沒有 `--resume` 時，既有的 `--out` 檔不會被覆蓋。
+
+存檔格式：`IRNAZ003`（網路＋訓練狀態，供 `--resume` 使用）或 `IRNAZ002`（只有網路）。
+兩者都可用於 `eval`／`play`。不是 PyTorch 的 `.pt`。

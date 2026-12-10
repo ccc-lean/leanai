@@ -357,8 +357,8 @@ def makeBatch (buf : Array Sample) (idxs : Array Nat) (D A : Nat) : Tensor × Te
 
 /-- 同時進行 `games` 盤自我對弈。回傳所有盤的樣本（終局價值回填、做對稱增強）。 -/
 def selfPlay {S : Type} [Game S] [Inhabited S] (beval : BatchEvaluator) (cfg : SearchCfg)
-    (tempMoves : Nat) (games : Nat) (rng0 : UInt64) (onMove : Nat → Nat → IO Unit := fun _ _ => pure ()) :
-    IO (Array Sample × UInt64) := do
+    (tempMoves : Nat) (games : Nat) (rng0 : UInt64) (onMove : Nat → Nat → IO Unit := fun _ _ => pure ())
+    (shouldStop : IO Bool := pure false) : IO (Array Sample × UInt64) := do
   let numA := Game.numActions (S := S)
   let mut states : Array S := Array.replicate games Game.initial
   let mut hists : Array (Array (Array Float × Array Float)) := Array.replicate games #[]
@@ -367,6 +367,7 @@ def selfPlay {S : Type} [Game S] [Inhabited S] (beval : BatchEvaluator) (cfg : S
   let mut rng := rng0
   let mut step := 0
   while active.any id do
+    if ← shouldStop then break   -- 時間到：未完成的對局不產生樣本
     let idx := (Array.range games).filter fun g => active[g]!
     onMove step idx.size
     step := step + 1

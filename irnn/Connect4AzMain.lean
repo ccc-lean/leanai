@@ -5,8 +5,8 @@ import IRNN.AlphaZeroTrain
 
 用法（在儲存庫根目錄執行）：
 
-- `lake exe irnnconnect4 train [--iters N] [--games G] [--sims S] [--steps K]
-     [--filters F] [--blocks B] [--out 路徑]`
+- `lake exe irnnconnect4 train [--minutes M | --iters N] [--resume] [--games G]
+     [--sims S] [--steps K] [--filters F] [--blocks B] [--out 路徑]`
 - `lake exe irnnconnect4 eval 路徑 [--games G] [--sims S]`    對隨機玩家的勝率
 - `lake exe irnnconnect4 play 路徑 [--sims S]`               你（X，先手）對 AI（O）
 - `lake exe irnnconnect4 selftest`                           離線自我檢查 -/
@@ -16,8 +16,13 @@ open IR
 
 def usage : String :=
   "用法：\n" ++
-  "  irnnconnect4 train [--iters N] [--games G] [--sims S] [--steps K] [--filters F] [--blocks B] [--out 路徑]\n" ++
-  "     （預設 --iters 10 --games 20 --sims 50 --steps 50 --filters 32 --blocks 2，較大的設定會很慢）\n" ++
+  "  irnnconnect4 train [--minutes M | --iters N] [--resume] [--games G] [--sims S] [--steps K]\n" ++
+  "                     [--filters F] [--blocks B] [--out 路徑]\n" ++
+  "     --minutes M  本次訓練最多跑 M 分鐘（以牆鐘時間計，到時會存檔並停止）\n" ++
+  "     --iters N    改為跑 N 輪（未指定 --minutes 時的預設為 10 輪）\n" ++
+  "     --resume     從 --out 指定的檔案接續上次的進度（網路、優化器、回放緩衝都會接著用）\n" ++
+  "                  不加 --resume 時，若 --out 已存在會拒絕覆蓋\n" ++
+  "     預設 --games 20 --sims 50 --steps 50 --filters 32 --blocks 2 --out irnn/c4_az.bin\n" ++
   "  irnnconnect4 eval 路徑 [--games G] [--sims S]\n" ++
   "  irnnconnect4 play 路徑 [--sims S]\n" ++
   "  irnnconnect4 selftest"
@@ -165,14 +170,29 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["selftest"] => selfTest
   | "train" :: rest => do
+    let out := optStr rest "--out" "irnn/c4_az.bin"
+    let minutes := optNat rest "--minutes" 0
     let tcfg : AZ.TrainCfg :=
       { iters := optNat rest "--iters" 10
         gamesPerIter := optNat rest "--games" 20
         search := { sims := optNat rest "--sims" 50 }
-        stepsPerIter := optNat rest "--steps" 50 }
-    let ncfg := c4Cfg (optNat rest "--filters" 32) (optNat rest "--blocks" 2)
-    let out := optStr rest "--out" "irnn/c4_az.bin"
-    let _ ← AZ.train (S := Connect4.State) ncfg tcfg out (fun msg => IO.println msg)
+        stepsPerIter := optNat rest "--steps" 50
+        budgetMs := minutes * 60000 }
+    let outExists ← System.FilePath.pathExists out
+    let pair : AZ.NetCfg × Option (Array Linear × AZ.TrainState) ←
+      if rest.contains "--resume" then do
+        unless outExists do throw (IO.userError s!"找不到 {out}，無法接續")
+        let (cfg, ls, st?) ← AZ.loadCkpt out
+        match st? with
+        | some st => pure (cfg, some (ls, st))
+        | none => throw (IO.userError s!"{out} 是 IRNAZ002（沒有訓練狀態），無法接續")
+      else do
+        if outExists then
+          throw (IO.userError s!"{out} 已存在；要接續請加 --resume，或用 --out 指定新檔")
+        pure (c4Cfg (optNat rest "--filters" 32) (optNat rest "--blocks" 2), none)
+    let (ncfg, init) := pair
+    if minutes > 0 then IO.println s!"時間預算：本次 {minutes} 分鐘"
+    let _ ← AZ.train (S := Connect4.State) ncfg tcfg out init (fun msg => IO.println msg)
     IO.println s!"已儲存 {out}"
     pure 0
   | "bench" :: rest => do

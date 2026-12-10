@@ -82,11 +82,19 @@ on IRNN autograd, replay buffer, Adam, and evaluation against a random player.
 ```sh
 lake build irnnconnect4
 .lake/build/bin/irnnconnect4 selftest                       # rules, MCTS immediate win, loss decrease
-.lake/build/bin/irnnconnect4 train --iters 25 --games 40 --sims 80 --steps 200
+.lake/build/bin/irnnconnect4 train --minutes 10                # train for 10 minutes (saves irnn/c4_az.bin)
+.lake/build/bin/irnnconnect4 train --resume --minutes 60       # continue from the checkpoint for 60 more minutes
 .lake/build/bin/irnnconnect4 eval irnn/c4_az.bin            # win/draw/loss vs random player
 .lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # you (X, first) vs the AI (O)
 ```
 
 The network is a residual CNN (3×3 convolutions via im2col + matmul, `IRNN/Conv.lean`), like the
-reference project but smaller by default. Checkpoints store the network config and use a small
-binary format (`IRNAZ002`), not PyTorch `.pt`.
+reference project but smaller by default (32 filters, 2 blocks; `--filters`/`--blocks` to change).
+
+`train` options: `--minutes M` (wall-clock budget for this run; self-play stops early when time is up,
+the current round still trains and is saved), `--iters N` (round limit, used when `--minutes` is absent),
+`--resume` (continue from `--out`, default `irnn/c4_az.bin`: network, Adam state, replay buffer and round
+count are all restored). Without `--resume`, an existing `--out` file is never overwritten.
+
+Checkpoints: `IRNAZ003` (network + training state, used by `--resume`) or `IRNAZ002` (network only).
+Both load for `eval`/`play`. Not PyTorch `.pt`.
