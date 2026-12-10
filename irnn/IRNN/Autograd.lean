@@ -170,17 +170,22 @@ def backwardAccel (op : Op) (pvals : Array Tensor) (out g : Tensor) : IO (Array 
   | .mul =>
     let a := pvals.getD 0 (Tensor.zeros #[])
     let b := pvals.getD 1 (Tensor.zeros #[])
-    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi * y) g b)
-    let gb0 ← liftEO (Tensor.map2 (fun gi x => gi * x) g a)
+    -- 先把運算元廣播到輸出形狀（前向有廣播時，逐元素相乘才對得上）
+    let aB ← liftEO (broadcastTo a g.shape)
+    let bB ← liftEO (broadcastTo b g.shape)
+    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi * y) g bB)
+    let gb0 ← liftEO (Tensor.map2 (fun gi x => gi * x) g aB)
     let ga ← liftEO (unbroadcast ga0 a.shape)
     let gb ← liftEO (unbroadcast gb0 b.shape)
     return #[ga, gb]
   | .div =>
     let a := pvals.getD 0 (Tensor.zeros #[])
     let b := pvals.getD 1 (Tensor.zeros #[])
-    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi / y) g b)
-    let t1 ← liftEO (Tensor.map2 (fun gi x => gi * x) g a)
-    let t2 ← liftEO (Tensor.map2 (fun y y2 => y * y2) b b)
+    let aB ← liftEO (broadcastTo a g.shape)
+    let bB ← liftEO (broadcastTo b g.shape)
+    let ga0 ← liftEO (Tensor.map2 (fun gi y => gi / y) g bB)
+    let t1 ← liftEO (Tensor.map2 (fun gi x => gi * x) g aB)
+    let t2 ← liftEO (Tensor.map2 (fun y y2 => y * y2) bB bB)
     let t3 ← liftEO (Tensor.map2 (fun x d => x / d) t1 t2)
     let gb0 := Tensor.map1 (fun x => -x) t3
     let ga ← liftEO (unbroadcast ga0 a.shape)
