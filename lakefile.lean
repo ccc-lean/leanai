@@ -42,6 +42,7 @@ lean_lib Expert where srcDir := "expert"
 lean_lib PExpert where srcDir := "pexpert"
 lean_lib Sym where srcDir := "sym"
 lean_lib Ct where srcDir := "ct"
+lean_lib Mc where srcDir := "mc"
 
 lean_exe gpt where
   root := `GptMain
