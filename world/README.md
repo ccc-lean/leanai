@@ -101,6 +101,30 @@ Notes: the Pong ID is `v4` because the installed `ale-py` 0.12 registers `Pong-v
 available here); `v4` has no sticky actions. Walker2d and Humanoid are `v5` (the current docs). Only the random-policy
 demo is included; the browser animation (`World.Animate`) does not yet support these environments.
 
+## Native Gym Environments and PPO (`World.Gym`, `World.PPO`, `world_ppo`)
+
+`World.Gym.make` checks a native registry first and falls back to the Python bridge otherwise. Native
+(pure Lean): `CartPole-v1` (observation `(x, ẋ, θ, θ̇)`, 2 discrete actions) and `FrozenLake-v1`
+(one-hot position, 4 actions, slippery by default, `is_slippery=false` available). Everything else is bridged.
+
+`world_ppo` trains a PPO agent (tanh actor-critic, GAE, clipped ratio, running observation/return normalization)
+on any of these environments; discrete and continuous actions are both supported:
+
+```bash
+lake exe world_ppo --env CartPole-v1 --minutes 3
+lake exe world_ppo --env CartPole-v1 --eval --episodes 100    # deterministic policy, no rendering
+lake exe world_ppo --env FrozenLake-v1 --minutes 4 --no-obs-norm
+lake exe world_ppo --env Walker2d-v5 --resume --minutes 30   # resume from the checkpoint
+lake exe world_ppo --env CartPole-v1 --play --episodes 3     # render every step
+lake exe world_ppo selftest                                  # gradient check (continuous and discrete)
+```
+
+Checkpoints default to `<env>_ppo.bin` (e.g. `cartpole_ppo.bin`) in the current directory; `--save` overrides this.
+Saves happen every minute and at the end, so `--resume` continues after an interruption.
+
+Measured results (single run each, not tuned): CartPole-v1, 3 minutes, greedy policy holds 500 steps in
+100/100 episodes; FrozenLake-v1 (slippery), 4 minutes, 68% success over 200 episodes (optimal is about 74%).
+
 ## Executables: `render_mode` Determined by the Command Line
 
 Each environment has its own executable (sharing the presentation utilities in `World/WebAnim.lean`); usage is the same:

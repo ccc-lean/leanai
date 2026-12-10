@@ -101,6 +101,29 @@ lake exe gymenv Humanoid-v5 5 1 1000
 `v4` 沒有 sticky actions。Walker2d 與 Humanoid 使用 `v5`（目前文件版本）。目前只提供隨機策略示範；
 瀏覽器動畫（`World.Animate`）尚未支援這些環境。
 
+## 原生 Gym 環境與 PPO（`World.Gym`、`World.PPO`、`world_ppo`）
+
+`World.Gym.make` 先查原生註冊表，找不到才走 Python 橋接。原生（純 Lean）實作：`CartPole-v1`（觀測 `(x, ẋ, θ, θ̇)`，2 個離散動作）
+與 `FrozenLake-v1`（one-hot 位置，4 個動作，預設打滑，可用 `is_slippery=false` 關閉）。其餘環境皆經橋接。
+
+`world_ppo` 可在上述環境訓練 PPO 代理人（tanh actor-critic、GAE、裁切比率、線上觀測／回報正規化），
+離散與連續動作都支援：
+
+```bash
+lake exe world_ppo --env CartPole-v1 --minutes 3
+lake exe world_ppo --env CartPole-v1 --eval --episodes 100    # 確定性策略，不顯示畫面
+lake exe world_ppo --env FrozenLake-v1 --minutes 4 --no-obs-norm
+lake exe world_ppo --env Walker2d-v5 --resume --minutes 30   # 從存檔接續
+lake exe world_ppo --env CartPole-v1 --play --episodes 3     # 每步顯示畫面
+lake exe world_ppo selftest                                  # 梯度檢查（連續與離散）
+```
+
+存檔預設為目前目錄下的 `<環境>_ppo.bin`（例如 `cartpole_ppo.bin`），可用 `--save` 指定。
+每分鐘與結束時各存一次，因此中斷後可用 `--resume` 接續。
+
+實測結果（各跑一次，未調參）：CartPole-v1 訓練 3 分鐘，貪婪策略在 100/100 回合都撐滿 500 步；
+FrozenLake-v1（打滑）訓練 4 分鐘，200 回合成功率 68%（最佳策略約 74%）。
+
 ## 執行檔：`render_mode` 由命令列決定
 
 兩個環境各有獨立執行檔（共用 `World/WebAnim.lean` 的呈現工具），用法相同：
