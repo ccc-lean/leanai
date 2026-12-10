@@ -1,23 +1,26 @@
 import World.PPO
 
-/-! # mujocoppo：Lean 版 PPO（MuJoCo 連續控制）
+/-! # ppo（Lean 版 PPO；連續與離散動作）
 
-用法（在儲存庫根目錄執行；Python 套件需求見 `World/Gym.lean`）：
+用法（在儲存庫根目錄執行）：
 
-  lake exe mujocoppo --env Walker2d-v5                       # 預設限時 10 分鐘
-  lake exe mujocoppo --env Humanoid-v5 --minutes 60
-  lake exe mujocoppo --env Humanoid-v5 --resume --minutes 30 # 從存檔接續
-  lake exe mujocoppo --env Humanoid-v5 --play                # 開視窗播放（平均動作）
-  lake exe mujocoppo selftest                                 # 梯度檢查（有限差分）
+  lake exe mujocoppo --env Walker2d-v5                        # 連續：預設限時 10 分鐘
+  lake exe mujocoppo --env CartPole-v1 --minutes 3            # 離散：原生 Lean 環境
+  lake exe mujocoppo --env FrozenLake-v1 --minutes 3 --no-obs-norm
+  lake exe mujocoppo --env Walker2d-v5 --resume --minutes 30  # 從存檔接續
+  lake exe mujocoppo --env CartPole-v1 --eval --episodes 100  # 評估（確定性策略，不顯示畫面）
+  lake exe mujocoppo --env CartPole-v1 --play --episodes 3    # 播放（每步顯示畫面）
+  lake exe mujocoppo selftest                                  # 梯度檢查（連續與離散）
 
+環境由 `World.Gym` 提供：CartPole、FrozenLake 為原生 Lean 實作，其餘（如 Walker2d）經 Python 橋接。
 其他參數：--lr 3e-4 --rollout 2048 --epochs 10 --minibatch 64 --seed 0 --hidden 64
-          --save 路徑（預設依環境命名，如 walker2d_ppo.bin）--episodes 5（播放回合數）-/
+          --save 路徑（預設依環境命名，如 cartpole_ppo.bin、walker2d_ppo.bin） -/
 
 open World.PPO
 open IR IRNN
 
 def usage : String :=
-  "用法：lake exe mujocoppo --env <id> [--minutes M] [--resume] [--play] [其他參數]\n" ++
+  "用法：lake exe mujocoppo --env <id> [--minutes M] [--resume] [--eval | --play] [其他參數]\n" ++
   "       lake exe mujocoppo selftest"
 
 /-- 解析十進位浮點數（如 `3e-4`、`0.5`、`10`）。 -/
@@ -52,17 +55,22 @@ def optNat (args : List String) (flag : String) (dflt : Nat) : Nat :=
 def optFloat (args : List String) (flag : String) (dflt : Float) : Float :=
   (parseFloat? (optStr args flag "")).getD dflt
 
-/-- PPO 損失的梯度檢查：解析梯度與有限差分比較（數個參數的前幾個元素）。 -/
-def gradCheck : IO Bool := do
+/-- PPO 損失的梯度檢查：解析梯度與有限差分比較（數個參數的前幾個元素）。
+    `discrete = true` 時動作為 one-hot，網路輸出 logits。 -/
+def gradCheck (discrete : Bool) : IO Bool := do
   -- 前向經 Cranelift JIT 為 float32，有限差分的步長不能太小（否則被捨入誤差淹沒）：
   -- 步長 1e-3、相對容許誤差 1e-2（與卷積梯度檢查相同的理由）
   let D := 3
-  let A := 2
+  let A := if discrete then 3 else 2
   let H := 8
   let B := 5
-  let net ← Net.create D A H 7
+  let net ← Net.create D A H 7 discrete
   let obs : Tensor := { shape := #[B, D], data := (Array.range (B * D)).map fun i => Float.sin (i.toFloat * 0.7) }
-  let act : Tensor := { shape := #[B, A], data := (Array.range (B * A)).map fun i => Float.cos (i.toFloat) * 0.8 }
+  let act : Tensor :=
+    if discrete then
+      { shape := #[B, A], data := (Array.range (B * A)).map fun i => if i % A == (i / A) % A then 1.0 else 0.0 }
+    else
+      { shape := #[B, A], data := (Array.range (B * A)).map fun i => Float.cos (i.toFloat) * 0.8 }
   let oldLp : Tensor := { shape := #[B, 1], data := Array.replicate B 0.0 }
   let adv : Tensor := { shape := #[B, 1], data := (Array.range B).map fun i => Float.sin (i.toFloat + 1.0) }
   let ret : Tensor := { shape := #[B, 1], data := (Array.range B).map fun i => Float.cos (i.toFloat * 0.3) }
@@ -93,31 +101,32 @@ def gradCheck : IO Bool := do
       let err := Float.abs (num - ana)
       maxErr := max maxErr err
       if err > 1e-2 * (1.0 + Float.abs num) then ok := false
-  IO.println s!"  梯度最大誤差 {maxErr}"
+  IO.println s!"  {if discrete then "離散" else "連續"}：梯度最大誤差 {maxErr}"
   pure ok
 
-
-
 def selfTest : IO UInt32 := do
-  let ok ← gradCheck
-  IO.println s!"{if ok then "PASS" else "FAIL"}  PPO 損失的梯度與有限差分一致"
-  pure (if ok then 0 else 1)
+  let okC ← gradCheck false
+  IO.println s!"{if okC then "PASS" else "FAIL"}  PPO 連續動作損失的梯度與有限差分一致"
+  let okD ← gradCheck true
+  IO.println s!"{if okD then "PASS" else "FAIL"}  PPO 離散動作損失的梯度與有限差分一致"
+  pure (if okC && okD then 0 else 1)
 
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["selftest"] => selfTest
   | _ =>
-    if args.contains "--play" then
-      let env := optStr args "--env" ""
-      let save := optStr args "--save" (if env.isEmpty then "" else defaultSave env)
-      if save.isEmpty then
-        IO.println usage; return 1
-      play save (optNat args "--episodes" 5) (fun msg => IO.println msg)
+    let env := optStr args "--env" ""
+    if env.isEmpty then
+      IO.println usage; return 1
+    let logFn := fun (msg : String) => IO.println msg
+    if args.contains "--eval" || args.contains "--play" then
+      let save := optStr args "--save" (defaultSave env)
+      let render := args.contains "--play"
+      let episodes := optNat args "--episodes" (if render then 3 else 100)
+      let (meanR, meanS) ← evaluate save episodes render logFn
+      IO.println s!"平均回報 {meanR}，平均步數 {meanS}（{episodes} 回合）"
       pure 0
     else
-      let env := optStr args "--env" ""
-      if env.isEmpty then
-        IO.println usage; return 1
       let cfg : Cfg :=
         { env := env
           minutes := optFloat args "--minutes" 10.0
@@ -128,6 +137,7 @@ def main (args : List String) : IO UInt32 := do
           seed := optNat args "--seed" 0
           hidden := optNat args "--hidden" 64
           save := optStr args "--save" ""
-          resume := args.contains "--resume" }
-      train cfg (fun msg => IO.println msg)
+          resume := args.contains "--resume"
+          normObs := !args.contains "--no-obs-norm" }
+      train cfg logFn
       pure 0

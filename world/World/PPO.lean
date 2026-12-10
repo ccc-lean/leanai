@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import IRNN.Autograd
+import IRNN.Func
 import IRNN.Base
 import IRNN.Layers
 import IRNN.Checkpoint
@@ -39,6 +40,8 @@ structure Cfg where
   hidden : Nat := 64
   save : String := ""
   resume : Bool := false
+  /-- 是否對觀測做線上正規化（FrozenLake 的 one-hot 觀測建議關閉）。 -/
+  normObs : Bool := true
   deriving Inhabited
 
 def defaultSave (env : String) : String :=
@@ -78,13 +81,16 @@ def RunningNorm.normalize (rn : RunningNorm) (x : Array Float) : Array Float :=
 /-! ## 網路參數與前向 -/
 
 /-- 參數佈局（與 `paramVars` 的索引一致）：
-  0–5：策略 W1 b1 W2 b2 W3 b3；6–11：價值 W1 b1 W2 b2 W3 b3；12：logStd [1, A]。 -/
+  0–5：策略 W1 b1 W2 b2 W3 b3；6–11：價值 W1 b1 W2 b2 W3 b3；12：logStd [1, A]。
+  連續動作：策略輸出為平均 μ，logStd 為可學習參數。
+  離散動作：策略輸出為各動作的 logits，logStd 不參與計算（其梯度為零）。 -/
 def nParams : Nat := 13
 def logStdIdx : Nat := 12
 
 structure Net where
   obsDim : Nat
   actDim : Nat
+  discrete : Bool
   /-- 所有可學習參數（依上方的佈局排列）。 -/
   ref : IO.Ref (Array Tensor)
 
@@ -97,9 +103,9 @@ def initTensors (D A H : Nat) (seed : UInt64) : Array Tensor :=
     g D H (seed + 3), z H, g H H (seed + 4), z H, g H 1 (seed + 5), z 1,
     { shape := #[1, A], data := Array.replicate A (-0.5) }]
 
-def Net.create (D A H : Nat) (seed : UInt64) : IO Net := do
+def Net.create (D A H : Nat) (seed : UInt64) (discrete : Bool) : IO Net := do
   let ref ← IO.mkRef (initTensors D A H seed)
-  return { obsDim := D, actDim := A, ref := ref }
+  return { obsDim := D, actDim := A, discrete := discrete, ref := ref }
 
 def Net.tensors (net : Net) : IO (Array Tensor) :=
   net.ref.get
@@ -118,44 +124,34 @@ def affine (w b x : Var) : M Var := do
   let z ← matmulV x w
   addV z b
 
-/-- 前向：回傳 (策略平均 μ [B, A]，價值 [B, 1])。 -/
+/-- 前向：回傳 (策略輸出 [B, A]，價值 [B, 1])。策略輸出為 μ（連續）或 logits（離散）。 -/
 def policyValue (ps : Array Var) (x : Var) : M (Var × Var) := do
   let h1 ← tanhV (← affine ps[0]! ps[1]! x)
   let h2 ← tanhV (← affine ps[2]! ps[3]! h1)
-  let mu ← affine ps[4]! ps[5]! h2
+  let out ← affine ps[4]! ps[5]! h2
   let c1 ← tanhV (← affine ps[6]! ps[7]! x)
   let c2 ← tanhV (← affine ps[8]! ps[9]! c1)
   let v ← affine ps[10]! ps[11]! c2
-  return (mu, v)
+  return (out, v)
 
-/-- 單筆觀測的推論（不需梯度）：回傳 (μ, 價值)。 -/
+/-- 單筆觀測的推論（不需梯度）：回傳 (策略輸出, 價值)。 -/
 def actOnce (net : Net) (obs : Array Float) : IO (Array Float × Float) := do
   let act : M (Var × Var) := do
     let ps ← paramVars net
     let x ← inputV { shape := #[1, net.obsDim], data := obs }
     policyValue ps x
-  let ((mu, v), _) ← act.run #[]
-  pure (mu.value.data, v.value.data.getD 0 0.0)
+  let ((out, v), _) ← act.run #[]
+  pure (out.value.data, v.value.data.getD 0 0.0)
 
 def logStdOf (net : Net) : IO (Array Float) := do
   return ((← net.ref.get)[logStdIdx]!).data
 
 /-! ## PPO 損失（建圖） -/
 
-/-- 小批次的 PPO 損失。回傳 (損失節點, 各參數的節點 id)。
-    logπ(a) = Σ_i (-½ z_i² − logStd_i)，z = (a − μ)/σ（省略與參數無關的常數，比率不受影響）。 -/
-def ppoLoss (net : Net) (B : Nat) (clipEps : Float)
-    (obs act oldLp adv ret : Tensor) : M (Var × Array Nat) := do
-  let ps ← paramVars net
-  let x ← inputV obs
-  let (mu, v) ← policyValue ps x
-  let logStd := ps[logStdIdx]!
-  let a ← inputV act
-  let z ← divV (← subV a mu) (← expV logStd)
-  let zz ← scaleV (← mulV z z) (-0.5)
-  let perElem ← subV zz logStd                     -- [B, A]
-  let ones ← inputV { shape := #[net.actDim, 1], data := Array.replicate net.actDim 1.0 }
-  let newLp ← matmulV perElem ones                 -- [B, 1]
+/-- PPO 目標：裁切比率的策略損失 + 0.5 × 價值損失（與參考程式相同）。
+    `newLp` 為新策略下每筆樣本的 log 機率 [B, 1]。 -/
+def ppoObjective (newLp v : Var) (B : Nat) (clipEps : Float)
+    (oldLp adv ret : Tensor) : M Var := do
   let oldL ← inputV oldLp
   let ratio ← expV (← subV newLp oldL)             -- [B, 1]
   let advV ← inputV adv
@@ -171,7 +167,29 @@ def ppoLoss (net : Net) (B : Nat) (clipEps : Float)
   let mn ← subV s1 (← reluV (← subV s1 s2))
   let pg ← negV (← meanV mn)
   let vl ← scaleV (← mse v retV) 0.5
-  let loss ← addV pg (← scaleV vl 0.5)
+  addV pg (← scaleV vl 0.5)
+
+/-- 小批次的 PPO 損失。回傳 (損失節點, 各參數的節點 id)。
+    連續動作：logπ(a) = Σ_i (-½ z_i² − logStd_i)，z = (a − μ)/σ（省略與參數無關的常數）。
+    離散動作：logπ(a) = log_softmax(logits)[a]；`act` 為 one-hot 編碼的動作。 -/
+def ppoLoss (net : Net) (B : Nat) (clipEps : Float)
+    (obs act oldLp adv ret : Tensor) : M (Var × Array Nat) := do
+  let ps ← paramVars net
+  let x ← inputV obs
+  let (out, v) ← policyValue ps x
+  let a ← inputV act
+  let ones ← inputV { shape := #[net.actDim, 1], data := Array.replicate net.actDim 1.0 }
+  let newLp ← if net.discrete then do
+      let lsm ← logSoftmax out                       -- [B, A]
+      let picked ← mulV lsm a                        -- 只保留被選動作的 log 機率
+      matmulV picked ones                            -- [B, 1]
+    else do
+      let logStd := ps[logStdIdx]!
+      let z ← divV (← subV a out) (← expV logStd)
+      let zz ← scaleV (← mulV z z) (-0.5)
+      let perElem ← subV zz logStd                   -- [B, A]
+      matmulV perElem ones                           -- [B, 1]
+  let loss ← ppoObjective newLp v B clipEps oldLp adv ret
   return (loss, ps.map (·.id))
 
 /-! ## Adam（逐參數，含梯度範數裁切） -/
@@ -281,6 +299,8 @@ structure Ckpt where
   updates : Nat
   elapsedMs : Nat
   adamT : Nat
+  /-- 訓練時是否使用觀測正規化（評估時必須一致）。 -/
+  normObs : Bool
 
 private def normTensors (rn : RunningNorm) : Array Tensor :=
   let d := rn.mean.size
@@ -299,8 +319,8 @@ def saveCkpt (path : System.FilePath) (c : Ckpt) : IO Unit := do
   b := putU64' b (UInt64.ofNat envBytes.size)
   b := b ++ envBytes
   let metaData : Array Float := #[Float.ofNat c.totalSteps, Float.ofNat c.updates,
-    Float.ofNat c.elapsedMs, Float.ofNat c.adamT]
-  let metaT : Tensor := { shape := #[4], data := metaData }
+    Float.ofNat c.elapsedMs, Float.ofNat c.adamT, if c.normObs then 1.0 else 0.0]
+  let metaT : Tensor := { shape := #[metaData.size], data := metaData }
   let ts := c.params ++ c.adamM ++ c.adamV ++ normTensors c.obsNorm ++ normTensors c.retNorm
     |>.push metaT
   b := putTensors b ts
@@ -326,29 +346,57 @@ def loadCkpt (path : System.FilePath) : IO Ckpt := do
   let f (i : Nat) : Nat := (metaT.data.getD i 0.0).toUInt64.toNat
   pure { env := env, params := params, adamM := adamM, adamV := adamV,
          obsNorm := obsNorm, retNorm := retNorm,
-         totalSteps := f 0, updates := f 1, elapsedMs := f 2, adamT := f 3 }
+         totalSteps := f 0, updates := f 1, elapsedMs := f 2, adamT := f 3,
+         normObs := (metaT.data.getD 4 1.0) != 0.0 }
 
 /-! ## 訓練 -/
 
-/-- 依參數 `net` 從環境取樣一回合片段，GAE 後做 PPO 更新。 -/
+/-- 動作空間資訊：(動作數 A, 是否離散, 連續動作的下界, 上界)。 -/
+def actionInfo (env : World.Gym.Env) : IO (Nat × Bool × Array Float × Array Float) :=
+  match env.actionSpace with
+  | .discrete n => pure (n, true, #[], #[])
+  | .box _ lo hi => pure (lo.size, false, lo, hi)
+
+def softmaxF (xs : Array Float) : Array Float :=
+  let m := xs.foldl max (-1.0e30)
+  let es := xs.map fun v => Float.exp (v - m)
+  let s := es.foldl (· + ·) 0.0
+  es.map (· / s)
+
+def argmaxF (xs : Array Float) : Nat := Id.run do
+  let mut best := 0
+  for i in [0:xs.size] do
+    if xs[i]! > xs[best]! then best := i
+  return best
+
+/-- 依機率分布抽樣一個類別。 -/
+def sampleCategorical (probs : Array Float) : IO Nat := do
+  let u := (← IO.rand 0 1000000).toFloat / 1000000.0
+  let mut acc := 0.0
+  let mut pick := probs.size - 1
+  let mut found := false
+  for i in [0:probs.size] do
+    acc := acc + probs[i]!
+    if !found && u < acc then
+      pick := i
+      found := true
+  return pick
+
+/-- 依參數 `net` 從環境取樣，GAE 後做 PPO 更新；存檔會每分鐘與結束時寫入。 -/
 def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
   IO.setRandSeed cfg.seed
   let savePath := if cfg.save.isEmpty then defaultSave cfg.env else cfg.save
   let env ← World.Gym.make cfg.env
   let D := env.obsShape.foldl (· * ·) 1
-  let (low, high) ← match env.actionSpace with
-    | .box _ lo hi => pure (lo, hi)
-    | .discrete _ => throw (IO.userError "PPO 只支援連續動作空間（box）")
-  let A := low.size
-  -- 網路與最佳化器：接續訓練時從存檔載入
-  let net ← Net.create D A cfg.hidden cfg.seed.toUInt64
+  let (A, discrete, low, high) ← actionInfo env
+  let net ← Net.create D A cfg.hidden cfg.seed.toUInt64 discrete
   let opt ← Adam.create net
   let mut obsN := RunningNorm.create D
   let mut retN := RunningNorm.create 1
   let mut totalSteps := 0
   let mut updates := 0
   let mut priorMs := 0
-  let mut adamT := 0
+  let mut normObs := cfg.normObs
   if cfg.resume then
     let ck ← loadCkpt savePath
     unless ck.env == cfg.env do
@@ -364,8 +412,10 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
     totalSteps := ck.totalSteps
     updates := ck.updates
     priorMs := ck.elapsedMs
-    adamT := ck.adamT
+    normObs := ck.normObs
     log s!"已從 {savePath} 載入，接續訓練（先前累計 {totalSteps} 步、{updates} 次更新）"
+  let nrm (rn : RunningNorm) (x : Array Float) : Array Float :=
+    if normObs then rn.normalize x else x
   let budgetMs := (cfg.minutes * 60000.0).toUInt64.toNat
   let t0 ← IO.monoMsNow
   -- 存檔：狀態以參數傳入（閉包不會捕捉到迴圈中後來改變的變數）
@@ -376,8 +426,8 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
     let t ← opt.t.get
     let nowMs ← IO.monoMsNow
     let elapsed := priorMs + (nowMs - t0)
-    saveCkpt savePath (Ckpt.mk cfg.env ps ms vs onrm rnrm steps upd elapsed t)
-  log s!"環境 {cfg.env}：觀測 {D} 維、動作 {A} 維 | 存檔 {savePath} | 時間預算 {cfg.minutes} 分鐘"
+    saveCkpt savePath (Ckpt.mk cfg.env ps ms vs onrm rnrm steps upd elapsed t normObs)
+  log s!"環境 {cfg.env}：觀測 {D} 維、動作 {A} 個（{if discrete then "離散" else "連續"}）| 存檔 {savePath} | 時間預算 {cfg.minutes} 分鐘"
   let T := cfg.rollout
   let gamma := 0.99
   let lam := 0.95
@@ -387,7 +437,7 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
   let mut runningRet := 0.0
   let mut raw ← env.reset none
   obsN := obsN.update raw
-  let mut obs := obsN.normalize raw
+  let mut obs := nrm obsN raw
   while (← IO.monoMsNow) - t0 < budgetMs do
     let frac := clipF 0.0 1.0 (Float.ofNat ((← IO.monoMsNow) - t0) / Float.ofNat budgetMs)
     let lrNow := cfg.lr * (1.0 - 0.9 * frac)
@@ -399,26 +449,34 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
     let mut bVal : Array Float := Array.mkEmpty (T + 1)
     let mut bDone : Array Float := Array.mkEmpty T
     for _ in [0:T] do
-      let (mu, v) ← actOnce net obs
-      let logStd ← logStdOf net
-      let mut act : Array Float := Array.mkEmpty A
-      let mut logp := 0.0
-      for i in [0:A] do
-        let (u1, u2) := ((← IO.rand 1 1000000).toFloat / 1000001.0, (← IO.rand 1 1000000).toFloat / 1000001.0)
-        -- Box–Muller 取標準常態
-        let eps := Float.sqrt (-2.0 * Float.log u1) * Float.cos (6.283185307179586 * u2)
-        let sigma := Float.exp logStd[i]!
-        act := act.push (mu[i]! + sigma * eps)
-        logp := logp + (-0.5 * eps * eps - logStd[i]!)
-      let clipped := (Array.range A).map fun i => clipF low[i]! high[i]! act[i]!
-      let res ← env.step (.continuous clipped)
+      let (out, v) ← actOnce net obs
+      -- 取樣動作：記錄給訓練用的表示（離散為 one-hot、連續為實數向量）、log 機率、送進環境的動作
+      let (recAct, logp, envAct) ← if discrete then do
+          let p := softmaxF out
+          let a ← sampleCategorical p
+          let oneHot := (Array.range A).map fun i => if i == a then 1.0 else 0.0
+          pure (oneHot, Float.log (p[a]! + 1e-12), World.Gym.Action.discrete a)
+        else do
+          let logStd ← logStdOf net
+          let mut act : Array Float := Array.mkEmpty A
+          let mut lp := 0.0
+          for i in [0:A] do
+            let (u1, u2) := ((← IO.rand 1 1000000).toFloat / 1000001.0, (← IO.rand 1 1000000).toFloat / 1000001.0)
+            -- Box–Muller 取標準常態
+            let eps := Float.sqrt (-2.0 * Float.log u1) * Float.cos (6.283185307179586 * u2)
+            let sigma := Float.exp logStd[i]!
+            act := act.push (out[i]! + sigma * eps)
+            lp := lp + (-0.5 * eps * eps - logStd[i]!)
+          let clipped := (Array.range A).map fun i => clipF low[i]! high[i]! act[i]!
+          pure (act, lp, World.Gym.Action.continuous clipped)
+      let res ← env.step envAct
       epRet := epRet + res.reward
       totalSteps := totalSteps + 1
       runningRet := runningRet * gamma + res.reward
       retN := retN.update #[runningRet]
       let mut rew := clipF (-10.0) 10.0 (res.reward / Float.sqrt (retN.var[0]! + 1e-8))
       bObs := bObs ++ obs
-      bAct := bAct ++ act
+      bAct := bAct ++ recAct
       bLogp := bLogp.push logp
       bVal := bVal.push v
       let mut nextRaw := res.obs
@@ -427,7 +485,7 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
         done := 1.0
         if res.truncated && !res.terminated then
           -- 時間到而非跌倒：用價值函數補上未來回報
-          let (_, fv) ← actOnce net (obsN.normalize res.obs)
+          let (_, fv) ← actOnce net (nrm obsN res.obs)
           rew := rew + gamma * fv
         epReturns := epReturns.push epRet
         epRet := 0.0
@@ -437,7 +495,7 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
       bDone := bDone.push done
       obsN := obsN.update nextRaw
       raw := nextRaw
-      obs := obsN.normalize nextRaw
+      obs := nrm obsN nextRaw
     let (_, vLast) ← actOnce net obs
     bVal := bVal.push vLast
     -- 2. GAE 與回報
@@ -476,16 +534,14 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
         let mean := ad.foldl (· + ·) 0.0 / B.toFloat
         let varS := (ad.foldl (fun s x => s + (x - mean) * (x - mean)) 0.0) / max (B.toFloat - 1.0) 1.0
         let ad' := ad.map fun x => (x - mean) / (Float.sqrt varS + 1e-8)
-        let (lossVal, gs) ← do
+        let gs ← do
           let act' : M (Var × Array Nat) := ppoLoss net B 0.2
             { shape := #[B, D], data := ob } { shape := #[B, A], data := ab }
             { shape := #[B, 1], data := lb } { shape := #[B, 1], data := ad' }
             { shape := #[B, 1], data := rt }
           let ((loss, ids), tape) ← act'.run #[]
           let grads ← backwardTape tape loss.id
-          let gs := clipGrads (ids.map fun id => grads.getD id none) 0.5
-          pure (loss.value.data.getD 0 0.0, gs)
-        let _ := lossVal
+          pure (clipGrads (ids.map fun id => grads.getD id none) 0.5)
         opt.step net lrNow gs
         start := stop
     updates := updates + 1
@@ -501,34 +557,45 @@ def train (cfg : Cfg) (log : String → IO Unit) : IO Unit := do
   log s!"訓練完成，已儲存到 {savePath}"
   env.close
 
-/-! ## 播放 -/
+/-! ## 評估與播放 -/
 
-/-- 載入存檔，以平均動作（確定性）在 `render_mode="human"` 的視窗中播放 `episodes` 回合。 -/
-def play (savePath : System.FilePath) (episodes : Nat) (log : String → IO Unit) : IO Unit := do
+/-- 載入存檔，以確定性策略（離散取 argmax、連續取平均動作）跑 `episodes` 回合。
+    `render = true` 時每一步都顯示畫面。回傳 (平均回報, 平均步數)。 -/
+def evaluate (savePath : System.FilePath) (episodes : Nat) (render : Bool)
+    (log : String → IO Unit) : IO (Float × Float) := do
   let ck ← loadCkpt savePath
-  let env ← World.Gym.make ck.env (Lean.Json.mkObj [("render_mode", Lean.toJson "human")])
+  let opts := if render then Lean.Json.mkObj [("render_mode", Lean.toJson "human")]
+    else Lean.Json.mkObj []
+  let env ← World.Gym.make ck.env opts
   let D := env.obsShape.foldl (· * ·) 1
-  let (low, high) ← match env.actionSpace with
-    | .box _ lo hi => pure (lo, hi)
-    | .discrete _ => throw (IO.userError "PPO 只支援連續動作空間（box）")
-  let A := low.size
-  let net ← Net.create D A (ck.params[0]!.shape[1]!) 0
+  let (A, discrete, low, high) ← actionInfo env
+  let net ← Net.create D A (ck.params[0]!.shape[1]!) 0 discrete
   net.setTensors ck.params
+  let nrm (x : Array Float) : Array Float :=
+    if ck.normObs then ck.obsNorm.normalize x else x
+  let mut sumR := 0.0
+  let mut sumS := 0.0
   for ep in [0:episodes] do
-    let mut obs := ck.obsNorm.normalize (← env.reset none)
-    let mut total := 0.0
+    let mut obs := nrm (← env.reset none)
+    let mut ret := 0.0
     let mut steps := 0
     let mut done := false
     while !done do
-      let (mu, _) ← actOnce net obs
-      let clipped := (Array.range A).map fun i => clipF low[i]! high[i]! mu[i]!
-      let res ← env.step (.continuous clipped)
-      env.render
-      total := total + res.reward
+      let (out, _) ← actOnce net obs
+      let act : World.Gym.Action :=
+        if discrete then .discrete (argmaxF out)
+        else .continuous ((Array.range A).map fun i => clipF low[i]! high[i]! out[i]!)
+      let res ← env.step act
+      if render then env.render
+      ret := ret + res.reward
       steps := steps + 1
       done := res.terminated || res.truncated
-      obs := ck.obsNorm.normalize res.obs
-    log s!"回合 {ep + 1}: reward {total}, 存活 {steps} 步"
+      obs := nrm res.obs
+    log s!"回合 {ep + 1}: 回報 {ret}, 步數 {steps}"
+    sumR := sumR + ret
+    sumS := sumS + steps.toFloat
   env.close
+  let n := episodes.toFloat
+  pure (sumR / n, sumS / n)
 
 end World.PPO
