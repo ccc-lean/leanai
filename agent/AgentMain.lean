@@ -23,6 +23,7 @@ def usage : String :=
   "  --provider nvidia|minimax  指定供應商（預設依已設定的金鑰自動選擇）\n" ++
   "  --model M                  覆蓋模型（也可用 AGENT_MODEL）\n" ++
   "  -y, --auto                 自動核准工具呼叫（也可用 AGENT_AUTO_APPROVE=1）\n" ++
+  "  --jsonl                    JSON Lines 協定：stdin 每行一個請求，stdout 每行一個回應\n" ++
   "  --help                     顯示本說明\n" ++
   "無問題參數時進入互動 REPL（/help /reset /exit）。"
 
@@ -30,6 +31,7 @@ def main (args : List String) : IO Unit := do
   let mut prov : Option String := none
   let mut model : Option String := none
   let mut auto := false
+  let mut jsonl := false
   let mut rest : Array String := #[]
   let mut it := args
   while !it.isEmpty do
@@ -37,10 +39,17 @@ def main (args : List String) : IO Unit := do
     | "--provider" => prov := it.getD 1 ""; it := it.drop 2
     | "--model" => model := it.getD 1 ""; it := it.drop 2
     | "-y" | "--auto" => auto := true; it := it.drop 1
+    | "--jsonl" => jsonl := true; it := it.drop 1
     | "--help" | "-h" => IO.println usage; return
     | a => rest := rest.push a; it := it.drop 1
   let autoEff := auto || ((← IO.getEnv "AGENT_AUTO_APPROVE").getD "" == "1")
-  let p ← Agent.resolveProvider (if prov == some "" then none else prov) (if model == some "" then none else model)
+  let provArg := if prov == some "" then none else prov
+  let modelArg := if model == some "" then none else model
+  if jsonl then
+    -- 每個請求可自帶 provider／model／auto；這裡的旗標作為預設值
+    Agent.jsonlLoop provArg modelArg autoEff
+    return
+  let p ← Agent.resolveProvider provArg modelArg
   if rest.isEmpty then
     Agent.repl p autoEff
   else

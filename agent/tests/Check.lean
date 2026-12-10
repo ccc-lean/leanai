@@ -67,6 +67,53 @@ def main : IO Unit := do
   let d ← runTool "list_dir" (Json.mkObj [("path", ".")])
   results := results.push (← check "runTool list_dir：可列出當前目錄" (d.contains "agent"))
 
+  -- 統一 API：以腳本化的假 LLM 測試代理迴圈（不需網路）
+  let scripted (replies : Array String) : IO (Array ChatMsg → IO String) := do
+    let i ← IO.mkRef 0
+    pure fun _ => do
+      let k ← i.get
+      i.set (k + 1)
+      pure (replies.getD k "（無更多回覆）")
+  let toolReply (name : String) (args : String) : String :=
+    "```agent-tool\n{\"name\": \"" ++ name ++ "\", \"args\": " ++ args ++ "}\n```"
+  let base : Request := { prompt := "q", provider := Provider.nvidia }
+
+  -- 唯讀工具 list_dir：不需確認，執行後回最終答案
+  let r1 ← Agent.run { base with chat := some (← scripted #[toolReply "list_dir" "{\"path\": \".\"}", "完成"]) }
+  results := results.push (← check "run：list_dir 後回最終答案" (r1.text == "完成"))
+  results := results.push (← check "run：唯讀工具免確認 → allowed" (r1.tools.map (·.allowed) == #[true]))
+  results := results.push (← check "run：history = system+user+assistant+tool+assistant"
+    (r1.history.size == 5 && (r1.history.map (·.role)) == #["system", "user", "assistant", "user", "assistant"]))
+
+  -- bash 預設拒絕（approve 預設 deny）：不執行、回報拒絕
+  let r2 ← Agent.run { base with chat := some (← scripted #[toolReply "bash" "{\"command\": \"echo SHOULD_NOT_RUN\"}", "好的"]) }
+  results := results.push (← check "run：預設拒絕 bash → allowed=false 且無結果"
+    (r2.tools.map (·.allowed) == #[false] && r2.tools.map (·.result) == #[""]))
+
+  -- bash 由呼叫端核准：實際執行並把結果記錄下來
+  let r3 ← Agent.run { base with
+    chat := some (← scripted #[toolReply "bash" "{\"command\": \"echo api-ok\"}", "done"])
+    approve := fun name _ => pure (name == "bash") }
+  let hasSub (s sub : String) : Bool := (s.splitOn sub).length > 1
+  results := results.push (← check "run：approve 回呼核准 bash → 執行結果含 api-ok"
+    (r3.tools.size == 1 && (r3.tools.map (·.allowed)) == #[true] &&
+     (match r3.tools[0]? with | some t => hasSub t.result "api-ok" | none => false)))
+
+  -- 多輪：把 r1.history 傳入下一個請求，應延續對話而非重新開始
+  let r4 ← Agent.run { base with history := r1.history, chat := some (← scripted #["第二輪"]) }
+  results := results.push (← check "run：history 延續（含前一輪的 user 訊息）"
+    (r4.history.size == r1.history.size + 2 && r4.text == "第二輪"))
+
+  -- handleJson：缺 prompt → ok=false，不發出網路請求
+  let j1 ← handleJson (Json.mkObj [])
+  results := results.push (← check "handleJson：缺 prompt → ok=false"
+    ((j1.getObjValAs? Bool "ok").toOption == some false))
+
+  -- handleJson：history 格式錯誤 → ok=false
+  let j2 ← handleJson (Json.mkObj [("prompt", toJson "hi"), ("history", toJson "oops")])
+  results := results.push (← check "handleJson：history 非陣列 → ok=false"
+    ((j2.getObjValAs? Bool "ok").toOption == some false))
+
   let failed := results.filter not |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

@@ -47,6 +47,31 @@ lake exe agent "列出 agent/ 目錄裡有哪些檔案"   # 單次模式（仍�
 lake exe agent --provider minimax -y "..."
 ```
 
+## 程式化 API
+
+所有前端（REPL、單次模式、JSON Lines）都經由 `Agent/Api.lean` 的同一組 API。
+
+**Lean 呼叫**（`import Agent`）：
+
+```lean
+let p ← Agent.resolveProvider none none
+let r ← Agent.run {
+  prompt := "列出 agent/ 目錄",
+  provider := p,
+  approve := Agent.approveAll,          -- 預設拒絕 bash／write_file
+  onEvent := fun _ => pure () }         -- 進度事件，可省略
+IO.println r.text
+-- 多輪對話：把 r.history 當作下一次 Request.history
+```
+
+**任何語言呼叫**（stdin／stdout 的 JSON Lines）：
+
+```bash
+printf '%s\n' '{"prompt":"列出 agent/ 目錄","auto":true}' | lake exe agent --jsonl
+```
+
+每個請求是一行 JSON 物件：`prompt`（必填），選填 `provider`、`model`、`auto`（預設 `false`：需要確認的工具會被拒絕，因為沒有互動提問），以及 `history`（取自先前回應，用於多輪）。每個回應一行：`{"ok": true, "text", "history", "tools"}` 或 `{"ok": false, "error"}`。命令列的 `--provider`／`--model`／`-y` 作為預設值。
+
 ## 測試
 
 ```bash

@@ -43,6 +43,31 @@ lake exe agent "列出 agent/ 目錄裡有哪些檔案"   # one-shot mode (tools
 lake exe agent --provider minimax -y "..."
 ```
 
+## Programmatic API
+
+All front ends (REPL, one-shot, JSON Lines) go through one API in `Agent/Api.lean`.
+
+**From Lean** (`import Agent`):
+
+```lean
+let p ← Agent.resolveProvider none none
+let r ← Agent.run {
+  prompt := "列出 agent/ 目錄",
+  provider := p,
+  approve := Agent.approveAll,          -- default denies bash / write_file
+  onEvent := fun _ => pure () }         -- progress events, optional
+IO.println r.text
+-- multi-turn: pass r.history as the next Request.history
+```
+
+**From any language** (JSON Lines over stdin/stdout):
+
+```bash
+printf '%s\n' '{"prompt":"列出 agent/ 目錄","auto":true}' | lake exe agent --jsonl
+```
+
+Each request is one JSON object on one line: `prompt` (required), optional `provider`, `model`, `auto` (default `false`: tools that need confirmation are denied, since there is no interactive prompt), and `history` (from a previous response, for multi-turn). Each response is one line: `{"ok": true, "text", "history", "tools"}` or `{"ok": false, "error"}`. `--provider`/`--model`/`-y` given on the command line act as defaults.
+
 ## Tests
 
 ```bash
