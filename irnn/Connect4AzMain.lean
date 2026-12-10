@@ -17,6 +17,7 @@ open IR
 def usage : String :=
   "用法：\n" ++
   "  irnnconnect4 train [--iters N] [--games G] [--sims S] [--steps K] [--filters F] [--blocks B] [--out 路徑]\n" ++
+  "     （預設 --iters 10 --games 20 --sims 50 --steps 50 --filters 32 --blocks 2，較大的設定會很慢）\n" ++
   "  irnnconnect4 eval 路徑 [--games G] [--sims S]\n" ++
   "  irnnconnect4 play 路徑 [--sims S]\n" ++
   "  irnnconnect4 selftest"
@@ -169,14 +170,14 @@ def main (args : List String) : IO UInt32 := do
         gamesPerIter := optNat rest "--games" 20
         search := { sims := optNat rest "--sims" 50 }
         stepsPerIter := optNat rest "--steps" 50 }
-    let ncfg := c4Cfg (optNat rest "--filters" 64) (optNat rest "--blocks" 4)
+    let ncfg := c4Cfg (optNat rest "--filters" 32) (optNat rest "--blocks" 2)
     let out := optStr rest "--out" "irnn/c4_az.bin"
     let _ ← AZ.train (S := Connect4.State) ncfg tcfg out (fun msg => IO.println msg)
     IO.println s!"已儲存 {out}"
     pure 0
   | "bench" :: rest => do
     if rest.contains "--cpu" then IRNN.setGpuThreshold 1000000000
-    let cfg := c4Cfg (optNat rest "--filters" 64) (optNat rest "--blocks" 4)
+    let cfg := c4Cfg (optNat rest "--filters" 32) (optNat rest "--blocks" 2)
     let ls ← AZ.newNet cfg
     let x := Connect4.encode Connect4.empty
     let t00 ← IO.monoMsNow

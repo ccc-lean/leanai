@@ -118,8 +118,11 @@ def train {S : Type} [Game S] [Inhabited S] (ncfg : NetCfg) (tcfg : TrainCfg) (s
   for it in [1:tcfg.iters + 1] do
     let t0 ← IO.monoMsNow
         let mut added := 0
+    let onMove (step active : Nat) : IO Unit := do
+      IO.println s!"  [輪 {it}] 第 {step + 1} 手，進行中 {active} 盤"
+      (← IO.getStdout).flush
     let (samples, r) ← selfPlay (S := S) (netEvalBatch ncfg ls) tcfg.search tcfg.tempMoves
-      tcfg.gamesPerIter rng
+      tcfg.gamesPerIter rng onMove
     rng := r
     added := added + samples.size
     buf := buf ++ samples
@@ -135,6 +138,7 @@ def train {S : Type} [Game S] [Inhabited S] (ncfg : NetCfg) (tcfg : TrainCfg) (s
       lossSum := lossSum + loss
     let t2 ← IO.monoMsNow
     let avg := lossSum / tcfg.stepsPerIter.toFloat
+    (← IO.getStdout).flush
     log s!"[輪 {it}] 自我對弈 {tcfg.gamesPerIter} 盤（新增 {added} 筆，緩衝 {buf.size}，{(t1 - t0) / 1000}s）| 訓練 loss {avg}（{(t2 - t1) / 1000}s）"
     saveNet savePath ncfg ls
   pure ls
