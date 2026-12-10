@@ -71,3 +71,22 @@ lake build irnntest
 
 GPU is used automatically when `m·n·k ≥ 16384`; tune with `IRNN.setGpuThreshold`.
 MNIST data files are reused from `nn/data` (pass a directory as 4th argument to override).
+
+## AlphaZero (Connect 4)
+
+`IRNN.AZ` is a game-independent AlphaZero framework (`IRNN/AlphaZero.lean`, `IRNN/AlphaZeroTrain.lean`):
+PUCT MCTS with Dirichlet root noise, self-play with symmetry augmentation, a policy/value MLP
+on IRNN autograd, replay buffer, Adam, and evaluation against a random player.
+`IRNN.Connect4` implements the game (7×6 gravity board) as an instance of `AZ.Game`.
+
+```sh
+lake build irnnconnect4
+.lake/build/bin/irnnconnect4 selftest                       # rules, MCTS immediate win, loss decrease
+.lake/build/bin/irnnconnect4 train --iters 25 --games 40 --sims 80 --steps 200
+.lake/build/bin/irnnconnect4 eval irnn/c4_az.bin            # win/draw/loss vs random player
+.lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # you (X, first) vs the AI (O)
+```
+
+The network is an MLP (not the residual CNN of the reference project) because the IRNN
+autograd currently supports matmul and element-wise ops only. Checkpoints use a small binary
+format (`IRNAZ001`), not PyTorch `.pt`.

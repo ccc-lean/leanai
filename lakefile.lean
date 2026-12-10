@@ -173,6 +173,11 @@ lean_exe irnndemo where
   srcDir := "irnn"
   moreLinkArgs := irExeLinkArgs
 
+lean_exe irnnconnect4 where
+  root := `Connect4AzMain
+  srcDir := "irnn"
+  moreLinkArgs := irExeLinkArgs
+
 lean_exe irnnmnist where
   root := `IrnnMnistMain
   srcDir := "irnn"

@@ -70,3 +70,20 @@ lake build irnntest
 
 `m·n·k ≥ 16384` 時自動使用 GPU；可用 `IRNN.setGpuThreshold` 調整。
 MNIST 資料檔重用 `nn/data`（可傳第 4 個參數覆寫路徑）。
+
+## AlphaZero（四子棋）
+
+`IRNN.AZ` 是與遊戲無關的 AlphaZero 框架（`IRNN/AlphaZero.lean`、`IRNN/AlphaZeroTrain.lean`）：
+帶 Dirichlet 根節點雜訊的 PUCT MCTS、附對稱增強的自我對弈、策略／價值 MLP（IRNN 自動微分）、
+經驗回放、Adam，以及與隨機玩家的評估。`IRNN.Connect4` 以 `AZ.Game` 的實例實作遊戲（7×6 重力棋盤）。
+
+```sh
+lake build irnnconnect4
+.lake/build/bin/irnnconnect4 selftest                       # 規則、MCTS 立即勝著、損失下降
+.lake/build/bin/irnnconnect4 train --iters 25 --games 40 --sims 80 --steps 200
+.lake/build/bin/irnnconnect4 eval irnn/c4_az.bin            # 對隨機玩家的勝/和/負
+.lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # 你（X，先手）對 AI（O）
+```
+
+網路採 MLP（非參考專案的殘差卷積網路），因為 IRNN 的自動微分目前只支援 matmul 與逐元素運算。
+存檔採小型二進位格式（`IRNAZ001`），不是 PyTorch 的 `.pt`。
