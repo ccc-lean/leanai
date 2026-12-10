@@ -11,7 +11,7 @@ open Lean
 
 /-- 執行整張圖：`values` 為輸入張量（順序對應 `Graph.inputs`）。 -/
 def Graph.eval (g : Graph) (values : Array Tensor) : Except String Tensor := do
-  let shapes ← g.validate
+  let _ ← g.validate
   unless values.size == g.inputs.size do
     throw s!"eval: 需要 {g.inputs.size} 個輸入，但得到 {values.size} 個"
   -- input 節點的值由 values 供應（依 inputs 順序）

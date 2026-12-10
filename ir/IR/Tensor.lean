@@ -73,7 +73,6 @@ def reduceAxis (f : Float → Float → Float) (init : Float) (t : Tensor) (axis
   let outShape :=
     if keepDims then t.shape.set! axis 1
     else (t.shape.take axis ++ t.shape.drop (axis + 1))
-  let inStrides := stridesOf t.shape
   let outStrides := stridesOf outShape
   let data : Array Float := Id.run do
     let mut out : Array Float := Array.replicate (outShape.foldl (· * ·) 1) init
