@@ -199,3 +199,7 @@ lean_exe irtest where
 lean_exe imgtool where
   root := `ImageMain
   srcDir := "image"
+
+lean_exe gomoku where
+  root := `Gomoku
+  srcDir := "game/gomoku"
