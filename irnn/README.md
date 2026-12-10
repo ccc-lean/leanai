@@ -87,6 +87,6 @@ lake build irnnconnect4
 .lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # you (X, first) vs the AI (O)
 ```
 
-The network is an MLP (not the residual CNN of the reference project) because the IRNN
-autograd currently supports matmul and element-wise ops only. Checkpoints use a small binary
-format (`IRNAZ001`), not PyTorch `.pt`.
+The network is a residual CNN (3×3 convolutions via im2col + matmul, `IRNN/Conv.lean`), like the
+reference project but smaller by default. Checkpoints store the network config and use a small
+binary format (`IRNAZ002`), not PyTorch `.pt`.

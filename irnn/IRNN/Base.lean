@@ -226,14 +226,15 @@ def matmulAccel (a b : Tensor) : IO Tensor := do
   let m := a.shape[0]!
   let n := b.shape[1]!
   let k := a.shape[1]!
-  let cpu := (Tensor.matmul a b).toOption.getD (Tensor.zeros #[m, n])
+  -- 參考實作只在需要時才計算（Lean 的 let 是嚴格求值，先算會白費 GPU 路徑的時間）
+  let cpu : Unit → Tensor := fun _ => (Tensor.matmul a b).toOption.getD (Tensor.zeros #[m, n])
   if m * n * k < (← gpuThreshRef.get) then
-    return cpu
+    return cpu ()
   try
     let out ← IR.Mps.matmulFF (toF32leBytes a) (toF32leBytes b)
         (UInt64.ofNat m) (UInt64.ofNat n) (UInt64.ofNat k)
     return ofF32leBytes #[m, n] out
   catch _ =>
-    return cpu
+    return cpu ()
 
 end IRNN

@@ -1,19 +1,19 @@
 import IRNN.Optim
 import IRNN.Func
+import IRNN.Conv
 
 /-! # AlphaZero 框架（與遊戲無關，建構在 IRNN 之上）
 
 仿照 AlphaZero（Silver et al., 2017）與 115a 的 `alphazero-connect4`，全部以本套件實作：
 
 - `Game`：遊戲介面（合法著法、落子、終局判定、特徵編碼、對稱增強）。
-- 策略-價值網路：兩層 ReLU 的 MLP 共享主幹，接策略頭（logits）與價值頭（tanh）。
+- 策略-價值網路：殘差 CNN（3×3 卷積主幹），接策略頭與價值頭（見下方「網路」一節）。
 - MCTS：PUCT 選擇、葉節點由網路評估、根節點加 Dirichlet 雜訊。
+  多盤棋同時搜尋（`searchBatch`），每一輪模擬把所有盤的葉節點集中成一個 batch 丟給網路。
 - 自我對弈：以訪問次數為策略目標，終局結果回填為每一手的價值目標。
 - 訓練：經驗回放 + 交叉熵（策略，軟目標）+ MSE（價值）+ Adam（IRNN 的 `Adam`）。
 - 評估：與隨機玩家對戰的勝率。
 
-網路為 MLP 而非殘差卷積網路：IRNN 的自動微分目前支援 matmul 與逐元素運算，
-MLP 已足以學好四子棋的策略與價值。架構可由 `NetCfg` 調整。
 因為 IRNN 的前向加速是 IO，所以評估器與 MCTS 都在 `IO` 中執行。 -/
 
 namespace IRNN.AZ
@@ -36,8 +36,13 @@ class Game (S : Type) where
   /-- 對稱增強：由 (特徵, 策略) 產生等價的樣本列表；預設不增強。 -/
   augment : Array Float → Array Float → List (Array Float × Array Float) := fun x p => [(x, p)]
 
-/-- 網路評估：特徵 → (各動作的先驗機率（未遮罩）, 價值 ∈ [-1, 1]）。 -/
+/-- 單一局面的評估：特徵 → (各動作的先驗機率（未遮罩）, 價值 ∈ [-1, 1]）。 -/
 abbrev Evaluator := Array Float → IO (Array Float × Float)
+
+/-- 批次評估：多個特徵 → 每個的 (先驗, 價值)。 -/
+abbrev BatchEvaluator := Array (Array Float) → IO (Array (Array Float × Float))
+
+def batchOf (e : Evaluator) : BatchEvaluator := fun xs => xs.mapM e
 
 /-- MCTS 樹節點。`w` 為以「該節點輪到下棋者」為視角的價值總和。 -/
 structure TNode where
@@ -90,60 +95,92 @@ def expandNode (t : Tree) (node : Nat) (legal : Array Nat) (priors : Array Float
     t := t.push { prior := p }
   t.set! node { t[node]! with children := ch, expanded := true }
 
-/-- 一次模擬：選擇到葉節點、評估或取終局值、沿路徑回傳。 -/
-def simulate {S : Type} [Game S] (eval : Evaluator) (cfg : SearchCfg) (root : S) (t0 : Tree) :
-    IO Tree := do
-  let mut t := t0
-  let mut node := 0
-  let mut s := root
-  let mut path : Array Nat := #[0]
-  let mut stop := false
-  while !stop do
-    if !t[node]!.expanded || t[node]!.children.isEmpty then
-      stop := true
-    else
-      let (a, c) := selectChild t node cfg.cpuct
-      s := Game.play s a
-      node := c
-      path := path.push c
-      if (Game.terminal s).isSome then stop := true
-  let mut v : Float := 0.0
-  match Game.terminal s with
-  | some tv => v := tv
-  | none =>
-    let (pri, nv) ← eval (Game.encode s)
-    t := expandNode t node (Game.legal s) pri
-    v := nv
-  -- 回傳：路徑上的節點依序更新，視角每上一層反號
+/-- 沿路徑回傳價值：路徑上的節點依序累加訪問次數與價值，視角每上一層反號。 -/
+def backupPath (t : Tree) (path : Array Nat) (leafV : Float) : Tree := Id.run do
+  let mut t := t
+  let mut v := leafV
   for i in (List.range path.size).reverse do
     let idx := path[i]!
     t := t.set! idx { t[idx]! with n := t[idx]!.n + 1, w := t[idx]!.w + v }
     v := -v
-  pure t
+  return t
 
-/-- 執行 MCTS：根節點先展開，（可選）混入 Dirichlet 雜訊，再跑 `sims` 次模擬。
-    Dirichlet(1) 等同於對 i.i.d. 指數分布樣本做正規化。 -/
-def search {S : Type} [Game S] (eval : Evaluator) (cfg : SearchCfg) (root : S)
-    (rng : UInt64) (noise : Bool) : IO (Tree × UInt64) := do
-  let (pri, _) ← eval (Game.encode root)
-  let mut t : Tree := #[{ prior := 1.0 }]
-  t := expandNode t 0 (Game.legal root) pri
+/-- 從根沿 PUCT 向下走，直到遇到未展開或終局的節點。回傳 (路徑, 該節點的局面)。 -/
+def selectLeaf {S : Type} [Game S] (t : Tree) (root : S) (cpuct : Float) : Array Nat × S := Id.run do
+  let mut node := 0
+  let mut s := root
+  let mut path : Array Nat := #[0]
+  for _ in [0:100000] do
+    if !t[node]!.expanded || t[node]!.children.isEmpty then break
+    let (a, c) := selectChild t node cpuct
+    s := Game.play s a
+    node := c
+    path := path.push c
+    if (Game.terminal s).isSome then break
+  return (path, s)
+
+/-- Dirichlet(1) 雜訊混入根節點的先驗（等同於對指數分布樣本做正規化）。 -/
+def addRootNoise (t : Tree) (eps : Float) (rng : UInt64) : Tree × UInt64 := Id.run do
+  let children := t[0]!.children
   let mut r := rng
-  if noise then
-    let children := t[0]!.children
-    let mut ws : Array Float := #[]
-    for _ in children do
-      let (u, r') := nextFloat r
+  let mut ws : Array Float := #[]
+  for _ in children do
+    let (u, r') := nextFloat r
+    r := r'
+    ws := ws.push (-Float.log (u + 1e-12))
+  let total := ws.foldl (· + ·) 0.0
+  let mut t := t
+  for i in [0:children.size] do
+    let (_, c) := children[i]!
+    let p := t[c]!.prior
+    t := t.set! c { t[c]! with prior := (1.0 - eps) * p + eps * ws[i]! / total }
+  return (t, r)
+
+/-- 同時對多盤棋做 MCTS（每盤一棵樹）。每一輪模擬：各盤選出一個葉節點，
+    需要評估的葉節點集中成一個 batch 送給網路，再展開並回傳。 -/
+def searchBatch {S : Type} [Game S] [Inhabited S] (beval : BatchEvaluator) (cfg : SearchCfg)
+    (roots : Array S) (rng : UInt64) (noise : Bool) : IO (Array Tree × UInt64) := do
+  if roots.isEmpty then return (#[], rng)
+  let rootEvals ← beval (roots.map Game.encode)
+  let mut trees : Array Tree := #[]
+  let mut r := rng
+  for i in [0:roots.size] do
+    let (pri, _) := rootEvals[i]!
+    let mut t : Tree := #[{ prior := 1.0 }]
+    t := expandNode t 0 (Game.legal roots[i]!) pri
+    if noise then
+      let (t', r') := addRootNoise t cfg.noiseEps r
+      t := t'
       r := r'
-      ws := ws.push (-Float.log (u + 1e-12))
-    let total := ws.foldl (· + ·) 0.0
-    for i in [0:children.size] do
-      let (_, c) := children[i]!
-      let p := t[c]!.prior
-      t := t.set! c { t[c]! with prior := (1.0 - cfg.noiseEps) * p + cfg.noiseEps * ws[i]! / total }
+    trees := trees.push t
   for _ in [0:cfg.sims] do
-    t ← simulate eval cfg root t
-  pure (t, r)
+    -- 選擇：每盤一個葉節點
+    let mut paths : Array (Array Nat) := #[]
+    let mut leafs : Array S := #[]
+    let mut need : Array Nat := #[]          -- 需要網路評估的盤
+    for i in [0:roots.size] do
+      let (path, s) := selectLeaf trees[i]! roots[i]! cfg.cpuct
+      paths := paths.push path
+      leafs := leafs.push s
+      match Game.terminal s with
+      | some v => trees := trees.set! i (backupPath trees[i]! path v)
+      | none => need := need.push i
+    -- 批次評估並展開、回傳
+    let evals ← beval (need.map fun i => Game.encode leafs[i]!)
+    for k in [0:need.size] do
+      let i := need[k]!
+      let (pri, v) := evals[k]!
+      let path := paths[i]!
+      let leaf := path[path.size - 1]!
+      let t := expandNode trees[i]! leaf (Game.legal leafs[i]!) pri
+      trees := trees.set! i (backupPath t path v)
+  return (trees, r)
+
+/-- 單盤 MCTS（`searchBatch` 的一盤版本）。 -/
+def search {S : Type} [Game S] [Inhabited S] (eval : Evaluator) (cfg : SearchCfg) (root : S)
+    (rng : UInt64) (noise : Bool) : IO (Tree × UInt64) := do
+  let (ts, r) ← searchBatch (batchOf eval) cfg #[root] rng noise
+  pure (ts[0]!, r)
 
 /-- 根節點的訪問次數分布（策略目標 π）。 -/
 def visitPolicy (t : Tree) (numActions : Nat) : Array Float := Id.run do
@@ -178,36 +215,84 @@ def chooseMove (t : Tree) (rng : UInt64) (sample : Bool) : Nat × UInt64 := Id.r
       break
   return (pick, r')
 
-/-! ## 網路 -/
+/-! ## 網路（殘差 CNN，仿 AlphaZero）
 
-/-- 網路結構：兩層隱藏層（ReLU），接策略頭與價值頭。 -/
+輸入：特徵 `[B, H·W·inCh]`（格子優先），整形為 `[B·H·W, inCh]` 後進入卷積。
+主幹：3×3 卷積 stem → `blocks` 個殘差塊（3×3 卷積、ReLU、3×3 卷積、加回輸入、ReLU）。
+策略頭：1×1 卷積到 2 通道 → 攤平 → 線性到 `numActions` 的 logits。
+價值頭：1×1 卷積到 1 通道 → 攤平 → 線性到 `hidden` → ReLU → 線性到 1 → tanh。
+
+參數以扁平的 `Array Linear` 儲存（順序：stem、每塊的兩個卷積、策略 1×1、策略線性、
+價值 1×1、價值線性一、價值線性二），因此 Adam、存檔都沿用 `Linear`。 -/
+
 structure NetCfg where
-  inputSize : Nat
+  /-- 棋盤高、寬與輸入通道數（特徵 = H·W·inCh）。 -/
+  height : Nat
+  width : Nat
+  inCh : Nat
   numActions : Nat
-  hidden : Nat := 128
+  filters : Nat := 64
+  blocks : Nat := 4
+  hidden : Nat := 64
   seed : UInt64 := 1
 
-/-- 建立網路：`[主幹1, 主幹2, 策略頭, 價值頭]`（Glorot 初始化）。 -/
-def newNet (c : NetCfg) : IO (Array Linear) := do
-  let l1 ← Linear.create c.inputSize c.hidden c.seed
-  let l2 ← Linear.create c.hidden c.hidden (c.seed + 1)
-  let lp ← Linear.create c.hidden c.numActions (c.seed + 2)
-  let lv ← Linear.create c.hidden 1 (c.seed + 3)
-  pure #[l1, l2, lp, lv]
+def NetCfg.inputSize (c : NetCfg) : Nat := c.height * c.width * c.inCh
 
-/-- 建圖的前向計算：回傳 (策略 logits [N, A], 價值 [N, 1])。 -/
-def forwardNet (ls : Array Linear) (x : Var) : M (Var × Var) :=
-  match ls with
-  | #[l1, l2, lp, lv] => do
-    let h1 ← l1.forward x
-    let a1 ← reluV h1
-    let h2 ← l2.forward a1
-    let a2 ← reluV h2
-    let pol ← lp.forward a2
-    let v0 ← lv.forward a2
-    let v ← tanhV v0
-    pure (pol, v)
-  | _ => throw (IO.userError "AZ：網路層數錯誤")
+/-- 建立網路的參數層（Glorot 初始化）。 -/
+def newNet (c : NetCfg) : IO (Array Linear) := do
+  let HW := c.height * c.width
+  let mut ls : Array Linear := #[]
+  ls := ls.push (← Linear.create (9 * c.inCh) c.filters c.seed)
+  for i in [0:2 * c.blocks] do
+    ls := ls.push (← Linear.create (9 * c.filters) c.filters (c.seed + 1 + i.toUInt64))
+  let k := c.seed + 1 + (2 * c.blocks).toUInt64
+  ls := ls.push (← Linear.create c.filters 2 k)
+  ls := ls.push (← Linear.create (2 * HW) c.numActions (k + 1))
+  ls := ls.push (← Linear.create c.filters 1 (k + 2))
+  ls := ls.push (← Linear.create HW c.hidden (k + 3))
+  ls := ls.push (← Linear.create c.hidden 1 (k + 4))
+  pure ls
+
+private def getL (ls : Array Linear) (i : Nat) : M Linear :=
+  match ls[i]? with
+  | some l => pure l
+  | none => throw (IO.userError s!"AZ：缺少第 {i} 個參數層")
+
+/-- 建圖的前向計算：回傳 (策略 logits [B, A], 價值 [B, 1])。 -/
+def forwardNet (c : NetCfg) (ls : Array Linear) (x : Var) : M (Var × Var) := do
+  let B := x.value.shape[0]!
+  let H := c.height
+  let W := c.width
+  let HW := H * W
+  let x0 ← reshapeV x #[B * HW, c.inCh]
+  let stem ← getL ls 0
+  let h0 ← conv3x3 stem x0 B H W c.inCh
+  let mut h ← reluV h0
+  for i in [0:c.blocks] do
+    let c1 ← getL ls (1 + 2 * i)
+    let c2 ← getL ls (2 + 2 * i)
+    let y1 ← conv3x3 c1 h B H W c.filters
+    let y1r ← reluV y1
+    let y2 ← conv3x3 c2 y1r B H W c.filters
+    let s ← addV y2 h
+    h ← reluV s
+  -- 策略頭
+  let pConv ← getL ls (1 + 2 * c.blocks)
+  let pFc ← getL ls (2 + 2 * c.blocks)
+  let pc ← conv1x1 pConv h
+  let pf ← reshapeV pc #[B, 2 * HW]
+  let pol ← pFc.forward pf
+  -- 價值頭
+  let vConv ← getL ls (3 + 2 * c.blocks)
+  let vFc1 ← getL ls (4 + 2 * c.blocks)
+  let vFc2 ← getL ls (5 + 2 * c.blocks)
+  let vc ← conv1x1 vConv h
+  let vf ← reshapeV vc #[B, HW]
+  let vh ← vFc1.forward vf
+  let vr ← reluV vh
+  let v0 ← vFc2.forward vr
+  let v ← tanhV v0
+  pure (pol, v)
 
 /-- 數值穩定的 softmax（一維）。 -/
 def softmaxArr (xs : Array Float) : Array Float :=
@@ -216,13 +301,24 @@ def softmaxArr (xs : Array Float) : Array Float :=
   let s := es.foldl (· + ·) 0.0
   es.map (· / s)
 
-/-- 推論：單一特徵向量 → (策略機率, 價值)。 -/
-def netEval (ls : Array Linear) (inputSize : Nat) : Evaluator := fun x => do
+/-- 批次推論：每個特徵 → (策略機率, 價值)。整個 batch 只做一次前向。 -/
+def netEvalBatch (c : NetCfg) (ls : Array Linear) : BatchEvaluator := fun xs => do
+  if xs.isEmpty then return #[]
+  let B := xs.size
+  let D := c.inputSize
+  let flat := xs.foldl (· ++ ·) #[]
   let act : M (Var × Var) := do
-    let xv ← inputV { shape := #[1, inputSize], data := x }
-    forwardNet ls xv
+    let xv ← inputV { shape := #[B, D], data := flat }
+    forwardNet c ls xv
   let ((pol, v), _) ← act.run #[]
-  pure (softmaxArr pol.value.data, v.value.data.getD 0 0.0)
+  let A := c.numActions
+  pure <| (Array.range B).map fun b =>
+    (softmaxArr (pol.value.data.extract (b * A) ((b + 1) * A)), v.value.data.getD b 0.0)
+
+/-- 單一局面的推論。 -/
+def netEval (c : NetCfg) (ls : Array Linear) : Evaluator := fun x => do
+  let rs ← netEvalBatch c ls #[x]
+  pure rs[0]!
 
 /-- 一個訓練樣本。 -/
 structure Sample where
@@ -232,11 +328,11 @@ structure Sample where
   deriving Inhabited
 
 /-- 一步訓練：建圖 → 反向傳播 → Adam 更新。回傳損失。 -/
-def trainStep (ls : Array Linear) (opt : Adam) (valW : Float)
+def trainStep (c : NetCfg) (ls : Array Linear) (opt : Adam) (valW : Float)
     (xb piB zB : Tensor) : IO Float := do
   let act : M Var := do
     let x ← inputV xb
-    let (pol, v) ← forwardNet ls x
+    let (pol, v) ← forwardNet c ls x
     let pi ← inputV piB
     let z ← inputV zB
     let lp ← crossEntropyLoss pol pi
@@ -257,64 +353,84 @@ def makeBatch (buf : Array Sample) (idxs : Array Nat) (D A : Nat) : Tensor × Te
    { shape := #[idxs.size, A], data := ps },
    { shape := #[idxs.size, 1], data := zs })
 
-/-! ## 自我對弈 -/
+/-! ## 自我對弈（多盤同步進行，每步的 MCTS 合併成一個 batch） -/
 
-/-- 一盤自我對弈：每一手以 MCTS 決定；終局後回填價值目標並做對稱增強。 -/
-def selfPlayGame {S : Type} [Game S] (eval : Evaluator) (cfg : SearchCfg) (tempMoves : Nat)
-    (rng0 : UInt64) : IO (Array Sample × UInt64) := do
-  let mut s : S := Game.initial
-  let mut rng := rng0
-  let mut hist : Array (Array Float × Array Float) := #[]
-  while (Game.terminal s).isNone do
-    let (t, r1) ← search eval cfg s rng true
-    let pi := visitPolicy t (Game.numActions (S := S))
-    let (a, r2) := chooseMove t r1 (hist.size < tempMoves)
-    rng := r2
-    hist := hist.push (Game.encode s, pi)
-    s := Game.play s a
-  let vT := (Game.terminal s).getD 0.0
-  let L := hist.size
+/-- 同時進行 `games` 盤自我對弈。回傳所有盤的樣本（終局價值回填、做對稱增強）。 -/
+def selfPlay {S : Type} [Game S] [Inhabited S] (beval : BatchEvaluator) (cfg : SearchCfg)
+    (tempMoves : Nat) (games : Nat) (rng0 : UInt64) : IO (Array Sample × UInt64) := do
+  let numA := Game.numActions (S := S)
+  let mut states : Array S := Array.replicate games Game.initial
+  let mut hists : Array (Array (Array Float × Array Float)) := Array.replicate games #[]
+  let mut active : Array Bool := Array.replicate games true
   let mut out : Array Sample := #[]
-  for k in [0:L] do
-    let (x, pi) := hist[k]!
-    -- 第 k 手的下棋者與終局時輪到的一方相同，當 (L-k) 為偶數
-    let z := if (L - k) % 2 == 0 then vT else -vT
-    for (x', p') in Game.augment (S := S) x pi do
-      out := out.push { x := x', pi := p', z := z }
+  let mut rng := rng0
+  while active.any id do
+    let idx := (Array.range games).filter fun g => active[g]!
+    let (trees, r1) ← searchBatch beval cfg (idx.map fun g => states[g]!) rng true
+    rng := r1
+    for k in [0:idx.size] do
+      let g := idx[k]!
+      let pi := visitPolicy trees[k]! numA
+      let (a, r2) := chooseMove trees[k]! rng (hists[g]!.size < tempMoves)
+      rng := r2
+      hists := hists.set! g (hists[g]!.push (Game.encode states[g]!, pi))
+      states := states.set! g (Game.play states[g]! a)
+      if (Game.terminal states[g]!).isSome then
+        active := active.set! g false
+        let vT := (Game.terminal states[g]!).getD 0.0
+        let hist := hists[g]!
+        let L := hist.size
+        for j in [0:L] do
+          let (x, p) := hist[j]!
+          -- 第 j 手的下棋者與終局時輪到的一方相同，當 (L-j) 為偶數
+          let z := if (L - j) % 2 == 0 then vT else -vT
+          for (x', p') in Game.augment (S := S) x p do
+            out := out.push { x := x', pi := p', z := z }
   pure (out, rng)
 
 /-! ## 評估 -/
 
-/-- 與隨機玩家對戰：回傳 (勝, 和, 負, 亂數狀態)。網路先手與後手各半。 -/
-def vsRandom {S : Type} [Game S] (eval : Evaluator) (cfg : SearchCfg) (games : Nat)
-    (rng0 : UInt64) : IO (Nat × Nat × Nat × UInt64) := do
-  let mut rng := rng0
+/-- 同時與隨機玩家對戰 `games` 盤：網路先手與後手各半，網路走 MCTS（不加雜訊、取最多訪問）。
+    回傳 (勝, 和, 負, 亂數狀態)。 -/
+def vsRandom {S : Type} [Game S] [Inhabited S] (beval : BatchEvaluator) (cfg : SearchCfg)
+    (games : Nat) (rng0 : UInt64) : IO (Nat × Nat × Nat × UInt64) := do
+  let netFirst (g : Nat) : Bool := g % 2 == 0
+  let mut states : Array S := Array.replicate games Game.initial
+  let mut ply : Array Nat := Array.replicate games 0
+  let mut active : Array Bool := Array.replicate games true
   let mut w := 0
   let mut d := 0
   let mut l := 0
-  for g in [0:games] do
-    let netFirst := g % 2 == 0
-    let mut s : S := Game.initial
-    let mut ply := 0
-    while (Game.terminal s).isNone do
-      let netTurn := (ply % 2 == 0) == netFirst
-      if netTurn then
-        let (t, r1) ← search eval cfg s rng false
-        let (a, r2) := chooseMove t r1 false
-        rng := r2
-        s := Game.play s a
-      else
-        let legal := Game.legal s
-        let (u, r') := nextFloat rng
-        rng := r'
-        s := Game.play s (legal[(u * legal.size.toFloat).toUInt64.toNat]!)
-      ply := ply + 1
-    let vT := (Game.terminal s).getD 0.0
-    if vT == 0.0 then d := d + 1
-    else
-      -- 最後下子的一方贏（vT = -1）；判斷最後下子者是否為網路
-      let lastNet := ((ply - 1) % 2 == 0) == netFirst
-      if lastNet then w := w + 1 else l := l + 1
+  let mut rng := rng0
+  while active.any id do
+    let netIdx := (Array.range games).filter fun g =>
+      active[g]! && ((ply[g]! % 2 == 0) == netFirst g)
+    let randIdx := (Array.range games).filter fun g =>
+      active[g]! && !((ply[g]! % 2 == 0) == netFirst g)
+    if !netIdx.isEmpty then
+      let (trees, r1) ← searchBatch beval cfg (netIdx.map fun g => states[g]!) rng false
+      rng := r1
+      for k in [0:netIdx.size] do
+        let g := netIdx[k]!
+        let (a, _) := chooseMove trees[k]! rng false
+        states := states.set! g (Game.play states[g]! a)
+        ply := ply.set! g (ply[g]! + 1)
+    for g in randIdx do
+      let legal := Game.legal states[g]!
+      let (u, r') := nextFloat rng
+      rng := r'
+      states := states.set! g (Game.play states[g]! (legal[(u * legal.size.toFloat).toUInt64.toNat]!))
+      ply := ply.set! g (ply[g]! + 1)
+    -- 結算已結束的盤
+    for g in (Array.range games) do
+      if active[g]! && (Game.terminal states[g]!).isSome then
+        active := active.set! g false
+        let vT := (Game.terminal states[g]!).getD 0.0
+        if vT == 0.0 then d := d + 1
+        else
+          -- 最後下子的一方贏（vT = -1）；判斷最後下子者是否為網路
+          let lastNet := ((ply[g]! - 1) % 2 == 0) == netFirst g
+          if lastNet then w := w + 1 else l := l + 1
   pure (w, d, l, rng)
 
 end IRNN.AZ

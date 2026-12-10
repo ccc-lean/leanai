@@ -85,5 +85,5 @@ lake build irnnconnect4
 .lake/build/bin/irnnconnect4 play irnn/c4_az.bin            # 你（X，先手）對 AI（O）
 ```
 
-網路採 MLP（非參考專案的殘差卷積網路），因為 IRNN 的自動微分目前只支援 matmul 與逐元素運算。
-存檔採小型二進位格式（`IRNAZ001`），不是 PyTorch 的 `.pt`。
+網路採殘差 CNN（3×3 卷積以 im2col + matmul 實作，見 `IRNN/Conv.lean`），結構同參考專案但預設較小。
+存檔包含網路設定，採小型二進位格式（`IRNAZ002`），不是 PyTorch 的 `.pt`。

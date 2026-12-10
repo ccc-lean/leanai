@@ -34,7 +34,7 @@ def drawIdx (n batch : Nat) (rng0 : UInt64) : Array Nat × UInt64 := Id.run do
     out := out.push i
   return (out, r)
 
-private def magic : ByteArray := "IRNAZ001".toUTF8
+private def magic : ByteArray := "IRNAZ002".toUTF8
 
 private def putTensor (b : ByteArray) (t : Tensor) : ByteArray := Id.run do
   let mut b := putU64 b (UInt64.ofNat t.shape.size)
@@ -63,25 +63,39 @@ private def getTensor (b : ByteArray) (off : Nat) : Except String (Tensor × Nat
     o := o + 8
   return ({ shape := shape, data := data }, o)
 
-/-- 存網路（各層的 W、b 依序）。 -/
-def saveNet (path : System.FilePath) (ls : Array Linear) : IO Unit := do
+/-- 存網路：設定（H、W、通道、動作數、濾波器、塊數、隱藏層）與各層的 W、b 依序。 -/
+def saveNet (path : System.FilePath) (c : NetCfg) (ls : Array Linear) : IO Unit := do
   let mut ts : Array Tensor := #[]
   for l in ls do
     ts := ts.push (← l.wRef.get)
     ts := ts.push (← l.bRef.get)
   let mut b := magic
+  for v in [c.height, c.width, c.inCh, c.numActions, c.filters, c.blocks, c.hidden] do
+    b := putU64 b (UInt64.ofNat v)
   b := putU64 b (UInt64.ofNat ts.size)
   for t in ts do
     b := putTensor b t
   IO.FS.writeBinFile path b
 
-/-- 讀回 `saveNet` 存的網路。 -/
-def loadNet (path : System.FilePath) : IO (Array Linear) := do
+/-- 讀回 `saveNet` 存的網路與設定。 -/
+def loadNet (path : System.FilePath) : IO (NetCfg × Array Linear) := do
   let bytes ← IO.FS.readBinFile path
   unless bytes.extract 0 8 == magic do
-    throw (IO.userError s!"AZ 檔案格式錯誤：{path}")
-  let some cnt := getU64 bytes 8 | throw (IO.userError "AZ 檔案：張量數讀取失敗")
-  let mut off := 16
+    throw (IO.userError s!"AZ 檔案格式錯誤（需要 IRNAZ002）：{path}")
+  let field (off : Nat) : IO Nat := do
+    let some v := getU64 bytes off | throw (IO.userError "AZ 檔案：標頭讀取失敗")
+    pure v.toNat
+  let h ← field 8
+  let w ← field 16
+  let ic ← field 24
+  let na ← field 32
+  let f ← field 40
+  let bl ← field 48
+  let hid ← field 56
+  let cfg : NetCfg := { height := h, width := w, inCh := ic, numActions := na,
+                        filters := f, blocks := bl, hidden := hid }
+  let some cnt := getU64 bytes 64 | throw (IO.userError "AZ 檔案：張量數讀取失敗")
+  let mut off := 72
   let mut ts : Array Tensor := #[]
   for _ in [0:cnt.toNat] do
     let (t, o) ← liftEO (getTensor bytes off)
@@ -90,40 +104,39 @@ def loadNet (path : System.FilePath) : IO (Array Linear) := do
   let mut ls : Array Linear := #[]
   for i in [0:ts.size / 2] do
     ls := ls.push (← Linear.ofTensors ts[2 * i]! ts[2 * i + 1]!)
-  pure ls
+  pure (cfg, ls)
 
 /-- 訓練。`log` 用來輸出每輪的進度；每輪結束都會覆寫 `savePath`。回傳最終網路。 -/
-def train {S : Type} [Game S] (ncfg : NetCfg) (tcfg : TrainCfg) (savePath : System.FilePath)
+def train {S : Type} [Game S] [Inhabited S] (ncfg : NetCfg) (tcfg : TrainCfg) (savePath : System.FilePath)
     (log : String → IO Unit) : IO (Array Linear) := do
-  let D := Game.inputSize (S := S)
-  let A := Game.numActions (S := S)
+  let D := ncfg.inputSize
+  let A := ncfg.numActions
   let ls ← newNet ncfg
   let opt ← Adam.create tcfg.lr
   let mut rng := tcfg.seed
   let mut buf : Array Sample := #[]
   for it in [1:tcfg.iters + 1] do
     let t0 ← IO.monoMsNow
-    let eval := netEval ls D
-    let mut added := 0
-    for _ in [0:tcfg.gamesPerIter] do
-      let (samples, r) ← selfPlayGame (S := S) eval tcfg.search tcfg.tempMoves rng
-      rng := r
-      added := added + samples.size
-      buf := buf ++ samples
-      if buf.size > tcfg.bufferMax then
-        buf := buf.extract (buf.size - tcfg.bufferMax) buf.size
+        let mut added := 0
+    let (samples, r) ← selfPlay (S := S) (netEvalBatch ncfg ls) tcfg.search tcfg.tempMoves
+      tcfg.gamesPerIter rng
+    rng := r
+    added := added + samples.size
+    buf := buf ++ samples
+    if buf.size > tcfg.bufferMax then
+      buf := buf.extract (buf.size - tcfg.bufferMax) buf.size
     let t1 ← IO.monoMsNow
     let mut lossSum := 0.0
     for _ in [0:tcfg.stepsPerIter] do
       let (idxs, r) := drawIdx buf.size tcfg.batch rng
       rng := r
       let (xb, pb, zb) := makeBatch buf idxs D A
-      let loss ← trainStep ls opt tcfg.valW xb pb zb
+      let loss ← trainStep ncfg ls opt tcfg.valW xb pb zb
       lossSum := lossSum + loss
     let t2 ← IO.monoMsNow
     let avg := lossSum / tcfg.stepsPerIter.toFloat
     log s!"[輪 {it}] 自我對弈 {tcfg.gamesPerIter} 盤（新增 {added} 筆，緩衝 {buf.size}，{(t1 - t0) / 1000}s）| 訓練 loss {avg}（{(t2 - t1) / 1000}s）"
-    saveNet savePath ls
+    saveNet savePath ncfg ls
   pure ls
 
 end IRNN.AZ

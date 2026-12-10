@@ -20,6 +20,7 @@ structure State where
   moves : Nat
   /-- 獲勝的顏色（0 表示尚無）。 -/
   winner : Nat
+  deriving Inhabited
 
 def empty : State :=
   { cells := Array.replicate cellCount 0, mover := 1, moves := 0, winner := 0 }
@@ -70,26 +71,28 @@ def terminal (s : State) : Option Float :=
   else if s.moves == cellCount then some 0.0
   else none
 
-/-- 特徵：通道 0 = 下棋者的棋子，通道 1 = 對手的棋子；索引 ch*42 + col*6 + row。 -/
+/-- 特徵（格子優先）：索引 `(col·6 + row)·2 + ch`；通道 0 = 下棋者的棋子，通道 1 = 對手的棋子。
+    與 CNN 的 `[B·42, 2]` 版面一致。 -/
 def encode (s : State) : Array Float := Id.run do
   let mut x := Array.replicate (2 * cellCount) 0.0
   for col in [0:cols] do
     for row in [0:rows] do
       let c := cellAt s col row
+      let cell := col * rows + row
       if c == s.mover then
-        x := x.set! (col * rows + row) 1.0
+        x := x.set! (cell * 2) 1.0
       else if c != 0 then
-        x := x.set! (cellCount + col * rows + row) 1.0
+        x := x.set! (cell * 2 + 1) 1.0
   return x
 
-/-- 左右鏡射：特徵與策略的欄位對調。 -/
+/-- 左右鏡射：欄 c ↔ 6−c（特徵的兩個通道一起移動）。 -/
 def mirrorFeatures (x : Array Float) : Array Float := Id.run do
   let mut y := x
-  for ch in [0:2] do
-    for col in [0:cols] do
-      for row in [0:rows] do
-        y := y.set! (ch * cellCount + col * rows + row)
-          x[ch * cellCount + (cols - 1 - col) * rows + row]!
+  for col in [0:cols] do
+    for row in [0:rows] do
+      for ch in [0:2] do
+        y := y.set! ((col * rows + row) * 2 + ch)
+          x[((cols - 1 - col) * rows + row) * 2 + ch]!
   return y
 
 def augment (x : Array Float) (pi : Array Float) : List (Array Float × Array Float) :=
