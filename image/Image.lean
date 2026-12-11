@@ -5,8 +5,7 @@ import Image.Color
 import Image.Filters
 import Image.Codec.PNM
 import Image.Codec.BMP
-import Image.Codec.Inflate
-import Image.Codec.Deflate
+import Lib.Zlib
 import Image.Codec.PNG
 import Image.Codec.JpegTables
 import Image.Codec.Jpeg

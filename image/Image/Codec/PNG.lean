@@ -1,6 +1,6 @@
 import Image.Image
-import Image.Codec.Inflate
-import Image.Codec.Deflate
+import Lib.Zlib
+open Lib.Zlib
 
 namespace ImgLib
 
@@ -126,7 +126,7 @@ def decodePNG (bs : ByteArray) : Except String Image := do
     | 6 => pure 4
     | _ => throw s!"不支持的颜色类型 {ct}"
   if ct == 3 && palette.size == 0 then throw "调色盘 PNG 缺少 PLTE 块"
-  let raw ← Inflate.zlibDecompress (ByteArray.mk idat)
+  let raw ← zlibDecompress (ByteArray.mk idat)
   let stride := w * bpp
   if raw.size < h * (stride + 1) then throw "PNG 像素数据不完整"
   let mut out : Array UInt8 := Array.replicate (h * stride) 0

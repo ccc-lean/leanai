@@ -42,9 +42,7 @@
 - `Image/Color.lean`      RGB/HSV/Lab 转换、色调与饱和度调整、Lab 亮度
 - `Image/Codec/PNM.lean`  PPM/PGM 解析与编码
 - `Image/IO.lean`         按扩展名读写
-- `Image/Codec/Inflate.lean` DEFLATE / zlib 解压（固定与动态霍夫曼）
-- `Image/Codec/Deflate.lean` DEFLATE / zlib 压缩（LZ77 + 固定 / 动态霍夫曼）、Adler-32
-- `Image/Codec/PNG.lean`  PNG 读写、CRC-32、Adler-32、五种滤波
+- `Image/Codec/PNG.lean`  PNG 读写、CRC-32、Adler-32、五种滤波（压缩用 `Lib.Zlib`）
 - `Image/Codec/Jpeg.lean`  JPEG 编解码（基线 DCT、YCbCr、4:2:0、标准霍夫曼表、重启间隔）
 - `Image/Codec/JpegTables.lean` 由 libjpeg-turbo 源码生成的标准表（霍夫曼、量化、zigzag）
 - `Image/Codec/JpegEnc.lean` 通用 JPEG 编码器（渐进式、12 位、CMYK、算术编码的入口）

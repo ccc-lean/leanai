@@ -2,8 +2,10 @@ import Image.Image
 import Image.Color
 import Image.Codec.Jpeg
 import Image.Codec.JpegTables
-import Image.Codec.Deflate
+import Lib.Zlib
 import Image.Codec.JpegArith
+
+open Lib.Zlib
 
 namespace ImgLib
 namespace JpegEnc

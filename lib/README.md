@@ -11,16 +11,18 @@ General-purpose utilities shared by the other packages. `lib` has **no dependenc
 | `Lib.Rng` | PCG32 pseudo-random number generator: `setSeed`, `next`/`nextFloat`/`nextBounded`, `r*With` distributions (`runifWith`, `rnormWith`, `rexpWith`, `rpoisWith`, `rbinomWith`, `rgeomWith`, `rmultinomWith`), `sampleWith`, `shuffledIndicesWith`/`shuffledIndices` |
 | `Lib.Zip` | Minimal ZIP read/write (STORED entries only): `crc32`, `read`/`slice` (with CRC verification), `write`; used by nn's PyTorch `.pt` reader/writer. DEFLATE and ZIP64 are not supported |
 | `Lib.Complex` | Complex number type and operations: arithmetic, conjugate, modulus, argument, exponential (Euler's formula), square root, polar coordinates |
+| `Lib.Zlib` | DEFLATE / zlib (RFC 1951/1950) decompress and compress: puff-style canonical Huffman decoding, LZ77 + fixed/dynamic Huffman encoding, Adler-32; used by image's PNG codec (moved in from the former Image/Codec/Inflate, Deflate modules) |
 
 ## Directory Layout
 
 ```
 lib/
-├── Lib.lean           # entry module (imports Rng / Zip / Complex)
+├── Lib.lean           # entry module (imports Rng / Zip / Complex / Zlib)
 ├── Lib/
 │   ├── Rng.lean       # PCG32 reproducible RNG and sampling
 │   ├── Zip.lean       # minimal ZIP (STORED) read/write with CRC32
-│   └── Complex.lean   # complex numbers (moved in from the former complex/ package)
+│   ├── Complex.lean   # complex numbers (moved in from the former complex/ package)
+│   └── Zlib.lean      # DEFLATE/zlib compress & decompress (moved in from the former image Image/Codec)
 ├── RngDemo.lean       # RNG demo
 ├── ZipDemo.lean       # ZIP demo (write, read back, CRC check)
 └── ComplexDemo.lean   # complex number demo
