@@ -68,12 +68,24 @@ def linearCoeff (x : String) (arg : Expr) : Option Rat :=
     (p.find? (fun t => !t.1.isEmpty)).map (fun t => t.2)
   else none
 
-/-- 基本函數的不定積分（內層為 p·x + 常數）。 -/
+/-- 若 arg = p·x（p 可為符號常數，如 √2），回傳 p 的表達式。 -/
+def linearCoeffE (x : String) (arg : Expr) : Option Expr :=
+  let p := toPoly arg
+  let xterms := p.filter (fun t => t.1.any (fun q => q.1 == Expr.var x))
+  match xterms with
+  | [t] =>
+    let xa : Expr := Expr.var x
+    let rest := t.1.filter (fun q => !(q.1 == xa))
+    if t.1.any (fun q => q.1 == xa && q.2 == 1) && rest.all (fun q => !((freeVars q.1).contains x))
+    then some (fromPoly [(rest, t.2)]) else none
+  | _ => none
+
+/-- 基本函數的不定積分（內層為 p·x，p 可為符號常數）。 -/
 def directAntideriv (x : String) (f : Expr) : Option Expr :=
   match f with
-  | .sin a => (linearCoeff x a).map (fun p => Expr.mul (Expr.num (-((1 : Rat) / p))) (Expr.cos a))
-  | .cos a => (linearCoeff x a).map (fun p => Expr.mul (Expr.num ((1 : Rat) / p)) (Expr.sin a))
-  | .exp a => (linearCoeff x a).map (fun p => Expr.mul (Expr.num ((1 : Rat) / p)) (Expr.exp a))
+  | .sin a => (linearCoeffE x a).map (fun p => Expr.mul (Expr.neg (Expr.inv p)) (Expr.cos a))
+  | .cos a => (linearCoeffE x a).map (fun p => Expr.mul (Expr.inv p) (Expr.sin a))
+  | .exp a => (linearCoeffE x a).map (fun p => Expr.mul (Expr.inv p) (Expr.exp a))
   | _ => none
 
 /-- c·x^n·rest 形式的冪次積分。 -/
@@ -85,11 +97,11 @@ def integratePower (x : String) (c : Rat) (n : Int) (rest : Mono) : Option Expr 
 
 /-- ∫ P / b，b 為線性式。 -/
 def invIntegral (x : String) (pE : Expr) (b : Expr) : Option Expr :=
-  (linearCoeff x b).map (fun p => Expr.mul pE (Expr.mul (Expr.num ((1 : Rat) / p)) (Expr.log b)))
+  (linearCoeffE x b).map (fun p => Expr.mul pE (Expr.mul (Expr.inv p) (Expr.log b)))
 
 /-- ∫ tan(ax+b) = -(1/a)·log(cos(ax+b))。 -/
 def tanRes (x : String) (pE : Expr) (a : Expr) : Option Expr :=
-  (linearCoeff x a).map (fun p => Expr.mul pE (Expr.mul (Expr.num (-((1 : Rat) / p))) (Expr.log (Expr.cos a))))
+  (linearCoeffE x a).map (fun p => Expr.mul pE (Expr.mul (Expr.neg (Expr.inv p)) (Expr.log (Expr.cos a))))
 
 def tanCase (x : String) (pE : Expr) (n : Int) (f : Expr) (k : Int) (g : Expr) (j : Int) : Option Expr :=
   if n != 0 then none
@@ -97,6 +109,63 @@ def tanCase (x : String) (pE : Expr) (n : Int) (f : Expr) (k : Int) (g : Expr) (
     match f, g with
     | .sin a, .cos b => if k == 1 && j == -1 && a == b then tanRes x pE a else none
     | .cos b, .sin a => if k == -1 && j == 1 && a == b then tanRes x pE a else none
+    | _, _ => none
+
+/-- 待定係數法：∫ P(x) e^{ax} sin(bx) dx 或 ∫ P(x) e^{ax} cos(bx) dx（a、b 有理）。
+    設 F = e^{ax}(Q₁ sin bx + Q₂ cos bx)，對 Q₁、Q₂ 的係數解線性方程組。 -/
+def ansatzExpTrig (a b : Rat) (P : UPoly) (isSin : Bool) : Option Expr :=
+  let Pt := uTrim P
+  let d := if Pt.isEmpty then 0 else uDeg Pt
+  let n := 2 * (d + 1)
+  -- 未知數：第 i 個為 Q₁ 的係數 q1_i，第 d+1+i 個為 Q₂ 的係數 q2_i
+  let rowS (j : Nat) : Array Rat :=
+    let coeffs := (List.range n).map (fun u =>
+      if u < d + 1 then
+        (if u == j then a else 0) + (if u == j + 1 then ((j + 1 : Nat) : Rat) else 0)
+      else
+        (if u - (d + 1) == j then -b else 0))
+    (coeffs ++ [if isSin then Pt.getD j 0 else 0]).toArray
+  let rowC (j : Nat) : Array Rat :=
+    let coeffs := (List.range n).map (fun u =>
+      if u < d + 1 then
+        (if u == j then b else 0)
+      else
+        (if u - (d + 1) == j then a else 0) + (if u - (d + 1) == j + 1 then ((j + 1 : Nat) : Rat) else 0))
+    (coeffs ++ [if isSin then 0 else Pt.getD j 0]).toArray
+  let rows := (List.range (d + 1)).map rowS ++ (List.range (d + 1)).map rowC
+  let m := gaussJordan n rows.toArray
+  if !((List.range n).all (fun i => m[i]![i]! == 1)) then none
+  else
+    let q1 : UPoly := (List.range (d + 1)).map (fun i => m[i]![n]!)
+    let q2 : UPoly := (List.range (d + 1)).map (fun i => m[d + 1 + i]![n]!)
+    let x := Expr.var "x"
+    let trigPart := Expr.add (Expr.mul (uToExpr "x" q1) (Expr.sin (Expr.mul (Expr.num b) x)))
+                             (Expr.mul (uToExpr "x" q2) (Expr.cos (Expr.mul (Expr.num b) x)))
+    some (Expr.mul (Expr.exp (Expr.mul (Expr.num a) x)) trigPart)
+
+/-- 乘積 c·x^n·(e^{ax})·(sin 或 cos)（rest 必須為常數）的待定係數積分。 -/
+def expTrigProduct (x : String) (c : Rat) (n : Int) (rest : Mono) (f g : Expr) (k j : Int) : Option Expr :=
+  let restOk := rest.isEmpty
+  if !restOk || n < 0 || k != 1 || j != 1 then none
+  else
+    let P : UPoly := List.replicate n.toNat 0 ++ [c]
+    match f, g with
+    | .exp ea, .sin sb => (do
+        let a ← linearCoeff x ea
+        let b ← linearCoeff x sb
+        ansatzExpTrig a b P true)
+    | .exp ea, .cos cb => (do
+        let a ← linearCoeff x ea
+        let b ← linearCoeff x cb
+        ansatzExpTrig a b P false)
+    | .sin sb, .exp ea => (do
+        let a ← linearCoeff x ea
+        let b ← linearCoeff x sb
+        ansatzExpTrig a b P true)
+    | .cos cb, .exp ea => (do
+        let a ← linearCoeff x ea
+        let b ← linearCoeff x cb
+        ansatzExpTrig a b P false)
     | _, _ => none
 
 /-- 多項式乘有理函數的積分（部分分式）。 -/
@@ -129,7 +198,10 @@ partial def integrateDep (x : String) (c : Rat) (n : Int) (rest dep : Mono) : Op
   let pE : Expr := Expr.mul (Expr.num c) (Expr.mul (fromPoly [(rest, 1)]) (Expr.pow (Expr.var x) n))
   match dep with
   | [(f, k)] => integrateOneAtom x pE n f k
-  | [(f, k), (g, j)] => tanCase x pE n f k g j
+  | [(f, k), (g, j)] =>
+    match tanCase x pE n f k g j with
+    | some r => some r
+    | none => expTrigProduct x c n rest f g k j
   | _ => none
 
 partial def integrateOneAtom (x : String) (pE : Expr) (n : Int) (f : Expr) (k : Int) : Option Expr :=
@@ -169,16 +241,16 @@ partial def tabular (x : String) (P G : Expr) : Option Expr :=
 
 /-- ∫ P·log(ax+b) = Q·log(ax+b) − ∫ Q·a/(ax+b)，其中 Q = ∫P。 -/
 partial def integrateLogTerm (x : String) (pE : Expr) (a : Expr) : Option Expr := do
-  let p ← linearCoeff x a
+  let p ← linearCoeffE x a
   let Q ← integrate x pE
-  let R ← integrate x (Expr.mul (Expr.mul Q (Expr.num p)) (Expr.inv a))
+  let R ← integrate x (Expr.mul (Expr.mul Q p) (Expr.inv a))
   pure (Expr.sub (Expr.mul Q (Expr.log a)) R)
 
 /-- ∫ P·atan(a) = Q·atan(a) − ∫ Q·a'/(1+a²)，其中 Q = ∫P。 -/
 partial def integrateAtanTerm (x : String) (pE : Expr) (a : Expr) : Option Expr := do
-  let p ← linearCoeff x a
+  let p ← linearCoeffE x a
   let Q ← integrate x pE
-  let R ← integrate x (Expr.mul (Expr.mul Q (Expr.num p)) (Expr.inv (Expr.add (Expr.num 1) (Expr.pow a 2))))
+  let R ← integrate x (Expr.mul (Expr.mul Q p) (Expr.inv (Expr.add (Expr.num 1) (Expr.pow a 2))))
   pure (Expr.sub (Expr.mul Q (Expr.atan a)) R)
 
 /-- sqrt(ax+b)^k 與多項式的積分（k 為奇數且 k ≥ -1）：令 u = sqrt(ax+b)。 -/

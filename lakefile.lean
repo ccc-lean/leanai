@@ -44,6 +44,11 @@ lean_lib Sym where srcDir := "sym"
 lean_lib Ct where srcDir := "ct"
 lean_lib Mc where srcDir := "mc"
 lean_lib Tex where srcDir := "tex"
+-- 符號計算相關（皆位於 sym/，模組根為各 lib 名同名檔案）
+lean_lib DE where srcDir := "sym"
+lean_lib GR where srcDir := "sym"
+lean_lib NM where srcDir := "sym"
+lean_lib QM where srcDir := "sym"
 
 lean_exe gpt where
   root := `GptMain

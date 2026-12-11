@@ -1,47 +1,99 @@
 import Sym.Expr
 
+/-!
+# 表達式轉 LaTeX
+
+- 依運算子優先順序決定括號（加法 65、乘法 70、負號 75、冪 80、原子 1000）。
+- 有理數與分數轉為 `\frac`，負冪次轉為分式，`a·x⁻¹` 轉為 `\frac{a}{x}`。
+- 數字與符號相鄰時省略乘號（`2x`），其餘用 `\cdot`。
+- 變數：`pi` → `\pi`、希臘字母、`x_1` → `x_{1}`、多字母名稱 → `\mathrm{…}`。
+-/
+
 namespace Sym
 
-/-- 需要括號的加法或負號。 -/
-def isSumLike : Expr → Bool
-  | .add _ _ => true
-  | .neg _ => true
-  | _ => false
+structure TR where
+  prec : Nat
+  s : String
 
-/-- 作為冪底數時需要括號的情況。 -/
-def needsParen : Expr → Bool
-  | .add _ _ => true
-  | .neg _ => true
-  | .mul _ _ => true
-  | .num q => q.den != 1 || q.num < 0
-  | _ => false
+instance : Inhabited TR := ⟨{ prec := 0, s := "" }⟩
 
-def texParen (s : String) : String := "\\left(" ++ s ++ "\\right)"
+def atomT (s : String) : TR := ⟨1000, s⟩
 
-def maybeParen (b : Bool) (s : String) : String := if b then texParen s else s
+/-- 優先順序低於 m 時加括號。 -/
+def wrapT (r : TR) (m : Nat) : String :=
+  if r.prec < m then "\\left(" ++ r.s ++ "\\right)" else r.s
 
-/-- 轉成 LaTeX 字串。 -/
-partial def toLaTeX : Expr → String
-  | .num q =>
-    if q.den == 1 then toString q.num
-    else (if q.num < 0 then "-" else "") ++ "\\frac{" ++ toString q.num.natAbs ++ "}{" ++ toString q.den ++ "}"
-  | .var x => x
-  | .add a (.neg b) => toLaTeX a ++ " - " ++ maybeParen (isSumLike b) (toLaTeX b)
-  | .add a b => toLaTeX a ++ " + " ++ toLaTeX b
-  | .mul a (.inv b) => "\\frac{" ++ toLaTeX a ++ "}{" ++ toLaTeX b ++ "}"
-  | .mul a b => maybeParen (isSumLike a) (toLaTeX a) ++ " \\cdot " ++ maybeParen (isSumLike b) (toLaTeX b)
-  | .neg a => "-" ++ maybeParen (isSumLike a) (toLaTeX a)
-  | .inv a => "\\frac{1}{" ++ toLaTeX a ++ "}"
+def greekTex : List (String × String) :=
+  [("alpha", "\\alpha"), ("beta", "\\beta"), ("gamma", "\\gamma"), ("delta", "\\delta"),
+   ("epsilon", "\\epsilon"), ("theta", "\\theta"), ("lambda", "\\lambda"), ("mu", "\\mu"),
+   ("nu", "\\nu"), ("pi", "\\pi"), ("rho", "\\rho"), ("sigma", "\\sigma"), ("tau", "\\tau"),
+   ("phi", "\\phi"), ("omega", "\\omega"), ("th", "\\theta"), ("ph", "\\phi")]
+
+/-- 變數名稱的 LaTeX 寫法。 -/
+def varTex (s : String) : String :=
+  match s.splitOn "_" with
+  | [] => ""
+  | base :: rest =>
+    let b := match greekTex.lookup base with
+      | some g => g
+      | none => if base.length > 1 then "\\mathrm{" ++ base ++ "}" else base
+    if rest.isEmpty then b else b ++ "_{" ++ ",".intercalate rest ++ "}"
+
+def ratTex (q : Rat) : TR :=
+  let a := q.num.natAbs
+  let neg := q.num < 0
+  if q.den == 1 then
+    if neg then ⟨75, "-" ++ toString a⟩ else ⟨1000, toString a⟩
+  else
+    let body := "\\frac{" ++ toString a ++ "}{" ++ toString q.den ++ "}"
+    if neg then ⟨75, "-" ++ body⟩ else ⟨1000, body⟩
+
+partial def texT (e : Expr) : TR :=
+  match e with
+  | .num q => ratTex q
+  | .var s => atomT (varTex s)
+  | .add a (.neg b) =>
+    let l := texT a
+    let r := texT b
+    ⟨65, wrapT l 65 ++ " - " ++ wrapT r 66⟩
+  | .add a b =>
+    let l := texT a
+    let r := texT b
+    ⟨65, wrapT l 65 ++ " + " ++ wrapT r 66⟩
+  | .mul a (.inv b) =>
+    ⟨1000, "\\frac{" ++ (texT a).s ++ "}{" ++ (texT b).s ++ "}"⟩
+  | .mul (.num q) b =>
+    if q == 1 then texT b
+    else if q == -1 then ⟨75, "-" ++ wrapT (texT b) 75⟩
+    else
+      let rb := texT b
+      if rb.prec ≥ 1000 || (match b with | .sin _ | .cos _ | .tan _ | .atan _ | .log _ | .sqrt _ => true | _ => false)
+      then ⟨70, (ratTex q).s ++ rb.s⟩
+      else ⟨70, (ratTex q).s ++ " \\cdot " ++ wrapT rb 71⟩
+  | .mul a b =>
+    let l := texT a
+    let r := texT b
+    ⟨70, wrapT l 70 ++ " \\cdot " ++ wrapT r 71⟩
+  | .neg a => ⟨75, "-" ++ wrapT (texT a) 75⟩
+  | .inv a => atomT ("\\frac{1}{" ++ (texT a).s ++ "}")
   | .pow a n =>
     if n < 0 then
-      "\\frac{1}{" ++ toLaTeX a ++ (if n == -1 then "" else "^{" ++ toString (-n) ++ "}") ++ "}"
-    else maybeParen (needsParen a) (toLaTeX a) ++ "^{" ++ toString n ++ "}"
-  | .sin a => "\\sin\\left(" ++ toLaTeX a ++ "\\right)"
-  | .cos a => "\\cos\\left(" ++ toLaTeX a ++ "\\right)"
-  | .tan a => "\\tan\\left(" ++ toLaTeX a ++ "\\right)"
-  | .atan a => "\\arctan\\left(" ++ toLaTeX a ++ "\\right)"
-  | .exp a => "e^{" ++ toLaTeX a ++ "}"
-  | .log a => "\\ln\\left(" ++ toLaTeX a ++ "\\right)"
-  | .sqrt a => "\\sqrt{" ++ toLaTeX a ++ "}"
+      let base := wrapT (texT a) 90
+      atomT ("\\frac{1}{" ++ base ++ (if n == -1 then "" else "^{" ++ toString (-n) ++ "}") ++ "}")
+    else ⟨80, wrapT (texT a) 90 ++ "^{" ++ toString n ++ "}"⟩
+  | .sqrt a => atomT ("\\sqrt{" ++ (texT a).s ++ "}")
+  | .sin a => atomT ("\\sin\\left(" ++ (texT a).s ++ "\\right)")
+  | .cos a => atomT ("\\cos\\left(" ++ (texT a).s ++ "\\right)")
+  | .tan a => atomT ("\\tan\\left(" ++ (texT a).s ++ "\\right)")
+  | .atan a => atomT ("\\arctan\\left(" ++ (texT a).s ++ "\\right)")
+  | .exp a => atomT ("e^{" ++ (texT a).s ++ "}")
+  | .log a => atomT ("\\ln\\left(" ++ (texT a).s ++ "\\right)")
+
+/-- 把表達式轉成 LaTeX 字串。 -/
+def toLaTeX (e : Expr) : String := (texT e).s
+
+/-- 向量（分量列表）的 LaTeX：(a, b, c)。 -/
+def vecToLaTeX (v : List Expr) : String :=
+  "\\left(" ++ ",\\; ".intercalate (v.map toLaTeX) ++ "\\right)"
 
 end Sym

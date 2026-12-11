@@ -152,6 +152,47 @@ def sqrtP : Expr → Poly
     else sqrtRatP q
   | e => atomP (Expr.sqrt e)
 
+/-- 若表達式是 c·pi（c 有理數），回傳 c。 -/
+def piCoeffE : Expr → Option Rat
+  | .var "pi" => some 1
+  | .mul (.num c) (.var "pi") => some c
+  | .neg e => (piCoeffE e).map (fun c => -c)
+  | _ => none
+
+def scaleP (c : Rat) (p : Poly) : Poly := polyMul [([], c)] p
+
+/-- sin(θ) 在 θ = s·π/12（s = 0…6）的精確值。 -/
+def sinBase (s : Int) : Poly :=
+  if s == 0 then []
+  else if s == 1 then polyAdd (scaleP (1/4) (sqrtP (Expr.num 6))) (scaleP (-1/4) (sqrtP (Expr.num 2)))
+  else if s == 2 then scaleP (1/2) polyOne
+  else if s == 3 then scaleP (1/2) (sqrtP (Expr.num 2))
+  else if s == 4 then scaleP (1/2) (sqrtP (Expr.num 3))
+  else if s == 5 then polyAdd (scaleP (1/4) (sqrtP (Expr.num 6))) (scaleP (1/4) (sqrtP (Expr.num 2)))
+  else polyOne
+
+/-- sin(kπ/12) 的精確值（k 為整數）。 -/
+def sinPi12 (k : Int) : Poly :=
+  let r := Int.emod k 24
+  let negSign := decide (r ≥ 12)
+  let r' := if negSign then r - 12 else r
+  let s := if r' > 6 then 12 - r' else r'
+  let p := sinBase s
+  if negSign then polyNeg p else p
+
+def cosPi12 (k : Int) : Poly := sinPi12 (k + 6)
+
+/-- sin(c·π) 與 cos(c·π)：當 12c 為整數時給出精確值，否則保留為原子。 -/
+def sinE (na : Expr) : Poly :=
+  match piCoeffE na with
+  | some c => if (c * 12).den == 1 then sinPi12 (c * 12).num else atomP (Expr.sin na)
+  | none => atomP (Expr.sin na)
+
+def cosE (na : Expr) : Poly :=
+  match piCoeffE na with
+  | some c => if (c * 12).den == 1 then cosPi12 (c * 12).num else atomP (Expr.cos na)
+  | none => atomP (Expr.cos na)
+
 def sinP : Expr → Poly
   | .num q => if q == 0 then [] else atomP (Expr.sin (Expr.num q))
   | .neg b => polyNeg (sinP b)
@@ -201,14 +242,15 @@ partial def toPoly : Expr → Poly
   | .neg a => polyNeg (toPoly a)
   | .inv a => invPoly (toPoly a)
   | .pow a k => powPoly (toPoly a) k
-  | .sin a => sinP (normalize a)
-  | .cos a => cosP (normalize a)
+  | .sin a => sinE (normalize a)
+  | .cos a => cosE (normalize a)
   | .exp a =>
     let na := normalize a
     if na == Expr.num 0 then polyOne else atomP (Expr.exp na)
   | .log a =>
     let na := normalize a
-    if na == Expr.num 1 then [] else atomP (Expr.log na)
+    if let .exp b := na then toPoly b
+    else if na == Expr.num 1 then [] else atomP (Expr.log na)
   | .tan a => polyMul (sinP (normalize a)) (invPoly (cosP (normalize a)))
   | .atan a =>
     let na := normalize a

@@ -6,6 +6,9 @@ import Sym.Calculus
 import Sym.Factor
 import Sym.Solve
 import Sym.Simplify
+import Sym.Assume
+import Sym.Groebner
+import Sym.Vector
 import Sym.Trig
 import Sym.Matrix
 import Sym.Eval

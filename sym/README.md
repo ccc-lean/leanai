@@ -1,6 +1,14 @@
-# symlean
+# sym：符號計算（Sym）與應用（DE / GR / NM / QM）
 
-Lean 4 符號計算函式庫，僅使用 Lean 核心（不依賴 Mathlib 或其他套件）。
+單一 leanai 套件下的多個 lean_lib，皆位於本資料夾，僅使用 Lean 核心（不依賴 Mathlib 或其他套件）。
+
+- **Sym**：符號計算函式庫（表達式、多項式、微積分、方程求解、矩陣、LaTeX 輸出）
+- **DE**：微分方程（符號解、RK4/Euler 數值解、打靶法、相平面分類）
+- **GR**：微分幾何與廣義相對論（度量、克氏符號、黎曼/Ricci 張量、愛因斯坦方程）
+- **NM**：牛頓力學（精確有理數、Euler–Lagrange 符號推導、RK4 數值積分）
+- **QM**：量子力學（精確 Gaussian 複數、Pauli 代數、期望值、Rabi 振盪）
+
+DE / GR / NM 以 `import Sym` 使用 Sym 的符號微分、積分與化簡。
 
 ## 功能
 
@@ -41,15 +49,32 @@ Lean 4 符號計算函式庫，僅使用 Lean 核心（不依賴 Mathlib 或其�
 | `Trig.lean` | 三角展開 |
 | `Matrix.lean` | 符號矩陣 |
 | `Simplify.lean`、`Eval.lean`、`LaTeX.lean` | 化簡介面、數值求值、LaTeX 輸出 |
+| `Assume.lean` | 符號假設（變數為正、實數等）與其化簡 |
+| `Groebner.lean` | Gröbner 基底（Buchberger）與消去 |
+| `Vector.lean` | 符號向量運算 |
 | `Examples.lean` | 使用範例 |
 | `SelfCheck.lean` | 自我檢驗：積分求導回推、因式分解展開、根的代入、方程組解的代入 |
+| `Test*.lean` | 各功能的獨立檢查檔 |
+
+## DE / GR / NM / QM
+
+| lib | 根模組 | 內容 |
+|---|---|---|
+| `DE` | `DE.lean` | `DE/Symbolic.lean` 符號解（quadrature、一階線性、二階常係數）、`DE/Numeric.lean` RK4/Euler/初值問題/打靶法、`DE/Phase.lean` 相平面分類 |
+| `GR` | `GR.lean` | `GR/Core.lean` 度量、克氏符號、Ricci、愛因斯坦方程、Schwarzschild 解、`GR/Heavy.lean` 進階計算 |
+| `NM` | `NM.lean` | `NM/Kinematics.lean` 等加速度運動、`NM/Lagrange.lean` Euler–Lagrange 推導、`NM/Numeric.lean` RK4 力場積分 |
+| `QM` | `QM.lean` | `QM/Complex.lean` 精確複數與矩陣、`QM/Core.lean` 態向量與算符、`QM/Numeric.lean` RK4 動力學（Rabi 振盪） |
 
 ## 建置與執行
 
 ```bash
-lake build
-lake env lean Sym/Examples.lean
-lake env lean Sym/SelfCheck.lean    # 每行應為 "OK..."
+lake build Sym DE GR NM QM
+lake env lean sym/Sym/Examples.lean
+lake env lean sym/Sym/SelfCheck.lean   # 每行應為 "OK..."
+lake env lean sym/DE/Tests.lean        # 每行應為 true
+lake env lean sym/GR/Tests.lean        # 每行應為 true
+lake env lean sym/NM/Tests.lean        # 每行應為 true
+lake env lean sym/QM/Tests.lean        # 每行應為 true
 ```
 
 ## 已知限制

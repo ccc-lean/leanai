@@ -1,5 +1,6 @@
 import Sym.Factor
 import Sym.Calculus
+import Sym.Groebner
 
 namespace Sym
 
@@ -208,7 +209,10 @@ def solveSystem (vars : List String) (eqs : List Expr) : Option (List (List (Str
   | some s => some s
   | none =>
     match vars, eqs with
-    | [x, y], [f, g] => solveTwoVar x y (normalize f) (normalize g)
-    | _, _ => none
+    | [x, y], [f, g] =>
+      match solveTwoVar x y (normalize f) (normalize g) with
+      | some s => some s
+      | none => solveGB vars eqs
+    | _, _ => solveGB vars eqs
 
 end Sym
