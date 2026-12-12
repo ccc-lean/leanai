@@ -181,7 +181,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
   大權重同步限制（>~2 MB 二進位同步失敗）維持 curl 下載；
   int8 在 MPS/CPU shim 的支援路徑要先確認（可能先做 Lean 端反量化版）。
 
-### 5. llm_prove 強化 — 規模 M–L
+### 5. llm_prove 強化 — 規模 M–L ✅ 已完成（2026-12-12：環境遍歷檢索 top-k、寫回 .bak、minilib 獨立範例 package；benchmark/成功率統計未做）
 
 - **動機/現況缺口**：`ai/prover` 的 `llm_prove` 已交付（多輪回饋、
   狀態回溯、16 個 provider preset+custom、mock 離線測試全過），
@@ -212,7 +212,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
   minilib 在另一個 repo（`muse/lean/lean-minilib/`），
   索引建置的路徑/版本對齊要約定。
 
-### 6. 互動繪圖（plotly 式）— 規模 M
+### 6. 互動繪圖（plotly 式）— 規模 M ✅ 完成（2026-12-12）
 
 - **動機/現況缺口**：`sci/rplot` 是靜態 SVG（matplotlib 對應，
   28/28 測試、與 scipy 對照），notebook/colab 裡的圖不能 hover 看值、

@@ -1,0 +1,16 @@
+```lean
+exact ⟨hp, hq⟩
+```
+%%%
+```lean
+intro h
+exact ⟨h.2, h.1⟩
+```
+%%%
+```lean
+exact Nat.add_comm a b
+```
+%%%
+```lean
+simp
+```

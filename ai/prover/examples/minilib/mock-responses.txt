@@ -1,0 +1,11 @@
+```lean
+exact bertrand (by omega)
+```
+%%%
+```lean
+exact four_squares 7
+```
+%%%
+```lean
+exact Minilib.PiIrrational.pi_irrational 22 7 (by omega)
+```

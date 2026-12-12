@@ -1,0 +1,26 @@
+```lean
+exact ⟨hp, hq⟩
+```
+%%%
+```lean
+exact rfl
+```
+%%%
+```lean
+exact Nat.add_comm a b
+```
+%%%
+sorry
+%%%
+```lean
+exact hp
+```
+%%%
+```lean
+constructor
+· exact hp
+```
+%%%
+```lean
+exact ⟨hp, hq⟩
+```
