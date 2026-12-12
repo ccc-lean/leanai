@@ -1,11 +1,16 @@
 import Lean.Data.Json
 import LLM.SafeTensors
+import IR.Mps
 
 /-! # Llama 架構 forward（roadmap7 #8，SmolLM2-135M）
 
 30 層 / hidden 576 / intermediate 1536 / GQA 9 Q head、3 KV head、head_dim 64 /
 RoPE theta 100000（rotate_half）/ RMSNorm eps 1e-5 / SwiGLU / tied embedding。
-權重 bf16 儲存（L3b），matvec 內嵌 bf16→f64 轉換；純 Lean（L4a）。
+權重 bf16 儲存（L3b），純 Lean matvec 內嵌 bf16→f64 轉換（L4a）。
+L4 後階段（ir 加速）：`Model.toIr` 把權重矩陣一次性 dequantize 成
+f32 ByteArray，`Model.stepIO` 的 matvec 走 `IR.Mps.matmulFF`
+（macOS Metal MPS GPU；Linux ir/cpu 純 C CPU shim，同一 FFI 符號）。
+attention / RMSNorm / RoPE / KV cache 仍在 Lean 端。
 KV cache 逐 token 追加；prefill 亦逐 token（短提示可接受）。 -/
 
 namespace LLM
@@ -161,11 +166,36 @@ structure LayerWeights where
   downProj : Tensor
 deriving Inhabited
 
+/-- 推論後端：`pure` 純 Lean bf16 matvec；`ir` 走 ir matmul FFI
+（macOS MPS GPU / Linux CPU shim）。 -/
+inductive Backend where
+  | pure | ir
+deriving Repr, BEq, Inhabited
+
+/-- ir 後端權重：各矩陣 dequantize 後的 f32 LE ByteArray（row-major）。
+總量約 134M 參數 × 4B ≈ 536 MB（bf16 原始儲存的兩倍）。 -/
+structure IrLayerWeights where
+  qProj : ByteArray
+  kProj : ByteArray
+  vProj : ByteArray
+  oProj : ByteArray
+  gateProj : ByteArray
+  upProj : ByteArray
+  downProj : ByteArray
+deriving Inhabited
+
+structure IrWeights where
+  embed : ByteArray
+  layers : Array IrLayerWeights
+deriving Inhabited
+
 structure Model where
   config : Config
   embed : Tensor
   layers : Array LayerWeights
   finalNorm : Array Float
+  /-- ir 後端權重（`Model.toIr` 填入；`none` = 純 Lean 路徑）。 -/
+  ir : Option IrWeights := none
 deriving Inhabited
 
 namespace Model
@@ -193,7 +223,67 @@ def load (dir : System.FilePath) : IO Model := do
       upProj := ← get (p ++ "mlp.up_proj.weight")
       downProj := ← get (p ++ "mlp.down_proj.weight")
     }
-  return ⟨config, embed, layers, finalNorm⟩
+  return ⟨config, embed, layers, finalNorm, none⟩
+
+/-- 轉成 ir 後端：權重矩陣一次性 dequantize 成 f32 ByteArray，
+並清空 bf16 Tensor 儲存釋放記憶體（norm 向量保留）。
+轉換後只能走 `stepIO`（ir 路徑）；純 Lean `step` 會讀到空儲存。
+dequant 本身是純函數，約數秒（134M 元素逐一 push）。 -/
+def toIr (m : Model) : Model :=
+  let clear (t : Tensor) : Tensor := ⟨t.shape, .u16 .bf16 #[]⟩
+  let ir : IrWeights := {
+    embed := m.embed.toF32Bytes
+    layers := m.layers.map fun lw => {
+      qProj := lw.qProj.toF32Bytes
+      kProj := lw.kProj.toF32Bytes
+      vProj := lw.vProj.toF32Bytes
+      oProj := lw.oProj.toF32Bytes
+      gateProj := lw.gateProj.toF32Bytes
+      upProj := lw.upProj.toF32Bytes
+      downProj := lw.downProj.toF32Bytes
+    }
+  }
+  { m with
+    embed := clear m.embed
+    layers := m.layers.map fun lw => { lw with
+      qProj := clear lw.qProj, kProj := clear lw.kProj
+      vProj := clear lw.vProj, oProj := clear lw.oProj
+      gateProj := clear lw.gateProj, upProj := clear lw.upProj
+      downProj := clear lw.downProj }
+    ir := some ir }
+
+/-- ir 後端總位元組數（記憶體報告用）。 -/
+def irByteSize (ir : IrWeights) : Nat :=
+  ir.embed.size + ir.layers.foldl (fun acc lw =>
+    acc + lw.qProj.size + lw.kProj.size + lw.vProj.size + lw.oProj.size +
+      lw.gateProj.size + lw.upProj.size + lw.downProj.size) 0
+
+/-- Array Float（f64）→ f32 LE ByteArray。 -/
+def f32BytesOfVec (x : Array Float) : ByteArray := Id.run do
+  let mut out := ByteArray.empty
+  for v in x do
+    let bits := v.toFloat32.toBits
+    out := out.push bits.toUInt8
+    out := out.push (bits >>> 8).toUInt8
+    out := out.push (bits >>> 16).toUInt8
+    out := out.push (bits >>> 24).toUInt8
+  return out
+
+/-- f32 LE ByteArray → Array Float（f64）。 -/
+def vecOfF32Bytes (b : ByteArray) : Array Float :=
+  (Array.range (b.size / 4)).map fun i =>
+    let bits : UInt32 :=
+      b[i*4]!.toUInt32 ||| (b[i*4+1]!.toUInt32 <<< 8) |||
+      (b[i*4+2]!.toUInt32 <<< 16) ||| (b[i*4+3]!.toUInt32 <<< 24)
+    (Float32.ofBits bits).toFloat
+
+/-- ir 後端 matvec：y = W x 以 matmul（rows×cols）·（cols×1）走 FFI。
+f32 運算（純 Lean 路徑是 f64 累加，logits 有 ~1e-5 級差異）。 -/
+def matvecIr (w : ByteArray) (rows cols : Nat) (x : Array Float) :
+    IO (Array Float) := do
+  let out ← IR.Mps.matmulFF w (f32BytesOfVec x)
+    (UInt64.ofNat rows) 1 (UInt64.ofNat cols)
+  return vecOfF32Bytes out
 
 /-- KV cache：每層 flat K、V（positions × kvHeads*headDim）。 -/
 structure KVCache where
@@ -205,15 +295,9 @@ deriving Inhabited
 def KVCache.empty (config : Config) : KVCache :=
   ⟨Array.replicate config.numLayers #[], Array.replicate config.numLayers #[], 0⟩
 
-/-- 單 token forward，回傳 logits 與更新後 cache。 -/
-def step (m : Model) (cache : KVCache) (token pos : Nat) :
-    Array Float × KVCache := Id.run do
-  let cfg := m.config
-  let h := cfg.hiddenSize
-  let hd := cfg.headDim
-  let kvDim := cfg.numKvHeads * hd
-  let group := cfg.numHeads / cfg.numKvHeads
-  -- embedding
+/-- embedding 列（純 Lean bf16/f16 儲存）。 -/
+def embedRowPure (m : Model) (token : Nat) : Array Float := Id.run do
+  let h := m.config.hiddenSize
   let mut x : Array Float := Array.mkEmpty h
   match m.embed.storage with
   | .u16 .bf16 d =>
@@ -222,17 +306,44 @@ def step (m : Model) (cache : KVCache) (token pos : Nat) :
     for i in [:h] do x := x.push (f16Fast d[token * h + i]!)
   | _ =>
     for i in [:h] do x := x.push (m.embed.get (token * h + i))
+  return x
+
+/-- embedding 列（ir f32 ByteArray）。 -/
+def embedRowIr (m : Model) (token : Nat) : Array Float :=
+  match m.ir with
+  | some ir =>
+    let h := m.config.hiddenSize
+    vecOfF32Bytes (ir.embed.extract (token * h * 4) ((token + 1) * h * 4))
+  | none => embedRowPure m token
+
+/-- 單 token forward（matvec 與 embedding 列由呼叫端注入，
+純 Lean / ir 兩路徑共用同一份 forward 邏輯）。
+`mv w iw rows cols x`：`w` 是 bf16 Tensor，`iw` 是對應的
+ir f32 ByteArray（模型未轉 ir 時為 none）。 -/
+def stepWith {M : Type → Type} [Monad M]
+    (mv : Tensor → Option ByteArray → Nat → Nat → Array Float →
+      M (Array Float))
+    (embedRow : Model → Nat → Array Float)
+    (m : Model) (cache : KVCache) (token pos : Nat) :
+    M (Array Float × KVCache) := do
+  let cfg := m.config
+  let h := cfg.hiddenSize
+  let hd := cfg.headDim
+  let kvDim := cfg.numKvHeads * hd
+  let group := cfg.numHeads / cfg.numKvHeads
+  let mut x : Array Float := embedRow m token
   let (cos, sin) := ropeCosSin cfg.ropeTheta hd pos
   let mut kCache := cache.k
   let mut vCache := cache.v
   let scale := 1.0 / Float.sqrt hd.toFloat
   for li in [:cfg.numLayers] do
     let lw := m.layers[li]!
+    let irw : Option IrLayerWeights := m.ir.map (·.layers[li]!)
     -- attention
     let xn := rmsNorm x lw.inputNorm cfg.rmsNormEps
-    let mut q := matvec lw.qProj h h xn
-    let mut k := matvec lw.kProj kvDim h xn
-    let v := matvec lw.vProj kvDim h xn
+    let mut q ← mv lw.qProj (irw.map (·.qProj)) h h xn
+    let mut k ← mv lw.kProj (irw.map (·.kProj)) kvDim h xn
+    let v ← mv lw.vProj (irw.map (·.vProj)) kvDim h xn
     for head in [:cfg.numHeads] do
       q := applyRope q (head * hd) hd cos sin
     for head in [:cfg.numKvHeads] do
@@ -260,20 +371,41 @@ def step (m : Model) (cache : KVCache) (token pos : Nat) :
         for i in [:hd] do
           attnOut := attnOut.set! (head * hd + i)
             (attnOut[head * hd + i]! + pr * vAll[vBase + i]!)
-    let attnProj := matvec lw.oProj h h attnOut
+    let attnProj ← mv lw.oProj (irw.map (·.oProj)) h h attnOut
     for i in [:h] do x := x.set! i (x[i]! + attnProj[i]!)
     -- MLP
     let xn2 := rmsNorm x lw.postNorm cfg.rmsNormEps
-    let gate := matvec lw.gateProj cfg.intermediateSize h xn2
-    let up := matvec lw.upProj cfg.intermediateSize h xn2
+    let gate ← mv lw.gateProj (irw.map (·.gateProj)) cfg.intermediateSize h xn2
+    let up ← mv lw.upProj (irw.map (·.upProj)) cfg.intermediateSize h xn2
     let mut act : Array Float := Array.mkEmpty cfg.intermediateSize
     for i in [:cfg.intermediateSize] do
       act := act.push (silu gate[i]! * up[i]!)
-    let down := matvec lw.downProj h cfg.intermediateSize act
+    let down ← mv lw.downProj (irw.map (·.downProj)) h cfg.intermediateSize act
     for i in [:h] do x := x.set! i (x[i]! + down[i]!)
   let xf := rmsNorm x m.finalNorm cfg.rmsNormEps
-  let logits := matvec m.embed cfg.vocabSize h xf
+  let logits ← mv m.embed (m.ir.map (·.embed)) cfg.vocabSize h xf
   return (logits, ⟨kCache, vCache, pos + 1⟩)
+
+/-- 單 token forward（純 Lean bf16 matvec，f64 累加）。 -/
+def step (m : Model) (cache : KVCache) (token pos : Nat) :
+    Array Float × KVCache :=
+  stepWith (M := Id) (fun w _ rows cols x => pure (matvec w rows cols x))
+    embedRowPure m cache token pos
+
+/-- 單 token forward（IO 版）：模型已 `toIr` 時 matvec 走 ir FFI
+（macOS MPS / Linux CPU shim，f32 運算）；未轉 ir 時退回純 Lean。
+注意 ir 路徑的 f32 累加與純路徑 f64 有 ~1e-5 級 logits 差異，
+greedy 近乎平手時可能選到不同 token（實測見 LlmCheck）。 -/
+def stepIO (m : Model) (cache : KVCache) (token pos : Nat) :
+    IO (Array Float × KVCache) :=
+  match m.ir with
+  | some _ =>
+    stepWith (fun _ iw rows cols x =>
+      match iw with
+      | some w => matvecIr w rows cols x
+      | none => throw (IO.userError "stepIO: ir weights missing"))
+      embedRowIr m cache token pos
+  | none => pure (step m cache token pos)
 
 end Model
 

@@ -113,6 +113,31 @@ def toFloatArray (t : Tensor) : Array Float :=
   | .u16 .f32 _ => #[]
   | .f32 d => d
 
+@[inline] private def pushF32 (out : ByteArray) (bits : UInt32) : ByteArray :=
+  (((out.push bits.toUInt8).push (bits >>> 8).toUInt8).push
+    (bits >>> 16).toUInt8).push (bits >>> 24).toUInt8
+
+/-- 整個 tensor dequantize 成 f32 little-endian ByteArray（ir 後端 matmul 用）。
+bf16→f32 是精確的位元左移（`u <<< 16`），不經浮點運算；
+f16 經 f64 轉 f32（精確，f16 值域 ⊂ f32）。 -/
+def toF32Bytes (t : Tensor) : ByteArray := Id.run do
+  let mut out := ByteArray.empty
+  match t.storage with
+  | .u16 .bf16 d =>
+    for u in d do
+      out := out.push 0
+      out := out.push 0
+      out := out.push u.toUInt8
+      out := out.push (u >>> 8).toUInt8
+  | .u16 .f16 d =>
+    for u in d do
+      out := pushF32 out (f16ToFloat u).toFloat32.toBits
+  | .u16 .f32 _ => pure ()
+  | .f32 d =>
+    for v in d do
+      out := pushF32 out v.toFloat32.toBits
+  return out
+
 end Tensor
 
 structure SafeTensors where

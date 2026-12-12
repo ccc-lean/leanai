@@ -1,9 +1,19 @@
 import LLM
 
 /-! # LLM 測試（roadmap7 #8）
-執行：lake env lean --run ai/llm/tests/LlmCheck.lean
-（需 ai/llm/weights/ 權重；Python 參照值由手寫 torch forward 產生，
-f32 upcast，見報告。） -/
+執行（native 編譯；`lean --run` 解譯器跑 forward 太慢）：
+  sh ir/build.sh   # ir 後端原生庫（macOS MPS / Linux CPU shim）
+  lake build LLM
+  LEAN_PATH=.lake/build/lib/lean lean --root=ai/llm \
+    -o /tmp/LlmCheck.olean --c=/tmp/LlmCheck.c ai/llm/tests/LlmCheck.lean
+  leanc -O2 -o /tmp/llmcheck /tmp/LlmCheck.c \
+    .lake/build/ir/LLM.c.o.export .lake/build/ir/LLM/*.c.o.export \
+    .lake/build/ir/IR/Mps.c.o.export \
+    -Lir/cpu/build -lleanai_ir_cpu -lpthread -ldl -lm   # macOS 改 -Lir/metal/build -lleanai_ir_mps
+  /tmp/llmcheck
+（需 ai/llm/weights/ 與 ai/llm/weights-instruct/ 權重；Python 參照值由
+手寫 torch forward 產生，f32 upcast；template 字串由 jinja2 渲染
+tokenizer_config.json 的 chat_template 原文對照。） -/
 
 open LLM
 
@@ -100,6 +110,102 @@ def main : IO UInt32 := do
       cache := c
   results := results.push (← check "greedy 8 tokens vs Python"
     (gen == #[260, 3575, 282, 260, 1798, 30, 198, 198]))
+  -- chat template 精確字串（jinja2 渲染 tokenizer_config.json 原文對照）
+  let sysBlock := "<|im_start|>system\nYou are a helpful AI assistant named " ++
+    "SmolLM, trained by Hugging Face<|im_end|>\n"
+  results := results.push (← check "template default system + gen prompt"
+    (applyChatTemplate #[⟨"user", "What is the capital of France?"⟩] true ==
+      sysBlock ++ "<|im_start|>user\nWhat is the capital of France?<|im_end|>\n" ++
+      "<|im_start|>assistant\n"))
+  results := results.push (← check "template custom system"
+    (applyChatTemplate #[⟨"system", "You are a pirate."⟩, ⟨"user", "Hi"⟩] true ==
+      "<|im_start|>system\nYou are a pirate.<|im_end|>\n" ++
+      "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"))
+  results := results.push (← check "template no gen prompt"
+    (applyChatTemplate #[⟨"user", "Hi"⟩] false ==
+      sysBlock ++ "<|im_start|>user\nHi<|im_end|>\n"))
+  let history : Array ChatMessage :=
+    #[⟨"user", "Hi"⟩, ⟨"assistant", "Hello!"⟩, ⟨"user", "Bye"⟩]
+  results := results.push (← check "template multi-turn"
+    (applyChatTemplate history true ==
+      sysBlock ++ "<|im_start|>user\nHi<|im_end|>\n" ++
+      "<|im_start|>assistant\nHello!<|im_end|>\n" ++
+      "<|im_start|>user\nBye<|im_end|>\n<|im_start|>assistant\n"))
+  -- template ids vs Python tokenizers（jinja2 渲染後編碼）
+  results := results.push (← check "template ids vs Python"
+    (tok.encode (applyChatTemplate
+        #[⟨"user", "What is the capital of France?"⟩] true) ==
+      #[1, 9690, 198, 2683, 359, 253, 5356, 5646, 11173, 3365, 3511, 308,
+        34519, 28, 7018, 411, 407, 19712, 8182, 2, 198, 1, 4093, 198, 1780,
+        314, 260, 3575, 282, 4649, 47, 2, 198, 1, 520, 9531, 198]))
+  -- 增量組裝（第一輪 + 回覆 ids + #[imEnd] + nextTurnText）== 整段 template 編碼
+  let incremental :=
+    tok.encode (applyChatTemplate #[⟨"user", "Hi"⟩] true) ++
+    tok.encode "Hello!" ++ #[imEndId] ++ tok.encode (nextTurnText "Bye")
+  results := results.push (← check "incremental turn == full template ids"
+    (incremental == tok.encode (applyChatTemplate history true)))
+  -- stop token 行為
+  results := results.push (← check "isChatStopToken"
+    (isChatStopToken imEndId && isChatStopToken endOfTextId &&
+     !isChatStopToken imStartId && !isChatStopToken 504))
+  results := results.push (← check "stopTokenIds instruct/base"
+    (stopTokenIds { eosTokenId := 2 } == #[2, 0] &&
+     stopTokenIds { eosTokenId := 0 } == #[0, 2]))
+  -- instruct 權重：config eos/bos + greedy 至 im_end vs Python
+  let imodel ← Model.load "ai/llm/weights-instruct"
+  results := results.push (← check "instruct config eos/bos"
+    (imodel.config.eosTokenId == 2 && imodel.config.bosTokenId == 1))
+  let iprompt := tok.encode
+    (applyChatTemplate #[⟨"user", "What is the capital of France?"⟩] true)
+  let mut icache := Model.KVCache.empty imodel.config
+  let mut ilogits : Array Float := #[]
+  for i in [:iprompt.size] do
+    let (l, c) := imodel.step icache iprompt[i]! i
+    ilogits := l
+    icache := c
+  let mut igen : Array Nat := #[]
+  let mut istop : Option Nat := none
+  for stepIdx in [:32] do
+    let next := argmax ilogits
+    if isChatStopToken next then
+      istop := some next
+      break
+    igen := igen.push next
+    let (l, c) := imodel.step icache next (iprompt.size + stepIdx)
+    ilogits := l
+    icache := c
+  results := results.push (← check "instruct greedy vs Python (stop at im_end)"
+    (igen == #[504, 3575, 282, 4649, 314, 7042, 30] && istop == some imEndId &&
+     tok.decode igen == "The capital of France is Paris."))
+  -- ir 後端（L4 後階段）：dequantize + matmul FFI，greedy 與純路徑一致
+  let irModel := model.toIr
+  results := results.push (← check "ir weights byte size ~536MB"
+    (match irModel.ir with
+     | some ir => Model.irByteSize ir > 500000000 && Model.irByteSize ir < 560000000
+     | none => false))
+  let mut irCache := Model.KVCache.empty irModel.config
+  let mut irLogits : Array Float := #[]
+  for i in [:promptIds.size] do
+    let (l, c) ← irModel.stepIO irCache promptIds[i]! i
+    irLogits := l
+    irCache := c
+  let mut maxDiff : Float := 0.0
+  for i in [:logits.size] do
+    maxDiff := max maxDiff (Float.abs (logits[i]! - irLogits[i]!))
+  IO.println s!"ir vs pure first-step logits max diff: {maxDiff}"
+  results := results.push (← check "ir logits close to pure (f32 vs f64)"
+    (maxDiff < 0.01))
+  let mut irGen : Array Nat := #[]
+  let mut irCur := irLogits
+  for stepIdx in [:8] do
+    let next := argmax irCur
+    irGen := irGen.push next
+    if stepIdx + 1 < 8 then
+      let (l, c) ← irModel.stepIO irCache next (promptIds.size + stepIdx)
+      irCur := l
+      irCache := c
+  results := results.push (← check "ir greedy 8 tokens == pure/Python"
+    (irGen == #[260, 3575, 282, 260, 1798, 30, 198, 198]))
   let passed := results.filter id |>.size
   IO.println s!"{passed}/{results.size} checks passed"
   return if passed == results.size then 0 else 1
