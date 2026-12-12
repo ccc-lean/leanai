@@ -80,10 +80,10 @@ Linux 沒有 MPS：`sh ir/build.sh` 自動建置 `ir/cpu` 純 C 後端（相同 
 
 ## 資料與模型路徑
 
-模型程式與權重集中在 `model/`，資料檔與資料程式集中在 `data/`（模組名不隨資料夾改變，`import NN`/`import Data` 照常）：
+模型程式與權重集中在 `ai/`，資料檔與資料程式集中在 `data/`（模組名不隨資料夾改變，`import NN`/`import Data` 照常）：
 
 ```
-model/
+ai/
 ├── nn/ irnn/ ml/          # 神經網路 / 加速版 / 古典 ML
 ├── expert/ pexpert/ mc/   # 專家系統 / 貝氏網路 / 機率建模
 ├── agent/ game/ ppo/      # 程式助理 / 五子棋 / PPO
@@ -101,9 +101,9 @@ data/
 
 | 用途 | 路徑 |
 |---|---|
-| GPT 權重 | `model/weights/gpt.bin`（`gpt` 預設）、`model/weights/irnn-gpt.bin`（`irnngpt` 預設） |
-| 四子棋權重 | `model/weights/c4_az.bin`（`irnnconnect4 --out` 預設） |
-| PPO 權重 | `model/weights/<環境>_ppo.bin`（`world_ppo --save` 預設） |
+| GPT 權重 | `ai/weights/gpt.bin`（`gpt` 預設）、`ai/weights/irnn-gpt.bin`（`irnngpt` 預設） |
+| 四子棋權重 | `ai/weights/c4_az.bin`（`irnnconnect4 --out` 預設） |
+| PPO 權重 | `ai/weights/<環境>_ppo.bin`（`world_ppo --save` 預設） |
 | GPT 語料 | `data/corpus/gpt-zh.txt`（例：`lake exe gpt data/corpus/gpt-zh.txt 4000`） |
 | MNIST | `data/mnist/train-images-idx3-ubyte` 等 4 個 IDX 檔 |
 
@@ -120,10 +120,10 @@ sh data/mnist/download.sh
 ## 常用測試指令
 
 ```bash
-lake env lean --run model/agent/tests/Check.lean   # agent 離線測試（不需金鑰）
-lake env lean --run model/mc/tests/Check.lean      # mc 18 項
-lake env lean model/expert/Expert/DSLExamples.lean # expert 範例
-lake env lean model/pexpert/PExpert/ProbDSLExamples.lean
+lake env lean --run ai/agent/tests/Check.lean   # agent 離線測試（不需金鑰）
+lake env lean --run ai/mc/tests/Check.lean      # mc 18 項
+lake env lean ai/expert/Expert/DSLExamples.lean # expert 範例
+lake env lean ai/pexpert/PExpert/ProbDSLExamples.lean
 lake env lean sym/Sym/Examples.lean                # sym 範例
 lake env lean sym/Sym/SelfCheck.lean               # 每行應為 "OK..."
 lake env lean sym/DE/Tests.lean                    # 每行應為 true（GR/NM/QM 同理）
@@ -160,7 +160,7 @@ lake build guiprotocoltest && ./.lake/build/bin/guiprotocoltest
 [04 機器學習](04-ml.md) ·
 [05 神經網路 nn](05-nn.md) ·
 [06 加速神經網路 irnn](06-irnn.md) ·
-[07 模型總覽](07-models.md) ·
+[07 模型總覽](07-ai.md) ·
 [08 網頁與 HTML](08-web-html.md) ·
 [09 資料庫](09-db.md) ·
 [10 圖演算法](10-graph.md) ·

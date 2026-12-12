@@ -7,11 +7,11 @@
 
 上一章的 agent 靠 LLM 推理——強大但不保證正確。這一章的工具走另一條路：**規則與數學都是寫死的，答案可重現、可驗證**。
 
-- `model/expert/`：Datalog 風格專家系統。給事實與規則，問問題，它用後向鏈結（backward chaining）找所有解，還附推理追蹤。
-- `model/pexpert/`：機率版專家系統。貝氏網路 + 變數消去，機率用有理數精確計算。
-- `model/mc/`：PyMC 風格機率程式設計。寫下先驗與觀測，用 MCMC 抽樣估計後驗。
+- `ai/expert/`：Datalog 風格專家系統。給事實與規則，問問題，它用後向鏈結（backward chaining）找所有解，還附推理追蹤。
+- `ai/pexpert/`：機率版專家系統。貝氏網路 + 變數消去，機率用有理數精確計算。
+- `ai/mc/`：PyMC 風格機率程式設計。寫下先驗與觀測，用 MCMC 抽樣估計後驗。
 - `sym/`：符號計算（sympy 的位置），外加微分方程（DE）、廣義相對論（GR）、牛頓力學（NM）、量子力學（QM）四個應用庫。
-- 小工具：`ct/`（計算理論）、`tex/`（Lean 陳述 → LaTeX）、`crypto/`（SHA/Base64）、`model/game/`（五子棋）。
+- 小工具：`ct/`（計算理論）、`tex/`（Lean 陳述 → LaTeX）、`crypto/`（SHA/Base64）、`ai/game/`（五子棋）。
 
 這些全是純 Lean（sym 只用 Lean 核心，不依賴 Mathlib），不需要原生後端。範例大多是 `#eval` / `#query` 形式：把程式碼放進檔案，在儲存庫根目錄 `lake env lean 你的檔案.lean` 就會印出結果。
 
@@ -47,13 +47,13 @@ end
 - 大寫開頭是**變數**（`X`、`Who`），小寫開頭是**常數**（`alice`）。
 - `fact 述詞(參數...)` 是事實；`rule 頭部 if 條件1, 條件2` 是規則（逗號 = 而且）。
 - `expert 名稱 where ... end` 展開成型別為 `Expert.KB` 的 `def`，可以在一般 Lean 程式中使用；`#query 名稱 文字` 執行後向鏈結並顯示所有解與追蹤。
-- 還可以宣告 `ask 述詞...`（需要時詢問使用者）與 `answer 述詞(...) yes|no`（預先給的回答）。`model/expert/Expert/DSLExamples.lean` 有一個動物分類（獵豹/老虎）的完整範例。
+- 還可以宣告 `ask 述詞...`（需要時詢問使用者）與 `answer 述詞(...) yes|no`（預先給的回答）。`ai/expert/Expert/DSLExamples.lean` 有一個動物分類（獵豹/老虎）的完整範例。
 
 限制：Datalog 風格——沒有 cut、否定、列表與算術；關鍵字 `fact`、`rule`、`ask`、`answer`、`if`、`where`、`end` 不能當述詞或常數名；同一結論可能因多條推導路徑重複出現。
 
 ```bash
 lake build Expert
-lake env lean model/expert/Expert/DSLExamples.lean
+lake env lean ai/expert/Expert/DSLExamples.lean
 ```
 
 ## 2. pexpert：貝氏網路與精確後驗
@@ -94,8 +94,8 @@ end
 
 ```bash
 lake build PExpert
-lake env lean model/pexpert/PExpert/ProbDSLExamples.lean
-lake env lean model/pexpert/PExpert/ProbLarge.lean   # 30 節點鏈 + 交叉驗證
+lake env lean ai/pexpert/PExpert/ProbDSLExamples.lean
+lake env lean ai/pexpert/PExpert/ProbLarge.lean   # 30 節點鏈 + 交叉驗證
 ```
 
 ## 3. mc：PyMC 風格的機率建模與 MCMC
@@ -122,7 +122,7 @@ def main : IO Unit := do
 其他分佈：`halfNormal`、`uniform`、`exponential`，觀測還有 `observedBernoulli`。`sample` 的設定 `{ draws, tune, chains, seed }` 都有預設值（1000/1000/2/42）。`tr.summary "mu"` 取單一變數的 `Stats`（mean/sd/分位數/ESS/R-hat）。限制：純量節點（無向量參數）；抽樣器是單變數隨機漫步 Metropolis，沒有 NUTS/HMC。
 
 ```bash
-lake env lean --run model/mc/tests/Check.lean   # 18 項離線測試
+lake env lean --run ai/mc/tests/Check.lean   # 18 項離線測試
 ```
 
 ## 4. sym：符號計算（sympy 的位置）
@@ -231,7 +231,7 @@ import Crypto
 
 ### gomoku：五子棋
 
-`model/game/gomoku/` 是一個可玩的五子棋執行檔（16×16 棋盤，評估函數 + 深度 2 搜尋的電腦玩家）：
+`ai/game/gomoku/` 是一個可玩的五子棋執行檔（16×16 棋盤，評估函數 + 深度 2 搜尋的電腦玩家）：
 
 ```bash
 lake exe gomoku p c    # 人（黑 X）對電腦（白 O）

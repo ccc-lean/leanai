@@ -8,7 +8,7 @@
 Python 的世界是「需要什麼裝什麼」：NumPy、pandas、PyTorch、Flask 各自安裝、
 版本互相牽制。leanai 反過來：**單一 Lake 套件**，裡面每個子領域是一個
 `lean_lib`（`Tensor`、`NN`、`ML`、`Web`、`Data`……），`lakefile.lean`
-用 `srcDir` 把它們指向 `tensor/`、`model/nn/`、`data/` 等資料夾。
+用 `srcDir` 把它們指向 `tensor/`、`ai/nn/`、`data/` 等資料夾。
 你只需要建置一次，之後 `import Leanai` 全到手，或只 `import` 你要的那個。
 
 ## 1. 安裝工具鏈
@@ -144,7 +144,7 @@ require leanai from "../leanai"
 
 之後即可 `import Tensor`、`import Data`、`import NN` 等，模組名與在
 leanai 內部使用時完全相同。若你的執行檔要連結 ir 加速後端，
-參考 `model/lm/lakefile.lean` 的平台條件連結參數寫法
+參考 `ai/lm/lakefile.lean` 的平台條件連結參數寫法
 （macOS 連 Cranelift + MPS，Linux 連 CPU 後端）。
 
 ## 常用指令表

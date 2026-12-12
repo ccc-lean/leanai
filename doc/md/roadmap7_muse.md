@@ -19,17 +19,17 @@ leanai 的目標不是證明數學，而是做一門通用語言的完整工具�
 
 | Python | leanai | Python | leanai |
 |---|---|---|---|
-| NumPy/SciPy | `tensor` | scikit-learn | `ml`（→ `model/ml`） |
-| PyTorch | `nn`、`irnn`（→ `model/`） | R 統計/SciPy stats | `rstat` |
+| NumPy/SciPy | `tensor` | scikit-learn | `ml`（→ `ai/ml`） |
+| PyTorch | `nn`、`irnn`（→ `ai/`） | R 統計/SciPy stats | `rstat` |
 | matplotlib | `rplot` | SQLAlchemy+sqlite | `db` |
 | Flask/requests | `web` | hashlib | `crypto` |
 | gym | `world` | XLA/TVM | `ir` |
-| Electron/Tauri | `gui` | Claude Code 式 agent | `agent`（→ `model/agent`） |
+| Electron/Tauri | `gui` | Claude Code 式 agent | `agent`（→ `ai/agent`） |
 | ffmpeg/moviepy | `ffmpeg` | Pillow/OpenCV | `image` |
-| Prolog/CLIPS | `expert`（→ `model/expert`） | 貝氏網路 | `pexpert`（→ `model/pexpert`） |
-| sympy | `sym` | PyMC | `mc`（→ `model/mc`） |
+| Prolog/CLIPS | `expert`（→ `ai/expert`） | 貝氏網路 | `pexpert`（→ `ai/pexpert`） |
+| sympy | `sym` | PyMC | `mc`（→ `ai/mc`） |
 
-（2026-12-12 重構已執行：模型相關集中 `model/`、資料與資料程式集中 `data/`、
+（2026-12-12 重構已執行：模型相關集中 `ai/`、資料與資料程式集中 `data/`、
 語料集中 `data/corpus/`。）
 
 已查證的缺口（全樹 grep 無 `dataframe`/`regex`/`datetime` 模組）：
@@ -41,7 +41,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - **API 對齊 Python 慣例**，但保持 Lean 風格：純函數核心、IO 在邊界、
   亂數走 `Lib.Rng`、錯誤用 `Except`/`Option` 而非例外。
 - **新項目落在重構後佈局**：資料相關進 `data/`（新 `Data` lib）、
-  模型相關進 `model/`、基礎設施比照現有子套件各自成 lib。
+  模型相關進 `ai/`、基礎設施比照現有子套件各自成 lib。
 - **每個項目附驗收標準**：demo 或測試可重現地證明「能做 Python 那件事」，
   數值類與 Python/scipy 對照（比照 rstat 的 207 項比對作法）。
 - **規模標記**：S（數天）、M（一至兩週）、L（一個月級）。先 S/M 後 L，
@@ -74,7 +74,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：鄰接表圖（有向/無向、加權）；BFS/DFS、最短路徑（Dijkstra）、
   連通分量、拓撲排序、PageRank、最小生成樹。
-- **落點**：`graph/` 新 lib（基礎設施，不進 model/data）。
+- **落點**：`graph/` 新 lib（基礎設施，不進 ai/data）。
 - **接點**：`expert`（知識圖）、`world`（狀態圖）、`rplot`（畫圖）。
 - **驗收**：與 networkx 對照隨機圖結果；附一條證明（如 BFS 造訪順序性質）
   展示 Lean 差異化。
@@ -121,7 +121,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：safetensors 讀取；Transformer 推論（KV cache、取樣策略）；
   載入 0.1B 級公開權重（R4 已確認）生成文字。
-- **落點**：`model/` 下新子套件（與 lm 相鄰：lm 訓練、它推論）。
+- **落點**：`ai/` 下新子套件（與 lm 相鄰：lm 訓練、它推論）。
 - **接點**：`irnn` 加速後端（MPS/CPU）、`nn` 的 `.pt` 存取經驗、BPE tokenizer（下項）。
 - **驗收**：載入公開小模型權重，給提示生成連貫文字；與 Python transformers
   同權重輸出對照（greedy 解碼應一致）。
@@ -164,13 +164,13 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：`#test` 指令/屬性：編譯時跑測試、失敗即編譯錯誤；
   參數化案例、與現有 tests/Check.lean 並存。
-- **驗收**：model/ml/nn 測試遷移一組示範；故意改錯一處示範編譯失敗。
+- **驗收**：ai/ml/nn 測試遷移一組示範；故意改錯一處示範編譯失敗。
 
 ## 階段規劃（建議順序）
 
 | 階段 | 內容 | 理由 |
 |---|---|---|
-| 0 | `model/`+`data/` 重構 ✅ 已完成 | 新項目落點先就緒 |
+| 0 | `ai/`+`data/` 重構 ✅ 已完成 | 新項目落點先就緒 |
 | 1 | DataFrame（#1）+ datetime/pathlib（#4 部分） | 補最大缺口；配合 data/ |
 | 2 | 形狀型別 Tensor 完整版（#11，先出完整設計）+ 編譯期測試（#13） | 建立差異化 |
 | 3 | CLI+rich（#5）、HTML 解析（#2）、圖演算法（#3） | 日常工具補齊 |
@@ -188,4 +188,4 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 進度：#1 DataFrame ✅（2026-12-12，45/45 測試、與 pandas 對照差 4.05e-11）、
 #2 HTML 解析 ✅（2026-12-12，55/55 測試、HN 擷取與 BeautifulSoup 逐字相同）。
-`model/`+`data/` 重構執行中（階段 0）。
+`ai/`+`data/` 重構執行中（階段 0）。

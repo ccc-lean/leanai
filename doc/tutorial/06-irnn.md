@@ -1,7 +1,7 @@
 # 第 6 章 irnn：加速神經網路（JIT + GPU）
 
 > **對應 Python 套件**：PyTorch 的加速路徑——`device="mps"`／`"cuda"` 把運算丟到 GPU，`torch.compile` 把運算編譯成原生碼。irnn 是這兩件事的 leanai 版。
-> **程式位置**：`model/irnn/`，模組名 `IRNN`（`import IRNN`），底層後端在 `ir/`（[第 15 章](15-ir.md)）。
+> **程式位置**：`ai/irnn/`，模組名 `IRNN`（`import IRNN`），底層後端在 `ir/`（[第 15 章](15-ir.md)）。
 > **前置章節**：[第 5 章 nn](05-nn.md)——irnn 的設計與 nn 幾乎一模一樣，先懂 nn 再看這章。
 
 ## 學完能做什麼
@@ -66,7 +66,7 @@ lake build irnntest && ./.lake/build/bin/irnntest
 lake exe irnndemo
 ```
 
-內容與 `model/nn/Demo.lean` 一一對應：線性迴歸、XOR、自動微分（梯度 `[22.0, 44.0]`）、minibatch、StepLR／weight decay／AdamW／dropout 檢查，每行輸出都附期望值。跑完可以和第 5 章的數字對照，確認加速版算出同樣的答案。
+內容與 `ai/nn/Demo.lean` 一一對應：線性迴歸、XOR、自動微分（梯度 `[22.0, 44.0]`）、minibatch、StepLR／weight decay／AdamW／dropout 檢查，每行輸出都附期望值。跑完可以和第 5 章的數字對照，確認加速版算出同樣的答案。
 
 ### 範例 2：用 Linear + Adam 寫 XOR 訓練迴圈
 
@@ -85,7 +85,7 @@ def main : IO Unit := do
   IO.println (← evalLoss #[l1, l2] tanhV X Y)
 ```
 
-讀法：`trainStep` 內部把 `#[l1, l2]` 串成 MLP（隱藏層啟動函式 `tanhV`），以 MSE 為損失建圖、反向，再呼叫你傳入的更新函式 `Adam.update opt #[l1, l2]` 原地更新權重 refs，回傳這一步的 loss（`IO (Except String Float)`）。`evalLoss` 只算 loss 不更新。預期：印出的 loss 接近 0（XOR 學會了；此範例改編自 `model/irnn/README.tw.md` 的內嵌範例，步數與 lr 相同）。注意這種寫法**必須編譯成執行檔**才能跑（要連結 FFI 後端），不能用 `#eval` 或 `lake env lean --run` 直譯——那會找不到原生符號。
+讀法：`trainStep` 內部把 `#[l1, l2]` 串成 MLP（隱藏層啟動函式 `tanhV`），以 MSE 為損失建圖、反向，再呼叫你傳入的更新函式 `Adam.update opt #[l1, l2]` 原地更新權重 refs，回傳這一步的 loss（`IO (Except String Float)`）。`evalLoss` 只算 loss 不更新。預期：印出的 loss 接近 0（XOR 學會了；此範例改編自 `ai/irnn/README.tw.md` 的內嵌範例，步數與 lr 相同）。注意這種寫法**必須編譯成執行檔**才能跑（要連結 FFI 後端），不能用 `#eval` 或 `lake env lean --run` 直譯——那會找不到原生符號。
 
 ### 範例 3：irnnmnist 與 irnngpt
 
@@ -96,10 +96,10 @@ sh data/mnist/download.sh                 # 資料不存在時先下載
 lake exe irnnmnist mlp 400 10000          # MLP 784→64→10
 lake exe irnnmnist cnn 200 10000          # CNN：3×3 卷積 + 2×2 平均池化
 lake exe irnngpt data/corpus/gpt-zh.txt 3000
-lake exe irnngpt --load                   # 載入 model/weights/irnn-gpt.bin 生成
+lake exe irnngpt --load                   # 載入 ai/weights/irnn-gpt.bin 生成
 ```
 
-實測紀錄：MNIST 僅 400／200 步即達 MLP 89.6%／CNN 87.2%（測試集前 1000 筆）；GPT 訓練 3000 步 loss 約 3.7 → 1.0，生成連貫的接續文字，訓練後同樣存檔（預設 `model/weights/irnn-gpt.bin`，會覆寫）並逐位元驗證載入。`irnnmnist` 還可傳第 4 個參數覆寫資料目錄（預設 `data/mnist`）。
+實測紀錄：MNIST 僅 400／200 步即達 MLP 89.6%／CNN 87.2%（測試集前 1000 筆）；GPT 訓練 3000 步 loss 約 3.7 → 1.0，生成連貫的接續文字，訓練後同樣存檔（預設 `ai/weights/irnn-gpt.bin`，會覆寫）並逐位元驗證載入。`irnnmnist` 還可傳第 4 個參數覆寫資料目錄（預設 `data/mnist`）。
 
 ### 範例 4：AlphaZero 四子棋（irnnconnect4）
 
@@ -107,10 +107,10 @@ lake exe irnngpt --load                   # 載入 model/weights/irnn-gpt.bin �
 
 ```bash
 lake exe irnnconnect4 selftest                          # 規則、MCTS 立即勝著、損失下降檢查
-lake exe irnnconnect4 train --minutes 10                # 訓練 10 分鐘，存到 model/weights/c4_az.bin
+lake exe irnnconnect4 train --minutes 10                # 訓練 10 分鐘，存到 ai/weights/c4_az.bin
 lake exe irnnconnect4 train --resume --minutes 60       # 從存檔接續（網路、Adam、回放緩衝都還原）
-lake exe irnnconnect4 eval model/weights/c4_az.bin      # 對隨機玩家的勝/和/負
-lake exe irnnconnect4 play model/weights/c4_az.bin      # 你（X，先手）對 AI（O）
+lake exe irnnconnect4 eval ai/weights/c4_az.bin      # 對隨機玩家的勝/和/負
+lake exe irnnconnect4 play ai/weights/c4_az.bin      # 你（X，先手）對 AI（O）
 ```
 
 注意：沒有 `--resume` 時，若 `--out` 檔案已存在，`train` 會**拒絕覆蓋**（保護已訓練好的權重）；想重練請先改 `--out` 路徑或自行搬走舊檔。`--minutes` 是牆鐘時間預算，到時自我對弈提早結束、該輪仍會訓練並存檔；也可用 `--iters N` 指定輪數。存檔格式是自訂的 `IRNAZ003`（含訓練狀態）／`IRNAZ002`（只有網路），不是 PyTorch `.pt`。
@@ -137,12 +137,12 @@ lake exe irnnconnect4 play model/weights/c4_az.bin      # 你（X，先手）對
 
 ## 練習
 
-1. **對照 nn 與 irnn**：先跑 `lake exe irnndemo`，再跑 `lake env lean model/nn/Demo.lean`，比較 XOR 最終 loss 與預測。提示：兩邊 seed 與初始化方式不同，數字不會完全相同，但都應收斂到接近 `[0, 1, 1, 0]`。
+1. **對照 nn 與 irnn**：先跑 `lake exe irnndemo`，再跑 `lake env lean ai/nn/Demo.lean`，比較 XOR 最終 loss 與預測。提示：兩邊 seed 與初始化方式不同，數字不會完全相同，但都應收斂到接近 `[0, 1, 1, 0]`。
 2. **調 GPU 門檻（macOS）**：在範例 2 的程式開頭加 `setGpuThreshold 1`（所有 matmul 都走 MPS）與 `setGpuThreshold 100000000`（永遠不走），比較 loss 是否一致、時間差多少。提示：XOR 的矩陣很小，GPU 呼叫開銷可能反而更慢——這正是門檻存在的理由。Linux 上兩者都走 CPU，結果應相同。
-3. **和 AI 下一盤**：跑 `lake exe irnnconnect4 selftest` 確認框架正常，再用既有權重 `play model/weights/c4_az.bin` 對弈一盤，然後 `eval` 看它對隨機玩家的勝率。提示：輸入欄號（1–7）落子；`--sims` 可調 MCTS 模擬次數，越大越強也越慢。
+3. **和 AI 下一盤**：跑 `lake exe irnnconnect4 selftest` 確認框架正常，再用既有權重 `play ai/weights/c4_az.bin` 對弈一盤，然後 `eval` 看它對隨機玩家的勝率。提示：輸入欄號（1–7）落子；`--sims` 可調 MCTS 模擬次數，越大越強也越慢。
 
 ## 下一步
 
-- 權重、語料、lm 都在哪：[第 7 章 model/ 導覽](07-models.md)。
+- 權重、語料、lm 都在哪：[第 7 章 ai/ 導覽](07-ai.md)。
 - 想知道 JIT／MPS 後端怎麼運作：[第 15 章 ir](15-ir.md)。
 - 回上一章：[第 5 章 nn](05-nn.md)；目錄：[README](README.md)。

@@ -5,7 +5,7 @@
 
 ## 直覺：LLM 是大腦，工具是手腳，確認機制是煞車
 
-一般的聊天機器人只能「說」。程式助理多了一圈迴路：模型在回覆裡提出「我要執行某個工具」，程式真的去執行、把結果餵回模型，模型再決定下一步，直到給出最終回答。leanai 的 `agent`（在 `model/agent/`）就是這個迴路的 Lean 實作：
+一般的聊天機器人只能「說」。程式助理多了一圈迴路：模型在回覆裡提出「我要執行某個工具」，程式真的去執行、把結果餵回模型，模型再決定下一步，直到給出最終回答。leanai 的 `agent`（在 `ai/agent/`）就是這個迴路的 Lean 實作：
 
 ```
 你的問題 ──► LLM ──► 回覆含工具呼叫？ ──是──► 確認（需要時）──► 執行工具 ──► 結果餵回 LLM ──┐
@@ -42,14 +42,14 @@ export NVIDIA_API_KEY="你的金鑰"     # 或 MINIMAX_API_KEY
 
 選擇供應商的優先順序：命令列 `--provider` > 環境變數 `AGENT_PROVIDER` > 依已設定的金鑰自動選擇（兩個都有時先選 `nvidia`）。模型同理：`--model` > `AGENT_MODEL` > 供應商預設模型。沒有設定任何金鑰、也沒指定供應商時，程式會直接報錯告訴你要設哪個環境變數，不會默默失敗。
 
-> 沒有金鑰也能先驗證離線部分：`lake env lean --run model/agent/tests/Check.lean` 跑供應商表、請求/回應解析、工具呼叫解析與工具執行的離線測試，不需網路。
+> 沒有金鑰也能先驗證離線部分：`lake env lean --run ai/agent/tests/Check.lean` 跑供應商表、請求/回應解析、工具呼叫解析與工具執行的離線測試，不需網路。
 
 ## 範例一：單次模式
 
 在儲存庫根目錄執行（工具的相對路徑以目前目錄為準）：
 
 ```bash
-lake exe agent "列出 model/agent/ 目錄裡有哪些檔案"
+lake exe agent "列出 ai/agent/ 目錄裡有哪些檔案"
 ```
 
 模型大概會呼叫 `list_dir`（唯讀，不問你），拿到清單後整理成回答。換一個需要寫入的任務，就會看到確認提問：
@@ -62,7 +62,7 @@ lake exe agent "在 /tmp 建立 hello.txt，內容寫一行 Lean 很棒"
 回答 `n`（或直接按 Enter）就是拒絕；代理會把「使用者拒絕了」餵回模型，讓它改用其他方式或直接回答，不會硬做。確認自動核准的方式有兩種：旗標 `-y`（或 `--auto`），或環境變數 `AGENT_AUTO_APPROVE=1`：
 
 ```bash
-lake exe agent --provider minimax -y "跑 model/agent 的離線測試並報告結果"
+lake exe agent --provider minimax -y "跑 ai/agent 的離線測試並報告結果"
 ```
 
 ## 範例二：互動 REPL
@@ -105,7 +105,7 @@ import Agent
 def main : IO Unit := do
   let p ← Agent.resolveProvider none none   -- 依旗標/環境變數/金鑰決定供應商
   let r ← Agent.run {
-    prompt := "列出 model/agent/ 目錄",
+    prompt := "列出 ai/agent/ 目錄",
     provider := p,
     approve := Agent.approveAll,            -- 允許所有工具（等同 -y）
     onEvent := fun _ => pure () }           -- 進度事件，可省略
@@ -132,7 +132,7 @@ approve := fun name _args => pure (name == "bash")
 `--jsonl` 模式從 stdin 讀一行一個 JSON 請求、往 stdout 寫一行一個 JSON 回應，適合當子行程嵌入其他程式：
 
 ```bash
-printf '%s\n' '{"prompt":"列出 model/agent/ 目錄","auto":true}' | lake exe agent --jsonl
+printf '%s\n' '{"prompt":"列出 ai/agent/ 目錄","auto":true}' | lake exe agent --jsonl
 ```
 
 請求欄位：`prompt`（必填字串），選填 `provider`、`model`、`auto`（預設 `false`：需要確認的工具一律拒絕，因為 JSON 模式沒有互動提問）、`history`（先前回應的歷史，用於多輪）。回應是 `{"ok": true, "text", "history", "tools"}` 或 `{"ok": false, "error"}`。命令列的 `--provider`/`--model`/`-y` 在此模式作為預設值。
@@ -140,7 +140,7 @@ printf '%s\n' '{"prompt":"列出 model/agent/ 目錄","auto":true}' | lake exe a
 ## 常見狀況
 
 - **「未指定供應商」/「請先設定環境變數 …」**：金鑰沒設，或 `--provider` 指定的供應商缺它自己的金鑰。對照上表設定正確的環境變數。
-- **「未知 provider」**：目前只支援 `nvidia` 與 `minimax` 兩個名字；其他 OpenAI 相容端點尚不能用設定檔新增（供應商表寫在 `model/agent/Agent/LLM.lean`，要加新供應商需改原始碼）。
+- **「未知 provider」**：目前只支援 `nvidia` 與 `minimax` 兩個名字；其他 OpenAI 相容端點尚不能用設定檔新增（供應商表寫在 `ai/agent/Agent/LLM.lean`，要加新供應商需改原始碼）。
 - **模型一直不呼叫工具、或格式錯誤**：純文字協定依賴指令遵循。換預設模型試試，或把任務拆小、講得更具體。
 - **推理模型只回推理內容**：`max_tokens` 不足時 content 為 null，程式會以明確錯誤回報（不會把推理內容當回答）。
 - **連結錯誤提及 `leanweb_tls`**：先跑 `sh web/tls/build.sh` 再 `lake build agent`。
@@ -156,11 +156,11 @@ printf '%s\n' '{"prompt":"列出 model/agent/ 目錄","auto":true}' | lake exe a
 | JSON Lines | `lake exe agent --jsonl`（stdin/stdout 一行一請求/回應） |
 | Lean 程式呼叫 | `Agent.resolveProvider` + `Agent.run { prompt, provider, approve, ... }` |
 | 全部放行 / 預設拒絕 | `Agent.approveAll` / 不寫 `approve`（預設拒絕寫入與執行） |
-| 離線測試 | `lake env lean --run model/agent/tests/Check.lean` |
+| 離線測試 | `lake env lean --run ai/agent/tests/Check.lean` |
 
 ## 練習
 
-1. **唯讀探索**：不加 `-y`，請 agent「讀 `model/agent/Agent/Tools.lean`，說明工具輸出截斷的規則」。觀察它用 `read_file` 且不跳確認。提示：唯讀工具（`read_file`、`list_dir`）永遠不問。
+1. **唯讀探索**：不加 `-y`，請 agent「讀 `ai/agent/Agent/Tools.lean`，說明工具輸出截斷的規則」。觀察它用 `read_file` 且不跳確認。提示：唯讀工具（`read_file`、`list_dir`）永遠不問。
 2. **拒絕一次**：請 agent 建立一個檔案，在確認提問時回答 `n`，看它如何改口或改用其他方式。提示：拒絕會被餵回模型，這正是確認機制的設計。
 3. **程式化多輪**：寫一支 Lean 程式用 `Agent.run` 問兩個相關問題，第二個帶上第一個的 `r.history`，並用 `onEvent` 印出每次工具呼叫。提示：`Event` 有 `.toolRun name desc result` 與 `.toolDenied name desc` 兩個建構子。
 

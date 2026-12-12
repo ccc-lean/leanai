@@ -18,7 +18,7 @@
 | 路線 | 章節順序 | 適合誰 |
 |---|---|---|
 | 資料分析 | [00](00-getting-started.md) → [01](01-tensor.md) → [02](02-dataframe.md) → [03](03-rstat-rplot.md) → [04](04-ml.md) | 想用 Lean 做 pandas/sklearn 的事 |
-| 深度學習 | [00](00-getting-started.md) → [01](01-tensor.md) → [05](05-nn.md) → [06](06-irnn.md) → [07](07-models.md) | 想訓練/推論神經網路與小語言模型 |
+| 深度學習 | [00](00-getting-started.md) → [01](01-tensor.md) → [05](05-nn.md) → [06](06-irnn.md) → [07](07-ai.md) | 想訓練/推論神經網路與小語言模型 |
 | 應用開發 | [00](00-getting-started.md) → [08](08-web-html.md) → [09](09-db.md) → [12](12-gui-image-ffmpeg.md) → [13](13-agent.md) | 想寫網頁、資料庫、桌面與影音程式 |
 | 演算法與推理 | [10](10-graph.md) → [11](11-world.md) → [14](14-expert-sym.md) → [15](15-ir.md) | 對圖、強化學習、專家系統、編譯器有興趣 |
 
@@ -33,7 +33,7 @@
 | [04 機器學習](04-ml.md) | 古典 ML 模型 | scikit-learn | 迴歸、分類、聚類、交叉驗證 |
 | [05 神經網路 nn](05-nn.md) | 純 CPU 深度學習 | PyTorch（精簡） | 自動微分、訓練 MLP/CNN/GPT、`.pt` 存取 |
 | [06 加速神經網路 irnn](06-irnn.md) | JIT + GPU matmul | PyTorch（加速） | 用 MPS/CPU 後端加速訓練、AlphaZero |
-| [07 模型總覽](07-models.md) | `model/` 與權重、lm | Hugging Face（小） | 載入權重生成、訓練學 Lean 的小模型 |
+| [07 模型總覽](07-ai.md) | `ai/` 與權重、lm | Hugging Face（小） | 載入權重生成、訓練學 Lean 的小模型 |
 | [08 網頁與 HTML](08-web-html.md) | HTTP 伺服器/客戶端、爬蟲解析 | Flask + requests + BeautifulSoup | 寫 API、抓網頁、用 CSS selector 擷取 |
 | [09 資料庫](09-db.md) | SQLite ORM 式存取 | SQLAlchemy + sqlite3 | 建表、參數化查詢、交易 |
 | [10 圖演算法](10-graph.md) | BFS/Dijkstra/PageRank/MST | networkx | 最短路徑、連通分量、拓撲排序 |
@@ -51,7 +51,7 @@ leanai 是**單一 Lake 套件**，每個子領域一個 `lean_lib`（`lakefile.
 
 ```
 leanai/
-├── model/            # 模型相關程式與權重集中區
+├── ai/            # 模型相關程式與權重集中區
 │   ├── nn/  irnn/  ml/        # 神經網路 / 加速版 / 古典 ML
 │   ├── expert/ pexpert/ mc/   # 專家系統 / 貝氏網路 / 機率建模
 │   ├── agent/ game/ ppo/      # 程式助理 / 五子棋 / PPO 訓練

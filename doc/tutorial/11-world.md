@@ -1,4 +1,4 @@
-# 第 11 章：強化學習環境與 PPO（`world/` + `model/ppo/`）
+# 第 11 章：強化學習環境與 PPO（`world/` + `ai/ppo/`）
 
 > **對應 Python 套件**：Gymnasium（`gym.make`／`reset`／`step`）＋
 > Stable-Baselines3 的 PPO。環境 ID、動作編號、參數名都刻意對齊 gym。
@@ -26,7 +26,7 @@ leanai 的設計分三層，由內而外：
    可測試。
 2. **gym 風格物件**（`World.make`）：有內部狀態的環境，`reset`／`step`／
    `render`，和 Python 的 `gym.make(id, render_mode=...)` 同形狀。
-3. **PPO 訓練器**（`model/ppo/`，執行檔 `world_ppo`）：tanh actor-critic +
+3. **PPO 訓練器**（`ai/ppo/`，執行檔 `world_ppo`）：tanh actor-critic +
    GAE + 裁切機率比率，離散與連續動作都支援，跑在 IRNN 自動微分引擎上。
 
 其他 Gymnasium 環境（Pong、Walker2d、Humanoid 等）經 Python 橋接執行
@@ -137,9 +137,9 @@ lake exe world_ppo --env CartPole-v1 --mode play --episodes 3
 lake exe world_ppo --selftest
 ```
 
-存檔預設在 `model/weights/<環境>_ppo.bin`，例如
-`model/weights/cartpole_ppo.bin`、`model/weights/frozenlake_ppo.bin`、
-`model/weights/walker2d_ppo.bin`（倉庫裡已有這三個訓練好的權重，
+存檔預設在 `ai/weights/<環境>_ppo.bin`，例如
+`ai/weights/cartpole_ppo.bin`、`ai/weights/frozenlake_ppo.bin`、
+`ai/weights/walker2d_ppo.bin`（倉庫裡已有這三個訓練好的權重，
 可以直接 `--mode eval`／`play` 看效果）。訓練每分鐘與結束時各存一次，
 中斷後加 `--resume` 接續（環境與 `--hidden` 須與存檔相符）；
 `--save 路徑` 可改存檔位置。存檔含策略、優化器狀態、正規化統計與
@@ -156,7 +156,7 @@ lake exe world_ppo --selftest
 打滑 FrozenLake 訓練 4 分鐘，200 回合成功率 68%
 （此地圖最佳策略約 74%）。
 
-想在程式裡呼叫訓練器，入口在 `model/ppo/PPO.lean`：
+想在程式裡呼叫訓練器，入口在 `ai/ppo/PPO.lean`：
 `PPO.train (cfg : PPO.Cfg) (log : String → IO Unit)` 與
 `PPO.evaluate savePath episodes render log`，
 `PPO.defaultSave env` 給預設存檔路徑；`Cfg` 欄位與上面 CLI 參數一一對應。
@@ -195,9 +195,9 @@ def example : IO Unit := do
 | 環境操作 | `env.reset`、`env.step a` → `(獎勵, 結束)`、`env.render` | 動作 `Nat` |
 | 檢視器 | `lake exe cartpole/frozenlake --mode ansi\|human\|none` | human 需先建 TLS 後端 |
 | 隨機模擬 | `lake exe world --episodes N`、`lake exe gymenv --env ID` | |
-| PPO 訓練 | `lake exe world_ppo --env ID --minutes M [--resume]` | 存 `model/weights/<環境>_ppo.bin` |
+| PPO 訓練 | `lake exe world_ppo --env ID --minutes M [--resume]` | 存 `ai/weights/<環境>_ppo.bin` |
 | PPO 評估／播放 | `--mode eval`／`--mode play` | 確定性策略 |
-| PPO 程式介面 | `PPO.train cfg log`、`PPO.evaluate path episodes render log` | `model/ppo/PPO.lean` |
+| PPO 程式介面 | `PPO.train cfg log`、`PPO.evaluate path episodes render log` | `ai/ppo/PPO.lean` |
 | 橋接環境 | `World.Gym.make id`、`env.reset/step/close` | 需 Python + gymnasium |
 
 ## 練習
