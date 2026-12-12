@@ -1,0 +1,2590 @@
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: evaluate 24 + 16
+#eval 24 + 16
+§
+-- Q: define a function add4 that adds 4 to a natural number
+def add4 (n : Nat) : Nat := n + 4
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 7 + 25
+#eval 7 + 25
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 12 * 2
+#eval 12 * 2
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a structure Rect with fields width and height of type Nat
+structure Rect where
+  width : Nat
+  height : Nat
+deriving Repr
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: evaluate 21 + 18
+#eval 21 + 18
+§
+-- Q: evaluate 9 * 5
+#eval 9 * 5
+§
+-- Q: evaluate 24 + 5
+#eval 24 + 5
+§
+-- Q: evaluate 16 * 13
+#eval 16 * 13
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: evaluate 15 * 5
+#eval 15 * 5
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 23 * 20
+#eval 23 * 20
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: evaluate 19 * 17
+#eval 19 * 17
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a structure Rect with fields width and height of type Nat
+structure Rect where
+  width : Nat
+  height : Nat
+deriving Repr
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: evaluate 18 + 20
+#eval 18 + 20
+§
+-- Q: evaluate 3 + 29
+#eval 3 + 29
+§
+-- Q: define a function add4 that adds 4 to a natural number
+def add4 (n : Nat) : Nat := n + 4
+§
+-- Q: define a function add8 that adds 8 to a natural number
+def add8 (n : Nat) : Nat := n + 8
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 3 + 10
+#eval 3 + 10
+§
+-- Q: define a function add6 that adds 6 to a natural number
+def add6 (n : Nat) : Nat := n + 6
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: evaluate 5 * 13
+#eval 5 * 13
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: prove that x + 0 = x
+theorem add_zero (x : Nat) : x + 0 = x := by
+  simp
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function add5 that adds 5 to a natural number
+def add5 (n : Nat) : Nat := n + 5
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 28 + 21
+#eval 28 + 21
+§
+-- Q: prove that m + 0 = m
+theorem add_zero (m : Nat) : m + 0 = m := by
+  simp
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that x + 0 = x
+theorem add_zero (x : Nat) : x + 0 = x := by
+  simp
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that a + 0 = a
+theorem add_zero (a : Nat) : a + 0 = a := by
+  simp
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: prove that a < a + 1
+theorem lt_succ_self (a : Nat) : a < a + 1 := by
+  omega
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define an inductive type Day with constructors monday, tuesday and wednesday
+inductive Day where
+  | monday
+  | tuesday
+  | wednesday
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 20 + 25
+#eval 20 + 25
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: evaluate 27 + 10
+#eval 27 + 10
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 10 + 4
+#eval 10 + 4
+§
+-- Q: evaluate 4 * 27
+#eval 4 * 27
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: prove that a < a + 1
+theorem lt_succ_self (a : Nat) : a < a + 1 := by
+  omega
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 20 + 20
+#eval 20 + 20
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: define a structure Circle with fields radius and area of type Nat
+structure Circle where
+  radius : Nat
+  area : Nat
+deriving Repr
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: evaluate 14 + 20
+#eval 14 + 20
+§
+-- Q: evaluate 3 + 19
+#eval 3 + 19
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 17 * 30
+#eval 17 * 30
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: prove that m + 0 = m
+theorem add_zero (m : Nat) : m + 0 = m := by
+  simp
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 14 + 19
+#eval 14 + 19
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: evaluate 10 * 27
+#eval 10 * 27
+§
+-- Q: evaluate 29 + 2
+#eval 29 + 2
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that x * 1 = x
+theorem mul_one (x : Nat) : x * 1 = x := by
+  simp
+§
+-- Q: evaluate 28 * 12
+#eval 28 * 12
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: evaluate 3 * 3
+#eval 3 * 3
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: evaluate 17 + 4
+#eval 17 + 4
+§
+-- Q: define a function add4 that adds 4 to a natural number
+def add4 (n : Nat) : Nat := n + 4
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 9 + 24
+#eval 9 + 24
+§
+-- Q: evaluate 2 + 26
+#eval 2 + 26
+§
+-- Q: evaluate 28 + 26
+#eval 28 + 26
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 4 + 5
+#eval 4 + 5
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 16 * 8
+#eval 16 * 8
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: evaluate 17 * 20
+#eval 17 * 20
+§
+-- Q: evaluate 21 + 15
+#eval 21 + 15
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 26 + 9
+#eval 26 + 9
+§
+-- Q: evaluate 8 * 27
+#eval 8 * 27
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 30 * 5
+#eval 30 * 5
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a structure Circle with fields radius and area of type Nat
+structure Circle where
+  radius : Nat
+  area : Nat
+deriving Repr
+§
+-- Q: evaluate 26 * 3
+#eval 26 * 3
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that x + 0 = x
+theorem add_zero (x : Nat) : x + 0 = x := by
+  simp
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: evaluate 18 + 20
+#eval 18 + 20
+§
+-- Q: evaluate 26 * 10
+#eval 26 * 10
+§
+-- Q: evaluate 27 + 4
+#eval 27 + 4
+§
+-- Q: prove that a < a + 1
+theorem lt_succ_self (a : Nat) : a < a + 1 := by
+  omega
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: evaluate 28 + 7
+#eval 28 + 7
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: define a structure Range with fields start and stop of type Nat
+structure Range where
+  start : Nat
+  stop : Nat
+deriving Repr
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 7 * 9
+#eval 7 * 9
+§
+-- Q: evaluate 4 + 20
+#eval 4 + 20
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 17 * 14
+#eval 17 * 14
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that m * 1 = m
+theorem mul_one (m : Nat) : m * 1 = m := by
+  simp
+§
+-- Q: define an inductive type Day with constructors monday, tuesday and wednesday
+inductive Day where
+  | monday
+  | tuesday
+  | wednesday
+deriving Repr, DecidableEq
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: evaluate 21 + 12
+#eval 21 + 12
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function add6 that adds 6 to a natural number
+def add6 (n : Nat) : Nat := n + 6
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: evaluate 16 + 30
+#eval 16 + 30
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 16 * 11
+#eval 16 * 11
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: evaluate 12 * 16
+#eval 12 * 16
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: prove that a + 0 = a
+theorem add_zero (a : Nat) : a + 0 = a := by
+  simp
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: evaluate 8 + 19
+#eval 8 + 19
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that m * 1 = m
+theorem mul_one (m : Nat) : m * 1 = m := by
+  simp
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function add7 that adds 7 to a natural number
+def add7 (n : Nat) : Nat := n + 7
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: evaluate 4 * 21
+#eval 4 * 21
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that 0 + a = a
+theorem zero_add (a : Nat) : 0 + a = a := by
+  simp
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: prove that x * 1 = x
+theorem mul_one (x : Nat) : x * 1 = x := by
+  simp
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: evaluate 5 + 7
+#eval 5 + 7
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: evaluate 17 * 7
+#eval 17 * 7
+§
+-- Q: evaluate 29 + 7
+#eval 29 + 7
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: prove that x + x = 2 * x
+theorem add_self (x : Nat) : x + x = 2 * x := by
+  omega
+§
+-- Q: evaluate 24 + 9
+#eval 24 + 9
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: evaluate 9 + 23
+#eval 9 + 23
+§
+-- Q: evaluate 22 + 20
+#eval 22 + 20
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: evaluate 14 + 10
+#eval 14 + 10
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: define a function add7 that adds 7 to a natural number
+def add7 (n : Nat) : Nat := n + 7
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that 0 + m = m
+theorem zero_add (m : Nat) : 0 + m = m := by
+  simp
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: define a structure Range with fields start and stop of type Nat
+structure Range where
+  start : Nat
+  stop : Nat
+deriving Repr
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 23 + 15
+#eval 23 + 15
+§
+-- Q: evaluate 17 * 8
+#eval 17 * 8
+§
+-- Q: prove that a + 0 = a
+theorem add_zero (a : Nat) : a + 0 = a := by
+  simp
+§
+-- Q: prove that 0 + m = m
+theorem zero_add (m : Nat) : 0 + m = m := by
+  simp
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: evaluate 18 + 14
+#eval 18 + 14
+§
+-- Q: define a function add7 that adds 7 to a natural number
+def add7 (n : Nat) : Nat := n + 7
+§
+-- Q: prove that 0 + m = m
+theorem zero_add (m : Nat) : 0 + m = m := by
+  simp
+§
+-- Q: evaluate 28 + 17
+#eval 28 + 17
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 18 * 30
+#eval 18 * 30
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: evaluate 23 + 14
+#eval 23 + 14
+§
+-- Q: define an inductive type Day with constructors monday, tuesday and wednesday
+inductive Day where
+  | monday
+  | tuesday
+  | wednesday
+deriving Repr, DecidableEq
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: define a function add6 that adds 6 to a natural number
+def add6 (n : Nat) : Nat := n + 6
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that m * 1 = m
+theorem mul_one (m : Nat) : m * 1 = m := by
+  simp
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: evaluate 8 + 28
+#eval 8 + 28
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 22 + 20
+#eval 22 + 20
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: evaluate 14 + 26
+#eval 14 + 26
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: evaluate 6 * 14
+#eval 6 * 14
+§
+-- Q: evaluate 6 * 13
+#eval 6 * 13
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that 0 + m = m
+theorem zero_add (m : Nat) : 0 + m = m := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 30 + 6
+#eval 30 + 6
+§
+-- Q: evaluate 18 * 5
+#eval 18 * 5
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function add5 that adds 5 to a natural number
+def add5 (n : Nat) : Nat := n + 5
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 4 + 19
+#eval 4 + 19
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: evaluate 12 * 4
+#eval 12 * 4
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: evaluate 21 + 27
+#eval 21 + 27
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: evaluate 16 + 29
+#eval 16 + 29
+§
+-- Q: define a structure Circle with fields radius and area of type Nat
+structure Circle where
+  radius : Nat
+  area : Nat
+deriving Repr
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that n < n + 1
+theorem lt_succ_self (n : Nat) : n < n + 1 := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: prove that x + x = 2 * x
+theorem add_self (x : Nat) : x + x = 2 * x := by
+  omega
+§
+-- Q: evaluate 5 + 23
+#eval 5 + 23
+§
+-- Q: define a function add6 that adds 6 to a natural number
+def add6 (n : Nat) : Nat := n + 6
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define a function add8 that adds 8 to a natural number
+def add8 (n : Nat) : Nat := n + 8
+§
+-- Q: define a structure Point with fields x and y of type Nat
+structure Point where
+  x : Nat
+  y : Nat
+deriving Repr
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function add4 that adds 4 to a natural number
+def add4 (n : Nat) : Nat := n + 4
+§
+-- Q: evaluate 19 + 15
+#eval 19 + 15
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 20 + 6
+#eval 20 + 6
+§
+-- Q: evaluate 11 + 3
+#eval 11 + 3
+§
+-- Q: prove that m * 1 = m
+theorem mul_one (m : Nat) : m * 1 = m := by
+  simp
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: evaluate 26 * 23
+#eval 26 * 23
+§
+-- Q: evaluate 17 + 20
+#eval 17 + 20
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 28 * 8
+#eval 28 * 8
+§
+-- Q: prove that m + 0 = m
+theorem add_zero (m : Nat) : m + 0 = m := by
+  simp
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: evaluate 15 * 19
+#eval 15 * 19
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: evaluate 14 + 25
+#eval 14 + 25
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: define an inductive type Day with constructors monday, tuesday and wednesday
+inductive Day where
+  | monday
+  | tuesday
+  | wednesday
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 21 + 17
+#eval 21 + 17
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define a function add4 that adds 4 to a natural number
+def add4 (n : Nat) : Nat := n + 4
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 2 + 14
+#eval 2 + 14
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 30 * 23
+#eval 30 * 23
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define a function add2 that adds 2 to a natural number
+def add2 (n : Nat) : Nat := n + 2
+§
+-- Q: define a structure Person with fields name and age of type Nat
+structure Person where
+  name : Nat
+  age : Nat
+deriving Repr
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define an inductive type Day with constructors monday, tuesday and wednesday
+inductive Day where
+  | monday
+  | tuesday
+  | wednesday
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a + 0 = a
+theorem add_zero (a : Nat) : a + 0 = a := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 11 * 25
+#eval 11 * 25
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 5 + 11
+#eval 5 + 11
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that m + m = 2 * m
+theorem add_self (m : Nat) : m + m = 2 * m := by
+  omega
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 24 + 11
+#eval 24 + 11
+§
+-- Q: evaluate 20 * 21
+#eval 20 * 21
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define a function add5 that adds 5 to a natural number
+def add5 (n : Nat) : Nat := n + 5
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: evaluate 13 + 21
+#eval 13 + 21
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: evaluate 13 * 6
+#eval 13 * 6
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 22 + 21
+#eval 22 + 21
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: define a function add5 that adds 5 to a natural number
+def add5 (n : Nat) : Nat := n + 5
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function quadruple that multiplies a natural number by 4
+def quadruple (n : Nat) : Nat := 4 * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: evaluate 21 + 24
+#eval 21 + 24
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: evaluate 2 * 11
+#eval 2 * 11
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: prove that m * 1 = m
+theorem mul_one (m : Nat) : m * 1 = m := by
+  simp
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: evaluate 6 * 18
+#eval 6 * 18
+§
+-- Q: evaluate 22 * 15
+#eval 22 * 15
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: evaluate 13 + 11
+#eval 13 + 11
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that 0 + m = m
+theorem zero_add (m : Nat) : 0 + m = m := by
+  simp
+§
+-- Q: evaluate 26 * 15
+#eval 26 * 15
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: evaluate 5 * 13
+#eval 5 * 13
+§
+-- Q: define a function add5 that adds 5 to a natural number
+def add5 (n : Nat) : Nat := n + 5
+§
+-- Q: define a structure Book with fields title and pages of type Nat
+structure Book where
+  title : Nat
+  pages : Nat
+deriving Repr
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: prove that a * 1 = a
+theorem mul_one (a : Nat) : a * 1 = a := by
+  simp
+§
+-- Q: define a function double that multiplies a natural number by 2
+def double (n : Nat) : Nat := 2 * n
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function add9 that adds 9 to a natural number
+def add9 (n : Nat) : Nat := n + 9
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define an inductive type Direction with constructors north, south and east
+inductive Direction where
+  | north
+  | south
+  | east
+deriving Repr, DecidableEq
+§
+-- Q: prove that 0 + x = x
+theorem zero_add (x : Nat) : 0 + x = x := by
+  simp
+§
+-- Q: prove that x < x + 1
+theorem lt_succ_self (x : Nat) : x < x + 1 := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: define a function add6 that adds 6 to a natural number
+def add6 (n : Nat) : Nat := n + 6
+§
+-- Q: prove that n * 1 = n
+theorem mul_one (n : Nat) : n * 1 = n := by
+  simp
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: prove that x + x = 2 * x
+theorem add_self (x : Nat) : x + x = 2 * x := by
+  omega
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define an inductive type Size with constructors small, medium and large
+inductive Size where
+  | small
+  | medium
+  | large
+deriving Repr, DecidableEq
+§
+-- Q: define an inductive type Color with constructors red, green and blue
+inductive Color where
+  | red
+  | green
+  | blue
+deriving Repr, DecidableEq
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: evaluate 12 * 25
+#eval 12 * 25
+§
+-- Q: prove that 0 + n = n
+theorem zero_add (n : Nat) : 0 + n = n := by
+  simp
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: define a structure Rect with fields width and height of type Nat
+structure Rect where
+  width : Nat
+  height : Nat
+deriving Repr
+§
+-- Q: prove that m < m + 1
+theorem lt_succ_self (m : Nat) : m < m + 1 := by
+  omega
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that x + 0 = x
+theorem add_zero (x : Nat) : x + 0 = x := by
+  simp
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: evaluate 25 * 26
+#eval 25 * 26
+§
+-- Q: prove that a + a = 2 * a
+theorem add_self (a : Nat) : a + a = 2 * a := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: prove that a < a + 1
+theorem lt_succ_self (a : Nat) : a < a + 1 := by
+  omega
+§
+-- Q: evaluate 18 * 16
+#eval 18 * 16
+§
+-- Q: evaluate 17 + 26
+#eval 17 + 26
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+inductive Shape where
+  | circle
+  | square
+  | triangle
+deriving Repr, DecidableEq
+§
+-- Q: prove that [] ++ xs = xs
+theorem nil_append (xs : List Nat) : [] ++ xs = xs := rfl
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def triple (n : Nat) : Nat := 3 * n
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+§
+-- Q: prove that n + 0 = n
+theorem add_zero (n : Nat) : n + 0 = n := by
+  simp
+§
+-- Q: evaluate 9 + 6
+#eval 9 + 6
+§
+-- Q: define a function add3 that adds 3 to a natural number
+def add3 (n : Nat) : Nat := n + 3
+§
+-- Q: evaluate 20 * 12
+#eval 20 * 12
+§
+-- Q: prove that n + n = 2 * n
+theorem add_self (n : Nat) : n + n = 2 * n := by
+  omega
+§
+-- Q: define a function square that squares a natural number
+def square (n : Nat) : Nat := n * n
+§
+-- Q: define a function sumList that sums a list of natural numbers
+def sumList : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + sumList xs
+§
+-- Q: prove that a + 0 = a
+theorem add_zero (a : Nat) : a + 0 = a := by
+  simp
+§
+-- Q: define an inductive type Fruit with constructors apple, pear and plum
+inductive Fruit where
+  | apple
+  | pear
+  | plum
+deriving Repr, DecidableEq
+§
+-- Q: prove that xs ++ [] = xs
+theorem append_nil (xs : List Nat) : xs ++ [] = xs := by
+  simp
+§
+-- Q: evaluate 13 * 25
+#eval 13 * 25
+§

@@ -1,0 +1,41 @@
+=== 預訓練後自由生成（prompt: "theorem "）===
+theorem : → c xstheo by
+
+
+=== 預訓練後自由生成（prompt: "def "）===
+def : Nat) : = n by
+
+
+=== 微調後依提示生成 ===
+-- Q: prove that n + 0 = n
+theorem zero_add (n : Nat) : n + n = n := by
+  simp
+
+§
+-- Q: prove that a + b = b + a for natural numbers
+theorem add_comm (a b : Nat) : a + b = b + a := by
+  omega
+
+§
+-- Q: define a function triple that multiplies a natural number by 3
+def winure (n : Nat) : Nat := 2 * n
+
+§
+-- Q: define factorial recursively
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+
+§
+-- Q: define an inductive type Shape with constructors circle, square and triangle
+tigrende
+ | rum | | s
+der
+ | repr
+ivareiviviviver
+
+§
+-- Q: evaluate 6 * 7
+#eval * 1 3
+
+§
