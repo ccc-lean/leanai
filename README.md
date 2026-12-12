@@ -39,22 +39,22 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 |---|---|---|---|
 | `lib/` | General utilities: PCG32 reproducible RNG, minimal ZIP I/O, complex numbers | stdlib extras (`random`, `zipfile`, `cmath`) | [`lib/README.md`](lib/README.md) |
 | `tensor/` | NumPy-like arrays: broadcasting, reductions, slicing/shape ops, zero-copy views, linalg (`det`/`inv`/`solve`/Cholesky/QR/LU/SVD/eig), tensordot/einsum, autodiff, CSR sparse, FFT/convolve/integrate, random arrays | NumPy / SciPy | [`tensor/README.md`](tensor/README.md) |
-| `nn/` | Neural networks: tape autodiff, Linear/Adam/AdamW, dropout, minibatch training, small GPT, MNIST (MLP & CNN), PyTorch `.pt` model-file I/O (bidirectional interop) | PyTorch (compact) | [`nn/README.md`](nn/README.md) |
+| `model/nn/` | Neural networks: tape autodiff, Linear/Adam/AdamW, dropout, minibatch training, small GPT, MNIST (MLP & CNN), PyTorch `.pt` model-file I/O (bidirectional interop) | PyTorch (compact) | [`model/nn/README.md`](model/nn/README.md) |
 | `rstat/` | R-style statistics: d/p/q/r for 15+ distributions, descriptive stats, `t.test`, binom/prop/chisq/var/cor/wilcox/ks/anova, `lm` inference, PCA, Mahalanobis, reproducible sampling | R / SciPy | [`rstat/README.md`](rstat/README.md) |
 | `rplot/` | SVG plotting after R base graphics: plot, lines, points, abline, hist, barplot, boxplot; browser GUI | matplotlib / R plots | [`rplot/README.md`](rplot/README.md) |
-| `ml/` | scikit-learn-style ML: Linear/Ridge/Lasso/Logistic, kNN, trees, forests, Naive Bayes, k-means, PCA, cross-validation & grid search, embedded datasets (iris/wine/diabetes) | scikit-learn | [`ml/README.md`](ml/README.md) |
+| `model/ml/` | scikit-learn-style ML: Linear/Ridge/Lasso/Logistic, kNN, trees, forests, Naive Bayes, k-means, PCA, cross-validation & grid search, datasets via `Data.Datasets` | scikit-learn | [`model/ml/README.md`](model/ml/README.md) |
 | `db/` | SQLAlchemy-style database layer: `Table`/`Column` DSL, parameterized queries, transactions; SQLite today (Rust/sqlx driver), PostgreSQL next | SQLAlchemy + sqlite3 | [`db/README.md`](db/README.md) |
 | `web/` | Web framework: HTTP/1.1 server (routing, middleware, static files, sessions, CORS, SSE), WebSocket, HTTPS client & crawler | Flask/FastAPI + requests | [`web/README.md`](web/README.md) |
 | `crypto/` | Pure-Lean hashing and encoding: SHA-1, SHA-256/HMAC, Base64 | hashlib / base64 | [`crypto/README.md`](crypto/README.md) |
 | `world/` | gym-style RL environments: FrozenLake & CartPole with `render_mode` (`ansi` text animation / `human` browser animation / `none`) | gym | [`world/README.md`](world/README.md) |
 | `ir/` | Compilable tensor-program IR with accelerated backends: SSA graph, shape inference, validator, evaluator, JSON serialization; Cranelift CPU JIT (elementwise), Apple MPS GPU matmul, LLVM IR (`.ll`) emission | XLA / TVM (compact) | [`ir/README.md`](ir/README.md) |
-| `irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`irnn/README.md`](irnn/README.md) |
+| `model/irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `model/nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `model/nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`model/irnn/README.md`](model/irnn/README.md) |
 | `gui/` | Desktop GUI from Lean via Rust/Tauri + the OS WebView (WebKitGTK / WebKit): string & JSON protocols, `eval`, background work + main-thread dispatch, assets dir, custom `leanaigui://` scheme | Electron / Tauri (compact) | [`gui/README.md`](gui/README.md) |
-| `agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`agent/README.md`](agent/README.md) |
+| `model/agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`model/agent/README.md`](model/agent/README.md) |
 | `ffmpeg/` | Audio/video processing via FFmpeg/libav: probe, cut/convert, frames → tensors, audio → PCM & STFT, encode, filters, per-frame `Movie.mapFrames`, subtitle burn-in | ffmpeg-python + PyAV + moviepy | [`ffmpeg/README.md`](ffmpeg/README.md) |
 | `image/` | Pure-Lean image processing (CLI `imgtool` + library): BMP/PNG/JPEG/PPM codecs, filters, Canny, color spaces | Pillow / OpenCV (compact) | [`image/README.md`](image/README.md) |
-| `expert/` | Lean expert system (Datalog-style): backward chaining, backtracking, proof traces, user queries, and a `expert` DSL | Prolog / CLIPS (compact) | [`expert/README.md`](expert/README.md) |
-| `pexpert/` | Probabilistic expert system: Bayesian networks with noisy-OR, variable elimination, enumeration cross-check, and a probabilistic DSL | Hugin / pgmpy (compact) | [`pexpert/README.md`](pexpert/README.md) |
+| `model/expert/` | Lean expert system (Datalog-style): backward chaining, backtracking, proof traces, user queries, and a `expert` DSL | Prolog / CLIPS (compact) | [`model/expert/README.md`](model/expert/README.md) |
+| `model/pexpert/` | Probabilistic expert system: Bayesian networks with noisy-OR, variable elimination, enumeration cross-check, and a probabilistic DSL | Hugin / pgmpy (compact) | [`model/pexpert/README.md`](model/pexpert/README.md) |
 
 ## How it fits together
 
@@ -74,7 +74,7 @@ graph LR
     web --> agent["agent (HTTPS client)"]
 ```
 
-Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh web/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
+Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`, `data`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh web/tls/build.sh`, `sh db/build.sh` — Rust/cargo required only for linking executables that use them).
 
 ## Directory Layout
 
@@ -94,15 +94,13 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 │   ├── Tensor.lean
 │   ├── Tensor/             # Core, Ops, Linalg, Shape, UFunc, Matrix, Decomp, CMatrix, Numerics, AutoDiff, Sparse, View, Random
 │   └── Demo.lean
-├── nn/                     # autodiff, neural networks, examples
+├── model/nn/                     # autodiff, neural networks, examples
 │   ├── README.md
-│   ├── NN/                 # Autograd, Layers, Optim, Adam, Transformer, Text, MNIST, PT
+│   ├── NN/                 # Autograd, Layers, Optim, Adam, Transformer, MNIST, PT
 │   ├── Demo.lean           # linear regression, XOR, minibatch, dropout checks
 │   ├── GptMain.lean        # gpt executable: character-level GPT
 │   ├── MnistMain.lean      # mnist executable: MNIST (MLP/CNN)
-│   ├── input.txt           # GPT training corpus
 │   ├── tests/              # .pt model-file tests
-│   └── data/               # MNIST IDX data files
 ├── rstat/                  # probability & statistics (R-style API)
 │   ├── RStat/              # Special, Descriptive, Format, Htest, Dist, Tests, Lm, Multivar, Scaler
 │   ├── tests/              # validation against SciPy (207 checks)
@@ -111,8 +109,8 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 │   ├── RPlot/              # Core, Render, Api, Server (browser GUI)
 │   ├── examples/           # Demo.lean (SVG files), GuiDemo.lean (GUI)
 │   └── tests/
-├── ml/                     # machine learning (scikit-learn-style API)
-│   ├── ML/                 # Datasets, Metrics, Preprocess, LinearModel, Neighbors, Tree, Cluster, NaiveBayes, Svm, Forest, ModelSelect, Decompose, Plot
+├── model/ml/                     # machine learning (scikit-learn-style API)
+│   ├── ML/                 # Metrics, LinearModel, Neighbors, Tree, Cluster, NaiveBayes, Svm, Forest, ModelSelect, Decompose, Plot
 │   ├── tests/Check.lean    # 40 structural tests
 │   ├── Demo.lean
 │   └── PlotDemo.lean
@@ -134,10 +132,17 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 │   ├── FrozenLakeMain.lean # frozenlake executable: ansi/human/none
 │   ├── CartPoleMain.lean   # cartpole executable: ansi/human/none
 │   └── Main.lean           # world executable: random-policy simulation
-└── agent/                  # coding agent (LLM chat + tools)
-    ├── Agent/              # LLM.lean (providers), Tools.lean, Cli.lean (agent loop)
-    ├── AgentMain.lean      # agent executable: REPL / one-shot
-    └── tests/              # offline checks (no API keys needed)
+├── model/agent/                  # coding agent (LLM chat + tools)
+│   ├── Agent/              # LLM.lean (providers), Tools.lean, Cli.lean (agent loop)
+│   ├── AgentMain.lean      # agent executable: REPL / one-shot
+│   └── tests/              # offline checks (no API keys needed)
+├── model/weights/          # trained weights (.bin)
+├── model/ppo/              # PPO training (world_ppo)
+├── model/lm/          # Lean language model (standalone package)
+└── data/                   # datasets, corpora, data code (Data lib)
+    ├── mnist/              # MNIST IDX (download.sh; gitignored)
+    ├── corpus/             # gpt-zh.txt, lean-pretrain.txt, lean-finetune.txt
+    └── Data/               # DataFrame, MNIST, Text, Datasets, Preprocess, Scaler
 ```
 
 ## Requirements
@@ -171,25 +176,25 @@ All commands run from the repository root.
 |---|---|---|
 | tensor array ops | `lake env lean --run tensor/Demo.lean` | seconds |
 | lib RNG / ZIP / complex demos | `lake env lean --run lib/RngDemo.lean` · `--run lib/ZipDemo.lean` · `lib/ComplexDemo.lean` | seconds |
-| nn autodiff & XOR | `lake env lean nn/Demo.lean` | ~20 s |
+| nn autodiff & XOR | `lake env lean model/nn/Demo.lean` | ~20 s |
 | rstat descriptive stats & t-test | `lake env lean --run rstat/Demo.lean` | ~20 s |
 | rplot plotting demo | `lake env lean --run rplot/examples/Demo.lean` | seconds |
 | rplot browser GUI | `lake env lean --run rplot/examples/GuiDemo.lean` (Ctrl-C to exit) | seconds |
-| ml machine-learning demo | `lake env lean --run ml/Demo.lean` | seconds |
-| ml plotting (browser) | `lake env lean --run ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
-| ml structural tests (40) | `lake env lean --run ml/tests/Check.lean` | seconds |
+| ml machine-learning demo | `lake env lean --run model/ml/Demo.lean` | seconds |
+| ml plotting (browser) | `lake env lean --run model/ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
+| ml structural tests (40) | `lake env lean --run model/ml/tests/Check.lean` | seconds |
 | world text-environment demo | `lake env lean world/Demo.lean` | seconds |
 | world random-policy simulation | `lake exe world --episodes 5` | seconds |
 | world browser animation | `sh web/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole human` | seconds |
 | db demo (SQLite in memory) | `sh db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | seconds |
 | db tests (10 checks) | `./.lake/build/bin/dbtest` | seconds |
-| coding agent (one-shot, needs API key) | `lake exe agent "列出 agent/ 目錄"` | seconds–minutes |
+| coding agent (one-shot, needs API key) | `lake exe agent "列出 model/agent/ 目錄"` | seconds–minutes |
 | coding agent REPL | `lake exe agent` (env keys required) | interactive |
-| character-level GPT | `lake exe gpt nn/input.txt 4000` | ~1 min |
+| character-level GPT | `lake exe gpt data/corpus/gpt-zh.txt 4000` | ~1 min |
 | MNIST (MLP) | `lake exe mnist mlp 1000 60000` | ~3 min |
 | MNIST (CNN) | `lake exe mnist cnn 1000 10000` | ~10 min |
 
-For parameters, expected outputs, and measured training results of each example, see the per-package READMEs (`nn/`, `ml/`, `db/`, `agent/`, `world/`, …).
+For parameters, expected outputs, and measured training results of each example, see the per-package READMEs (`model/nn/`, `model/ml/`, `db/`, `model/agent/`, `world/`, …).
 
 ## Key Results
 
@@ -224,7 +229,7 @@ Feature roadmaps: tensor vs NumPy/SciPy ([`doc/md/roadmap1_tensor.md`](doc/md/ro
 ## Troubleshooting
 
 - **`no configuration file ... lakefile`**: `lake` must be run at the repository root (the single package).
-- **`lake exe mnist` file not found**: run it from the repository root; the data path `nn/data/` is baked in.
+- **`lake exe mnist` file not found**: run it from the repository root; the data path `data/mnist/` is baked in (run `sh data/mnist/download.sh` first if the IDX files are missing).
 - **Linker errors mentioning `leanai_db` / `leanweb_tls`**: build the Rust backends first (`sh db/build.sh`, `sh web/tls/build.sh`) — needed only for executables.
 - **Version errors**: confirm `lean --version` is 4.36.0.
 - **rstat's `tests/run_check.sh`**: requires `pip install scipy`.
@@ -232,4 +237,4 @@ Feature roadmaps: tensor vs NumPy/SciPy ([`doc/md/roadmap1_tensor.md`](doc/md/ro
 
 The project website lives at [ccc-lean.github.io/leanai](https://ccc-lean.github.io/leanai/) (source in `doc/website/`, deployed by CI to GitHub Pages).
 
-For more, see the per-package READMEs: [`nn/README.md`](nn/README.md), [`ml/README.md`](ml/README.md), [`db/README.md`](db/README.md), [`agent/README.md`](agent/README.md), [`web/README.md`](web/README.md), [`world/README.md`](world/README.md), [`rstat/README.md`](rstat/README.md), [`rplot/README.md`](rplot/README.md), [`tensor/README.md`](tensor/README.md), [`lib/README.md`](lib/README.md), [`crypto/README.md`](crypto/README.md).
+For more, see the per-package READMEs: [`model/nn/README.md`](model/nn/README.md), [`model/ml/README.md`](model/ml/README.md), [`db/README.md`](db/README.md), [`model/agent/README.md`](model/agent/README.md), [`web/README.md`](web/README.md), [`world/README.md`](world/README.md), [`rstat/README.md`](rstat/README.md), [`rplot/README.md`](rplot/README.md), [`tensor/README.md`](tensor/README.md), [`lib/README.md`](lib/README.md), [`crypto/README.md`](crypto/README.md).

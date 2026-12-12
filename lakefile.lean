@@ -24,26 +24,29 @@ lean_lib Leanai
 
 lean_lib Lib where srcDir := "lib"
 lean_lib Tensor where srcDir := "tensor"
-lean_lib NN where srcDir := "nn"
+lean_lib NN where srcDir := "model/nn"
 lean_lib RStat where srcDir := "rstat"
 lean_lib RPlot where srcDir := "rplot"
-lean_lib ML where srcDir := "ml"
+lean_lib ML where srcDir := "model/ml"
 lean_lib World where srcDir := "world"
 lean_lib Web where srcDir := "web"
-lean_lib Agent where srcDir := "agent"
+lean_lib Agent where srcDir := "model/agent"
 lean_lib Crypto where srcDir := "crypto"
 lean_lib IR where srcDir := "ir"
-lean_lib IRNN where srcDir := "irnn"
+lean_lib IRNN where srcDir := "model/irnn"
 lean_lib DB where srcDir := "db"
 lean_lib GUI where srcDir := "gui"
 lean_lib FFmpeg where srcDir := "ffmpeg"
 lean_lib Image where srcDir := "image"
-lean_lib Expert where srcDir := "expert"
-lean_lib PExpert where srcDir := "pexpert"
+lean_lib Expert where srcDir := "model/expert"
+lean_lib PExpert where srcDir := "model/pexpert"
 lean_lib Sym where srcDir := "sym"
 lean_lib Ct where srcDir := "ct"
-lean_lib Mc where srcDir := "mc"
+lean_lib Mc where srcDir := "model/mc"
 lean_lib Tex where srcDir := "tex"
+lean_lib Data where srcDir := "data"
+lean_lib PPO where srcDir := "model/ppo"
+lean_lib Graph where srcDir := "graph"
 -- 符號計算相關（皆位於 sym/，模組根為各 lib 名同名檔案）
 lean_lib DE where srcDir := "sym"
 lean_lib GR where srcDir := "sym"
@@ -52,11 +55,11 @@ lean_lib QM where srcDir := "sym"
 
 lean_exe gpt where
   root := `GptMain
-  srcDir := "nn"
+  srcDir := "model/nn"
 
 lean_exe mnist where
   root := `MnistMain
-  srcDir := "nn"
+  srcDir := "model/nn"
 
 lean_exe frozenlake where
   root := `FrozenLakeMain
@@ -78,7 +81,7 @@ lean_exe gymenv where
 
 lean_exe agent where
   root := `AgentMain
-  srcDir := "agent"
+  srcDir := "model/agent"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe dbtest where
@@ -146,11 +149,15 @@ def guiNativeLinkArgs : Array String :=
       -- 讓覆寫的 lean_run_main（shim 目的檔，排在前面）取代 Lean 執行環境中的同名定義
       "-Wl,--allow-multiple-definition"]
 
-/-- ir 加速後端的執行檔連結參數（Cranelift CPU JIT + Metal MPS GPU）。 -/
+/-- ir 加速後端的執行檔連結參數。
+    macOS：Cranelift CPU JIT（ir/rs）+ Metal MPS GPU（ir/metal），與以往相同。
+    非 macOS（如 Linux）：改連 ir/cpu 的純 C CPU 後端（提供相同 FFI 符號，
+    需先 `sh ir/cpu/build.sh`；或直接 `sh ir/build.sh` 會依平台分流）。 -/
 def irExeLinkArgs : Array String :=
-  let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
-  let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
-  base ++ extra
+  if System.Platform.isOSX then
+    irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps", "-Wl,-undefined,dynamic_lookup"]
+  else
+    #["-Lir/cpu/build", "-lleanai_ir_cpu", "-lpthread", "-ldl", "-lm"]
 
 lean_exe videomlp where
   root := `examples.VideoMlp
@@ -180,41 +187,38 @@ lean_exe guiprotocoltest where
 
 lean_exe irnndemo where
   root := `IrnnDemo
-  srcDir := "irnn"
+  srcDir := "model/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnconnect4 where
   root := `Connect4AzMain
-  srcDir := "irnn"
+  srcDir := "model/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe world_ppo where
   root := `WorldPPOMain
-  srcDir := "world"
+  srcDir := "model/ppo"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnmnist where
   root := `IrnnMnistMain
-  srcDir := "irnn"
+  srcDir := "model/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnngpt where
   root := `IrnnGptMain
-  srcDir := "irnn"
+  srcDir := "model/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnntest where
   root := `IrnnTestMain
-  srcDir := "irnn"
+  srcDir := "model/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irtest where
   root := `IrTestMain
   srcDir := "ir"
-  moreLinkArgs :=
-    let base := irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps"]
-    let extra := if System.Platform.isOSX then #["-Wl,-undefined,dynamic_lookup"] else #[]
-    base ++ extra
+  moreLinkArgs := irExeLinkArgs
 
 
 lean_exe imgtool where
@@ -223,4 +227,4 @@ lean_exe imgtool where
 
 lean_exe gomoku where
   root := `Gomoku
-  srcDir := "game/gomoku"
+  srcDir := "model/game/gomoku"
