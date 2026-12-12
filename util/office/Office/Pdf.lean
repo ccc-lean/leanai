@@ -1,4 +1,5 @@
 import Lib.Zlib
+import Office.Font
 
 /-! # Pdf：從零產生的 PDF 文件
 
@@ -11,10 +12,12 @@ Helvetica-Bold）、線條/矩形、表格、長條圖/折線圖（直接以 PDF
 
 限制（誠實版）：
 
-- **不支援 CJK**：內建字型只有 Helvetica（WinAnsi 編碼），
-  中日韓字元會被替換成 `?`。要印中文需嵌入字型子集化，
-  本模組未實作。WinAnsi 可表示的拉丁字元與常用標點
-  （‘’“”–—•€™ 等）有對映。
+- **CJK**：預設內建 Helvetica（WinAnsi），中日韓字元會變 `?`；
+  以 `Doc.setFontFile` 載入 glyf 型 TrueType 字型（如 Noto Sans TC，
+  見 `util/office/fonts/download.sh`）後，文字改走 Type0/CIDFontType2
+  嵌入子集 + ToUnicode CMap，中文可正確渲染且可搜尋/複製。
+  粗體拉丁文字仍用 Helvetica-Bold；粗體中文以同一字型一般字重呈現
+  （未載入粗體字型檔）。CFF 型 OpenType 不支援（見 `Office.Font`）。
 - 文字寬度以 Helvetica AFM 寬度表估算（粗體共用同一表，略有誤差）。
 - 內容串流以 FlateDecode 壓縮（`Lib.Zlib.zlibCompress`）。
 - JPEG 僅支援 baseline/progressive 的 SOF0/SOF1/SOF2 尺寸解析；
@@ -48,7 +51,9 @@ structure Page where
   width : Float := 595.28   -- A4
   height : Float := 841.89
   cmds : Array Cmd := #[]
-deriving Repr, Inhabited
+  /-- 量測文字寬度用的嵌入字型（由 `Doc.setFont` 同步設定）。 -/
+  font : Option Font.Font := none
+deriving Inhabited
 
 /-- A4 頁面（595.28 × 841.89 pt）。 -/
 def Page.a4 : Page := {}
@@ -68,13 +73,30 @@ structure Doc where
   title : String := ""
   pages : Array Page := #[]
   images : Array JpegImage := #[]
+  /-- 嵌入字型（CJK）；none 時文字走內建 Helvetica。 -/
+  font : Option Font.Font := none
 deriving Inhabited
 
 def Doc.empty : Doc := {}
 
-/-- 加一頁（預設 A4）。 -/
+/-- 加一頁（預設 A4）。頁面未指定字型時繼承文件字型（供寬度量測）。 -/
 def Doc.addPage (doc : Doc) (page : Page := Page.a4) : Doc :=
+  let page := if page.font.isNone then { page with font := doc.font }
+    else page
   { doc with pages := doc.pages.push page }
+
+/-- 設定嵌入字型（同步到既有頁面供寬度量測）。 -/
+def Doc.setFont (doc : Doc) (font : Font.Font) : Doc :=
+  { doc with font := some font,
+             pages := doc.pages.map (fun p => { p with font := some font }) }
+
+/-- 從字型檔路徑載入並設定嵌入字型（glyf 型 TTF，如 Noto Sans TC）。
+    之後所有文字（表格/圖表標籤含中文）走 CIDFont 子集嵌入。 -/
+def Doc.setFontFile (doc : Doc) (path : String) :
+    IO (Except String Doc) := do
+  match ← Font.loadFile path with
+  | .error e => return .error e
+  | .ok font => return .ok (doc.setFont font)
 
 /-- 修改最後一頁（沒有頁面時自動加 A4）。 -/
 def Doc.onLastPage (doc : Doc) (f : Page → Page) : Doc :=
@@ -94,13 +116,29 @@ private def helveticaWidths : Array Nat := #[
   222, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
   556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584]
 
-/-- 估算文字寬度（pt）。非 ASCII 以 556/1000 em 估。 -/
+/-- 是否為寬字元（CJK 等，約 1 em 寬）。 -/
+def isWideChar (c : Char) : Bool :=
+  let n := c.toNat
+  (0x1100 ≤ n && n ≤ 0x11FF) || (0x2E80 ≤ n && n ≤ 0xA4CF) ||
+  (0xAC00 ≤ n && n ≤ 0xD7A3) || (0xF900 ≤ n && n ≤ 0xFAFF) ||
+  (0xFE30 ≤ n && n ≤ 0xFE6F) || (0xFF00 ≤ n && n ≤ 0xFF60) ||
+  (0x20000 ≤ n && n ≤ 0x3FFFD)
+
+/-- 估算文字寬度（pt）。CJK 以 1000/1000 em、其他非 ASCII 以 556 估。 -/
 def textWidth (size : Float) (s : String) : Float :=
   s.foldl (fun acc c =>
     let w := if 32 ≤ c.toNat && c.toNat ≤ 126 then
         helveticaWidths[c.toNat - 32]!.toFloat
+      else if isWideChar c then 1000
       else 556
     acc + w * size / 1000) 0
+
+/-- 以嵌入字型的 hmtx 精確量測寬度；無字型時退回估算。 -/
+def textWidthWith (font : Option Font.Font) (size : Float)
+    (s : String) : Float :=
+  match font with
+  | some f => f.textWidth size s
+  | none => textWidth size s
 
 /-! ## Page 繪圖 API（回傳新 Page，可鏈式呼叫） -/
 
@@ -111,12 +149,12 @@ def Page.text (p : Page) (x y size : Float) (s : String)
 /-- 置中文字（以 cx 為中心）。 -/
 def Page.textCentered (p : Page) (cx y size : Float) (s : String)
     (bold : Bool := false) (color : Color := black) : Page :=
-  p.text (cx - textWidth size s / 2) y size s bold color
+  p.text (cx - textWidthWith p.font size s / 2) y size s bold color
 
 /-- 靠右對齊文字（以 rx 為右緣）。 -/
 def Page.textRight (p : Page) (rx y size : Float) (s : String)
     (bold : Bool := false) (color : Color := black) : Page :=
-  p.text (rx - textWidth size s) y size s bold color
+  p.text (rx - textWidthWith p.font size s) y size s bold color
 
 def Page.line (p : Page) (x1 y1 x2 y2 : Float)
     (width : Float := 1) (color : Color := black) : Page :=
@@ -348,16 +386,45 @@ private def pdfString (s : String) : ByteArray := Id.run do
 private def colorOp (c : Color) (stroke : Bool) : String :=
   s!"{num c.1} {num c.2.1} {num c.2.2} {if stroke then "RG" else "rg"}\n"
 
-/-- 一頁的內容串流（未壓縮）。 -/
-private def contentStream (p : Page) : ByteArray := Id.run do
+/-- 文字是否全為 WinAnsi 可表示（決定粗體是否走 Helvetica-Bold）。 -/
+private def isWinAnsiText (s : String) : Bool :=
+  s.toList.all (fun c =>
+    let n := c.toNat
+    (32 ≤ n && n ≤ 126) || (160 ≤ n && n ≤ 255) ||
+    c ∈ ['€', '‘', '’', '“', '”', '•', '–', '—', '™', '\t'])
+
+/-- CID 文字串：每個字元的 GID 以 2 位元組大端 hex 表示。 -/
+private def cidHexString (f : Font.Font) (s : String) : String :=
+  let hexDigit (n : Nat) : Char :=
+    Char.ofNat (if n < 10 then 48 + n else 55 + n)
+  let hex4 (v : Nat) : String := String.ofList
+    [hexDigit (v / 4096 % 16), hexDigit (v / 256 % 16),
+     hexDigit (v / 16 % 16), hexDigit (v % 16)]
+  "<" ++ String.join (s.toList.map (fun c => hex4 (f.glyphId c.toNat))) ++ ">"
+
+/-- 一頁的內容串流（未壓縮）。有嵌入字型時文字走 /F3（CIDFont），
+    但粗體純拉丁文字仍走 /F2（Helvetica-Bold）。 -/
+private def contentStream (font : Option Font.Font) (p : Page) :
+    ByteArray := Id.run do
   let mut out : ByteArray := ByteArray.empty
   for cmd in p.cmds do
     match cmd with
     | .text x y size bold color s =>
       out := out ++ (colorOp color false).toUTF8
-      out := out ++ (s!"BT /{if bold then "F2" else "F1"} {num size} Tf " ++
-        s!"{num x} {num (p.height - y)} Td ").toUTF8
-      out := out ++ pdfString s
+      match font with
+      | some f =>
+        if bold && isWinAnsiText s then
+          out := out ++ (s!"BT /F2 {num size} Tf " ++
+            s!"{num x} {num (p.height - y)} Td ").toUTF8
+          out := out ++ pdfString s
+        else
+          out := out ++ (s!"BT /F3 {num size} Tf " ++
+            s!"{num x} {num (p.height - y)} Td ").toUTF8
+          out := out ++ (cidHexString f s).toUTF8
+      | none =>
+        out := out ++ (s!"BT /{if bold then "F2" else "F1"} {num size} Tf " ++
+          s!"{num x} {num (p.height - y)} Td ").toUTF8
+        out := out ++ pdfString s
       out := out ++ (" Tj ET\n").toUTF8
     | .line x1 y1 x2 y2 width color =>
       out := out ++ (colorOp color true).toUTF8
@@ -387,8 +454,11 @@ private def contentStream (p : Page) : ByteArray := Id.run do
 /-- 文件 → PDF 位元組（含 xref 表；內容串流 FlateDecode 壓縮）。 -/
 def render (doc : Doc) : ByteArray := Id.run do
   let pages := if doc.pages.isEmpty then #[Page.a4] else doc.pages
-  -- 物件編號：1 Catalog、2 Pages、3 F1、4 F2、5.. 圖片、其後每頁 2 個
-  let imgBase := 5
+  -- 物件編號：1 Catalog、2 Pages、3 F1、4 F2、
+  -- (有字型時 5 Type0、6 CIDFont、7 FontDescriptor、8 FontFile2、
+  --  9 ToUnicode)、其後圖片、每頁 2 個
+  let fontObjs := if doc.font.isSome then 5 else 0
+  let imgBase := 5 + fontObjs
   let pageBase := imgBase + doc.images.size
   let pageObj := fun i => pageBase + 2 * i
   let contentObj := fun i => pageBase + 2 * i + 1
@@ -407,6 +477,83 @@ def render (doc : Doc) : ByteArray := Id.run do
   objs := objs.set! 4
     ("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold " ++
      "/Encoding /WinAnsiEncoding >>").toUTF8
+  if let some f := doc.font then
+    -- 收集用到的字元 → (codepoint, gid) 對映（去重、排序）
+    let mut pairMap : Array (Nat × Nat) := #[]
+    for pg in pages do
+      for cmd in pg.cmds do
+        if let .text _ _ _ _ _ str := cmd then
+          for c in str.toList do
+            let cp := c.toNat
+            if pairMap.all (·.1 != cp) then
+              pairMap := pairMap.push (cp, f.glyphId cp)
+    let pairs := pairMap.qsort (fun a b => a.1 < b.1)
+    let usedGids := pairs.map (·.2)
+    let subsetBytes := f.subset usedGids pairs
+    let compFont := ByteArray.mk (Lib.Zlib.zlibCompress subsetBytes.data)
+    let baseName := "LEANAI+" ++ String.ofList
+      (f.familyName.toList.filter (fun c =>
+        c.isAlphanum || c == '-' || c == '_'))
+    let scale := 1000.0 / f.unitsPerEm.toFloat
+    let wEntries := String.join (pairs.toList.map (fun (_, gid) =>
+      let w := (f.advanceWidth gid).toFloat * scale
+      s!"{gid} [{num w}] "))
+    -- ToUnicode CMap（CID → Unicode，bfchar 分段 ≤100）
+    let hex4 (v : Nat) : String :=
+      let hd (n : Nat) : Char := Char.ofNat (if n < 10 then 48 + n else 55 + n)
+      String.ofList [hd (v / 4096 % 16), hd (v / 256 % 16),
+                     hd (v / 16 % 16), hd (v % 16)]
+    let utf16Hex (cp : Nat) : String :=
+      if cp ≤ 0xFFFF then hex4 cp
+      else
+        let v := cp - 0x10000
+        hex4 (0xD800 + v / 1024) ++ hex4 (0xDC00 + v % 1024)
+    let mut cmap := "/CIDInit /ProcSet findresource begin\n" ++
+      "12 dict begin\nbegincmap\n" ++
+      "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) " ++
+      "/Supplement 0 >> def\n" ++
+      "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" ++
+      "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n"
+    let mut idx := 0
+    while idx < pairs.size do
+      let chunk := min 100 (pairs.size - idx)
+      cmap := cmap ++ s!"{chunk} beginbfchar\n"
+      for j in [0:chunk] do
+        let (cp, gid) := pairs[idx + j]!
+        cmap := cmap ++ s!"<{hex4 gid}> <{utf16Hex cp}>\n"
+      cmap := cmap ++ "endbfchar\n"
+      idx := idx + chunk
+    cmap := cmap ++ "endcmap\nCMapName currentdict /CMap defineresource " ++
+      "pop\nend\nend\n"
+    let compCmap := ByteArray.mk (Lib.Zlib.zlibCompress cmap.toUTF8.data)
+    objs := objs.set! 5
+      (s!"<< /Type /Font /Subtype /Type0 /BaseFont /{baseName} " ++
+       "/Encoding /Identity-H /DescendantFonts [6 0 R] " ++
+       "/ToUnicode 9 0 R >>").toUTF8
+    objs := objs.set! 6
+      (s!"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /{baseName} " ++
+       "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) " ++
+       "/Supplement 0 >> /FontDescriptor 7 0 R /DW 1000 " ++
+       s!"/W [{wEntries}] /CIDToGIDMap /Identity >>").toUTF8
+    let bbox := f.bbox
+    objs := objs.set! 7
+      (s!"<< /Type /FontDescriptor /FontName /{baseName} /Flags 4 " ++
+       s!"/FontBBox [{num (bbox.1.toFloat * scale)} " ++
+       s!"{num (bbox.2.1.toFloat * scale)} " ++
+       s!"{num (bbox.2.2.1.toFloat * scale)} " ++
+       s!"{num (bbox.2.2.2.toFloat * scale)}] " ++
+       s!"/Ascent {num (f.ascent.toFloat * scale)} " ++
+       s!"/Descent {num (f.descent.toFloat * scale)} " ++
+       s!"/CapHeight {num (f.capHeight.toFloat * scale)} " ++
+       s!"/StemV 80 /ItalicAngle {num f.italicAngle} " ++
+       "/FontFile2 8 0 R >>").toUTF8
+    objs := objs.set! 8
+      ((s!"<< /Length {compFont.size} /Length1 {subsetBytes.size} " ++
+       "/Filter /FlateDecode >>\nstream\n").toUTF8 ++
+      compFont ++ "\nendstream".toUTF8)
+    objs := objs.set! 9
+      ((s!"<< /Length {compCmap.size} /Filter /FlateDecode >>\nstream\n").toUTF8 ++
+      compCmap ++ "\nendstream".toUTF8)
   for i in [0:doc.images.size] do
     let img := doc.images[i]!
     let cs := match img.components with
@@ -429,11 +576,12 @@ def render (doc : Doc) : ByteArray := Id.run do
       (s!"<< /Type /Page /Parent 2 0 R " ++
        s!"/MediaBox [0 0 {num p.width} {num p.height}] " ++
        s!"/Contents {contentObj i} 0 R " ++
-       "/Resources << /Font << /F1 3 0 R /F2 4 0 R >> " ++
+       "/Resources << /Font << /F1 3 0 R /F2 4 0 R" ++
+       (if doc.font.isSome then " /F3 5 0 R" else "") ++ " >> " ++
        (if doc.images.isEmpty then ""
         else s!"/XObject << {xobjects} >> ") ++
        ">> >>").toUTF8
-    let raw := contentStream p
+    let raw := contentStream doc.font p
     let comp := ByteArray.mk (Lib.Zlib.zlibCompress raw.data)
     let dict := s!"<< /Length {comp.size} /Filter /FlateDecode >>\nstream\n"
     objs := objs.set! (contentObj i)

@@ -185,6 +185,43 @@ def main : IO Unit := do
          img.components == 3
      | .error _ => false)
 
+  -- ── PDF CJK 字型嵌入（字型檔存在時）──
+  let fontPath := (← IO.getEnv "OFFICE_TEST_FONT").getD
+    "util/office/fonts/NotoSansTC.ttf"
+  if ← System.FilePath.pathExists fontPath then
+    match ← Font.loadFile fontPath with
+    | .error msg => t s!"Font.loadFile 成功（{msg}）" false
+    | .ok font =>
+      t "Font 解析：glyph 數 > 1000" (font.numGlyphs > 1000)
+      t "Font cmap：「中」有 glyph" (font.glyphId '中'.toNat != 0)
+      t "Font cmap：「文」有 glyph" (font.glyphId '文'.toNat != 0)
+      t "Font advanceWidth 中 ≈ 1em"
+        (font.advanceWidth (font.glyphId '中'.toNat) * 10 ≥ font.unitsPerEm * 9)
+      let cjkPage := Pdf.Page.a4
+        |>.text 56 70 20 "中文報告標題" (bold := true)
+        |>.text 56 100 12 "這是 leanai Office.Pdf 的中文嵌入測試，含標點。"
+      let (cjkPage, cjkBottom) := cjkPage.table 56 130 #[140, 100, 100] #[
+        #["姓名", "分數", "通過"],
+        #["小明", "92.5", "是"],
+        #["小華", "57", "否"]]
+      let cjkPage := cjkPage.barChart 56 (cjkBottom + 30) 483 200
+        #["小明", "小華"] #[92.5, 57] (title := "分數圖")
+      let cjkDoc0 : Pdf.Doc :=
+        { title := "CJK Test", pages := #[cjkPage] }
+      match ← cjkDoc0.setFontFile fontPath with
+      | .error msg => t s!"setFontFile 成功（{msg}）" false
+      | .ok cjkDoc =>
+        let cjkPdf := Pdf.render cjkDoc
+        t "CJK PDF 含 /Type0" (containsBytes cjkPdf "/Type0")
+        t "CJK PDF 含 /CIDFontType2" (containsBytes cjkPdf "/CIDFontType2")
+        t "CJK PDF 含 /ToUnicode" (containsBytes cjkPdf "/ToUnicode")
+        t "CJK PDF 含 /FontFile2" (containsBytes cjkPdf "/FontFile2")
+        t "CJK PDF 子集化後 < 300KB" (cjkPdf.size < 300000)
+        IO.println s!"CJK PDF size: {cjkPdf.size} bytes"
+        Pdf.writeFile "/tmp/office-test/cjk.pdf" cjkDoc
+  else
+    IO.println s!"SKIP CJK（字型檔不存在：{fontPath}，跑 util/office/fonts/download.sh）"
+
   let all ← results.get
   let passed := all.filter id |>.size
   IO.println s!"{passed}/{all.size} checks passed"

@@ -44,3 +44,6 @@ data/mnist/*.gz
 db/rs/target/
 web/tls/target/
 web/tls/build/
+util/office/fonts/*.ttf
+util/office/fonts/*.otf
+util/office/fonts/*.ttc

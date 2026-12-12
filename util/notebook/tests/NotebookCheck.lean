@@ -54,6 +54,14 @@ def main : IO Unit := do
       && contains html0 "<code>code</code>" && contains html0 "<li>")
   check "table 跳脫" (contains html0 "<td>&lt;x&gt;</td>")
   check "sidebar 存在" (contains html0 "nb-sidebar")
+  check "雙欄獨立捲動 CSS"
+    (contains html0 ".nb-layout{display:flex;height:100vh"
+      && contains html0 "overflow-y:auto;overscroll-behavior:contain;background:var(--side)"
+      && contains html0 ".nb-main{flex:1;min-width:0;height:100%;overflow-y:auto"
+      && contains html0 "body{margin:0;overflow:hidden")
+  check "rerun 後還原捲動位置 JS"
+    (contains html0 "nb-scroll-sidebar" && contains html0 "nb-scroll-main"
+      && contains html0 "nbRestoreScroll()")
   check "columns 存在" (contains html0 "nb-columns")
   check "button markup" (contains html0 "name=\"go\"")
   check "預設值進 text" (contains html0 "ds=iris flag=true name=預設")

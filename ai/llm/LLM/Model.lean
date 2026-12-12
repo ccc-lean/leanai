@@ -7,9 +7,11 @@ import IR.Mps
 30 層 / hidden 576 / intermediate 1536 / GQA 9 Q head、3 KV head、head_dim 64 /
 RoPE theta 100000（rotate_half）/ RMSNorm eps 1e-5 / SwiGLU / tied embedding。
 權重 bf16 儲存（L3b），純 Lean matvec 內嵌 bf16→f64 轉換（L4a）。
-L4 後階段（ir 加速）：`Model.toIr` 把權重矩陣一次性 dequantize 成
-f32 ByteArray，`Model.stepIO` 的 matvec 走 `IR.Mps.matmulFF`
-（macOS Metal MPS GPU；Linux ir/cpu 純 C CPU shim，同一 FFI 符號）。
+L4 後階段（ir 加速）：`Model.toIrIO` 把權重矩陣一次性 dequantize 成
+f32 並上傳為 persistent buffer handle（roadmap8 #1：macOS 常駐
+MTLBuffer、Linux CPU shim malloc 複本），`Model.stepIO` 的 matvec
+走 `IR.Mps.Buffer.matmul`，每 token 只傳 activation 向量，
+不再複製整個權重矩陣。
 attention / RMSNorm / RoPE / KV cache 仍在 Lean 端。
 KV cache 逐 token 追加；prefill 亦逐 token（短提示可接受）。 -/
 
@@ -172,21 +174,28 @@ inductive Backend where
   | pure | ir
 deriving Repr, BEq, Inhabited
 
-/-- ir 後端權重：各矩陣 dequantize 後的 f32 LE ByteArray（row-major）。
-總量約 134M 參數 × 4B ≈ 536 MB（bf16 原始儲存的兩倍）。 -/
+/-- ir 後端權重：各矩陣 dequantize 成 f32 後上傳的 persistent buffer
+handle（roadmap8 #1）。總量約 134M 參數 × 4B ≈ 536 MB 常駐 native 端
+（macOS MTLBuffer / Linux malloc；bf16 原始儲存的兩倍）。 -/
 structure IrLayerWeights where
-  qProj : ByteArray
-  kProj : ByteArray
-  vProj : ByteArray
-  oProj : ByteArray
-  gateProj : ByteArray
-  upProj : ByteArray
-  downProj : ByteArray
+  qProj : UInt64
+  kProj : UInt64
+  vProj : UInt64
+  oProj : UInt64
+  gateProj : UInt64
+  upProj : UInt64
+  downProj : UInt64
 deriving Inhabited
 
 structure IrWeights where
+  /-- embedding f32 bytes（Lean 端保留，供 embedding 列擷取）。 -/
   embed : ByteArray
+  /-- embedding 矩陣的 persistent handle（lm_head matvec 用）。
+  與 `embed` 內容相同、常駐 native 端，故 embedding 佔兩份。 -/
+  embedBuf : UInt64
   layers : Array IrLayerWeights
+  /-- 常駐 buffer 總位元組數（記憶體報告用）。 -/
+  byteSize : Nat
 deriving Inhabited
 
 structure Model where
@@ -194,7 +203,7 @@ structure Model where
   embed : Tensor
   layers : Array LayerWeights
   finalNorm : Array Float
-  /-- ir 後端權重（`Model.toIr` 填入；`none` = 純 Lean 路徑）。 -/
+  /-- ir 後端權重（`Model.toIrIO` 填入；`none` = 純 Lean 路徑）。 -/
   ir : Option IrWeights := none
 deriving Inhabited
 
@@ -225,25 +234,36 @@ def load (dir : System.FilePath) : IO Model := do
     }
   return ⟨config, embed, layers, finalNorm, none⟩
 
-/-- 轉成 ir 後端：權重矩陣一次性 dequantize 成 f32 ByteArray，
-並清空 bf16 Tensor 儲存釋放記憶體（norm 向量保留）。
+/-- 轉成 ir 後端：權重矩陣一次性 dequantize 成 f32 並上傳為
+persistent buffer handle（roadmap8 #1），清空 bf16 Tensor 儲存
+釋放記憶體（norm 向量與 embedding bytes 保留）。
 轉換後只能走 `stepIO`（ir 路徑）；純 Lean `step` 會讀到空儲存。
-dequant 本身是純函數，約數秒（134M 元素逐一 push）。 -/
-def toIr (m : Model) : Model :=
+dequant + 上傳約數秒（134M 元素）；用完呼叫 `freeIr` 釋放 handle
+（程序結束亦會釋放）。建立中途失敗會拋錯，已建 handle 不回收
+（程序即將結束的情境可接受）。 -/
+def toIrIO (m : Model) : IO Model := do
   let clear (t : Tensor) : Tensor := ⟨t.shape, .u16 .bf16 #[]⟩
-  let ir : IrWeights := {
-    embed := m.embed.toF32Bytes
-    layers := m.layers.map fun lw => {
-      qProj := lw.qProj.toF32Bytes
-      kProj := lw.kProj.toF32Bytes
-      vProj := lw.vProj.toF32Bytes
-      oProj := lw.oProj.toF32Bytes
-      gateProj := lw.gateProj.toF32Bytes
-      upProj := lw.upProj.toF32Bytes
-      downProj := lw.downProj.toF32Bytes
-    }
-  }
-  { m with
+  let upload (t : Tensor) : IO (UInt64 × Nat) := do
+    let bytes := t.toF32Bytes
+    let buf ← IR.Mps.Buffer.create bytes
+    return (buf.id, bytes.size)
+  let embedBytes := m.embed.toF32Bytes
+  let embedBuf ← IR.Mps.Buffer.create embedBytes
+  let mut byteSize := embedBytes.size
+  let mut irLayers : Array IrLayerWeights := #[]
+  for lw in m.layers do
+    let (q, qs) ← upload lw.qProj
+    let (k, ks) ← upload lw.kProj
+    let (v, vs) ← upload lw.vProj
+    let (o, os) ← upload lw.oProj
+    let (g, gs) ← upload lw.gateProj
+    let (u, us) ← upload lw.upProj
+    let (d, ds) ← upload lw.downProj
+    byteSize := byteSize + qs + ks + vs + os + gs + us + ds
+    irLayers := irLayers.push
+      ⟨q, k, v, o, g, u, d⟩
+  let ir : IrWeights := ⟨embedBytes, embedBuf.id, irLayers, byteSize⟩
+  return { m with
     embed := clear m.embed
     layers := m.layers.map fun lw => { lw with
       qProj := clear lw.qProj, kProj := clear lw.kProj
@@ -252,11 +272,23 @@ def toIr (m : Model) : Model :=
       downProj := clear lw.downProj }
     ir := some ir }
 
-/-- ir 後端總位元組數（記憶體報告用）。 -/
-def irByteSize (ir : IrWeights) : Nat :=
-  ir.embed.size + ir.layers.foldl (fun acc lw =>
-    acc + lw.qProj.size + lw.kProj.size + lw.vProj.size + lw.oProj.size +
-      lw.gateProj.size + lw.upProj.size + lw.downProj.size) 0
+/-- 釋放 ir persistent buffer handle（之後不可再走 ir 路徑）。 -/
+def freeIr (m : Model) : IO Unit := do
+  match m.ir with
+  | none => return
+  | some ir =>
+    IR.Mps.bufferFreeFF ir.embedBuf
+    for lw in ir.layers do
+      IR.Mps.bufferFreeFF lw.qProj
+      IR.Mps.bufferFreeFF lw.kProj
+      IR.Mps.bufferFreeFF lw.vProj
+      IR.Mps.bufferFreeFF lw.oProj
+      IR.Mps.bufferFreeFF lw.gateProj
+      IR.Mps.bufferFreeFF lw.upProj
+      IR.Mps.bufferFreeFF lw.downProj
+
+/-- ir 後端常駐 buffer 總位元組數（記憶體報告用）。 -/
+def irByteSize (ir : IrWeights) : Nat := ir.byteSize
 
 /-- Array Float（f64）→ f32 LE ByteArray。 -/
 def f32BytesOfVec (x : Array Float) : ByteArray := Id.run do
@@ -277,11 +309,12 @@ def vecOfF32Bytes (b : ByteArray) : Array Float :=
       (b[i*4+2]!.toUInt32 <<< 16) ||| (b[i*4+3]!.toUInt32 <<< 24)
     (Float32.ofBits bits).toFloat
 
-/-- ir 後端 matvec：y = W x 以 matmul（rows×cols）·（cols×1）走 FFI。
+/-- ir 後端 matvec：y = W x 以 matmul（rows×cols）·（cols×1）走 FFI，
+W 為 persistent buffer handle（只傳 activation）。
 f32 運算（純 Lean 路徑是 f64 累加，logits 有 ~1e-5 級差異）。 -/
-def matvecIr (w : ByteArray) (rows cols : Nat) (x : Array Float) :
+def matvecIr (w : UInt64) (rows cols : Nat) (x : Array Float) :
     IO (Array Float) := do
-  let out ← IR.Mps.matmulFF w (f32BytesOfVec x)
+  let out ← IR.Mps.matmulBufFF w (f32BytesOfVec x)
     (UInt64.ofNat rows) 1 (UInt64.ofNat cols)
   return vecOfF32Bytes out
 
@@ -319,9 +352,9 @@ def embedRowIr (m : Model) (token : Nat) : Array Float :=
 /-- 單 token forward（matvec 與 embedding 列由呼叫端注入，
 純 Lean / ir 兩路徑共用同一份 forward 邏輯）。
 `mv w iw rows cols x`：`w` 是 bf16 Tensor，`iw` 是對應的
-ir f32 ByteArray（模型未轉 ir 時為 none）。 -/
+ir persistent buffer handle（模型未轉 ir 時為 none）。 -/
 def stepWith {M : Type → Type} [Monad M]
-    (mv : Tensor → Option ByteArray → Nat → Nat → Array Float →
+    (mv : Tensor → Option UInt64 → Nat → Nat → Array Float →
       M (Array Float))
     (embedRow : Model → Nat → Array Float)
     (m : Model) (cache : KVCache) (token pos : Nat) :
@@ -383,7 +416,7 @@ def stepWith {M : Type → Type} [Monad M]
     let down ← mv lw.downProj (irw.map (·.downProj)) h cfg.intermediateSize act
     for i in [:h] do x := x.set! i (x[i]! + down[i]!)
   let xf := rmsNorm x m.finalNorm cfg.rmsNormEps
-  let logits ← mv m.embed (m.ir.map (·.embed)) cfg.vocabSize h xf
+  let logits ← mv m.embed (m.ir.map (·.embedBuf)) cfg.vocabSize h xf
   return (logits, ⟨kCache, vCache, pos + 1⟩)
 
 /-- 單 token forward（純 Lean bf16 matvec，f64 累加）。 -/
@@ -392,7 +425,7 @@ def step (m : Model) (cache : KVCache) (token pos : Nat) :
   stepWith (M := Id) (fun w _ rows cols x => pure (matvec w rows cols x))
     embedRowPure m cache token pos
 
-/-- 單 token forward（IO 版）：模型已 `toIr` 時 matvec 走 ir FFI
+/-- 單 token forward（IO 版）：模型已 `toIrIO` 時 matvec 走 ir FFI
 （macOS MPS / Linux CPU shim，f32 運算）；未轉 ir 時退回純 Lean。
 注意 ir 路徑的 f32 累加與純路徑 f64 有 ~1e-5 級 logits 差異，
 greedy 近乎平手時可能選到不同 token（實測見 LlmCheck）。 -/

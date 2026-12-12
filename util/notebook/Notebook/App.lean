@@ -379,10 +379,10 @@ partial def renderElement : Element → String
 
 private def pageCss : String := "
 :root{--fg:#1a1a2e;--muted:#6b7280;--accent:#4C72B0;--border:#e5e7eb;--bg:#ffffff;--side:#f7f8fa}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Segoe UI','Noto Sans TC',sans-serif;color:var(--fg);background:var(--bg)}
-.nb-layout{display:flex;min-height:100vh}
-.nb-sidebar{width:300px;flex:0 0 300px;background:var(--side);border-right:1px solid var(--border);padding:24px 20px}
-.nb-main{flex:1;max-width:900px;margin:0 auto;padding:32px 40px}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;font-family:-apple-system,'Segoe UI','Noto Sans TC',sans-serif;color:var(--fg);background:var(--bg)}
+.nb-layout{display:flex;height:100vh;height:100dvh}
+.nb-sidebar{width:300px;flex:0 0 300px;height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--side);border-right:1px solid var(--border);padding:24px 20px}
+.nb-main{flex:1;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain;max-width:900px;margin:0 auto;padding:32px 40px}
 .nb-title{font-size:2rem;margin:0 0 16px}h2{margin:28px 0 10px}h3{margin:20px 0 8px}
 p{line-height:1.6}hr{border:none;border-top:1px solid var(--border);margin:24px 0}
 .nb-widget{margin:14px 0}.nb-widget label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:6px}
@@ -406,11 +406,34 @@ p{line-height:1.6}hr{border:none;border-top:1px solid var(--border);margin:24px 
 .nb-code{background:#f3f4f6;border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:.9rem}
 .nb-columns{display:flex;gap:24px}.nb-col{flex:1;min-width:0}
 code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
-@media(max-width:760px){.nb-layout{flex-direction:column}.nb-sidebar{width:auto;flex:none;border-right:none;border-bottom:1px solid var(--border)}}
+@media(max-width:760px){body{overflow:auto}.nb-layout{flex-direction:column;height:auto}.nb-sidebar{width:auto;flex:none;height:auto;overflow-y:visible;border-right:none;border-bottom:1px solid var(--border)}.nb-main{height:auto;overflow-y:visible}}
 "
 
 private def pageJs : String := "
-function nbSubmit(el){var f=el.form;if(f){f.requestSubmit();}}
+function nbSaveScroll(){
+  try{
+    var s=document.querySelector('.nb-sidebar'),m=document.querySelector('.nb-main');
+    if(s)sessionStorage.setItem('nb-scroll-sidebar',s.scrollTop);
+    if(m)sessionStorage.setItem('nb-scroll-main',m.scrollTop);
+    var a=document.activeElement;
+    if(a&&a.id)sessionStorage.setItem('nb-focus',a.id);
+  }catch(e){}
+}
+function nbRestoreScroll(){
+  try{
+    var s=document.querySelector('.nb-sidebar'),m=document.querySelector('.nb-main');
+    var sv=sessionStorage.getItem('nb-scroll-sidebar'),mv=sessionStorage.getItem('nb-scroll-main');
+    if(s&&sv!==null)s.scrollTop=parseFloat(sv);
+    if(m&&mv!==null)m.scrollTop=parseFloat(mv);
+    var fid=sessionStorage.getItem('nb-focus');
+    if(fid){var el=document.getElementById(fid);
+      if(el&&el.type==='range')el.focus({preventScroll:true});}
+  }catch(e){}
+}
+function nbSubmit(el){nbSaveScroll();var f=el.form;if(f){f.requestSubmit();}}
+document.addEventListener('submit',nbSaveScroll,true);
+nbRestoreScroll();
+requestAnimationFrame(nbRestoreScroll);
 "
 
 /-- 整頁 HTML（自包含，零外部資源）。 -/

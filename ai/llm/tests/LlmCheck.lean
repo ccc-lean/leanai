@@ -178,7 +178,7 @@ def main : IO UInt32 := do
     (igen == #[504, 3575, 282, 4649, 314, 7042, 30] && istop == some imEndId &&
      tok.decode igen == "The capital of France is Paris."))
   -- ir 後端（L4 後階段）：dequantize + matmul FFI，greedy 與純路徑一致
-  let irModel := model.toIr
+  let irModel ← model.toIrIO
   results := results.push (← check "ir weights byte size ~536MB"
     (match irModel.ir with
      | some ir => Model.irByteSize ir > 500000000 && Model.irByteSize ir < 560000000
@@ -206,6 +206,7 @@ def main : IO UInt32 := do
       irCache := c
   results := results.push (← check "ir greedy 8 tokens == pure/Python"
     (irGen == #[260, 3575, 282, 260, 1798, 30, 198, 198]))
+  irModel.freeIr
   let passed := results.filter id |>.size
   IO.println s!"{passed}/{results.size} checks passed"
   return if passed == results.size then 0 else 1

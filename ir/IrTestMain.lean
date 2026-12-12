@@ -89,7 +89,14 @@ def main (args : List String) : IO UInt32 :=
         let d := Float.abs (p.1 - p.2)
         if d > acc then d else acc) 0.0
       IO.println s!"  matmul max error: {maxErr}"
-      results := results.push (← check s!"MPS GPU matmul 正確性（max err < 1.0）" (maxErr < 1.0))
+      -- persistent buffer handle（roadmap8 #1）：上傳一次、matmul 兩次、釋放
+      let buf ← IR.Mps.Buffer.create abBytes
+      let bufOut1 ← buf.matmul bbBytes m m m
+      let bufOut2 ← buf.matmul bbBytes m m m
+      buf.free
+      let bufOk := bufOut1 == gpuOut && bufOut2 == gpuOut
+      IO.println s!"  buffer handle matmul 與直接 matmul 一致: {bufOk}"
+      results := results.push (← check s!"MPS GPU matmul 正確性（max err < 1.0，含 buffer handle）" (maxErr < 1.0 && bufOk))
     catch e =>
       IO.println s!"  MPS matmul 不可用：{e}"
       results := results.push (← check "MPS GPU matmul（不可用，略過）" true)

@@ -11,6 +11,6 @@ rm -f "$CPU_DIR/build/libleanai_ir_cpu.a"
 ar rcs "$CPU_DIR/build/libleanai_ir_cpu.a" "$CPU_DIR/build/leanai_ir_cpu.o"
 echo "built: cpu/build/libleanai_ir_cpu.a"
 # 清除使用 ir 的執行檔（強制重連結，與 ir/build.sh 相同作法）
-for exe in irtest irnntest irnndemo irnnmnist irnngpt irnnconnect4 world_ppo videomlp; do
+for exe in irtest irnntest irnndemo irnnmnist irnngpt irnnconnect4 world_ppo videomlp llm; do
   rm -f "$CPU_DIR/../../.lake/build/bin/$exe"
 done

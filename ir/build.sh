@@ -26,5 +26,5 @@ echo "built: rs/target/release/libleanai_ir.a"
 sh "$IR_DIR/metal/build.sh"
 
 # ── 清除使用 ir 的執行檔（強制重連結）──
-rm -f "$IR_DIR/../.lake/build/bin/irtest"
+rm -f "$IR_DIR/../.lake/build/bin/irtest" "$IR_DIR/../.lake/build/bin/irnntest" "$IR_DIR/../.lake/build/bin/llm"
 echo "── 全部後端建置完成 ──"

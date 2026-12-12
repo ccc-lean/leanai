@@ -52,6 +52,7 @@ lean_lib Office where srcDir := "util/office"
 lean_lib Anim where srcDir := "sci/anim"
 lean_lib Notebook where srcDir := "util/notebook"
 lean_lib LLM where srcDir := "ai/llm"
+lean_lib Prover where srcDir := "ai/prover"
 -- 符號計算相關（皆位於 sci/sym/，模組根為各 lib 名同名檔案）
 lean_lib DE where srcDir := "sci/sym"
 lean_lib GR where srcDir := "sci/sym"
@@ -66,6 +67,16 @@ lean_exe notebookdemo where
   root := `examples.MlDemo
   srcDir := "util/notebook"
   moreLinkArgs := tlsLinkArgs
+
+lean_exe colabdemo where
+  root := `examples.ColabDemo
+  srcDir := "util/notebook"
+  moreLinkArgs := tlsLinkArgs
+
+lean_exe colabkernel where
+  root := `examples.ColabKernel
+  srcDir := "util/notebook"
+  supportInterpreter := true
 
 lean_exe gpt where
   root := `GptMain

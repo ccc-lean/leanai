@@ -254,10 +254,12 @@ def main (args : List String) : IO UInt32 :=
     let dir : System.FilePath := o.weights
     let t0 ← IO.monoMsNow
     let model0 ← Model.load dir
-    let model := if o.backend == .ir then model0.toIr else model0
+    let model ← if o.backend == .ir then model0.toIrIO else pure model0
     let tok ← HFTokenizer.load (dir / "tokenizer.json")
     let t1 ← IO.monoMsNow
     IO.eprintln s!"loaded {o.weights} in {t1 - t0} ms \
       (layers {model.config.numLayers}, vocab {model.config.vocabSize}, \
       eos {model.config.eosTokenId}, backend {repr o.backend})"
-    if o.chat then runChat o model tok else runSingle o model tok
+    let rc ← if o.chat then runChat o model tok else runSingle o model tok
+    model.freeIr
+    return rc
