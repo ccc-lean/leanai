@@ -4,7 +4,7 @@
 
 A probability and statistics library implemented in Lean 4, with function names and parameters aligned as closely as possible with R's API. So far it includes descriptive statistics, `d/p/q/r` functions for many continuous and discrete distributions (normal, t, chi-squared, F, exponential, uniform, gamma, Beta, Weibull, logistic, Cauchy, binomial, Poisson, geometric, negative binomial), and `t.test` (one-sample, two-sample, Welch, equal-variance, paired, with three alternative hypotheses).
 
-rstat depends on `tensor` (matrix operations, used by the forthcoming `lm`, PCA, etc.); the statistical data themselves are plain `Array Float`. For random numbers and sampling, see `Lib.Rng` in the `lib` package (PCG32, reproducible via `setSeed`). For feature scaling, see `RStat.Scaler` (moved over from ml).
+rstat depends on `tensor` (matrix operations, used by the forthcoming `lm`, PCA, etc.); the statistical data themselves are plain `Array Float`. For random numbers and sampling, see `Lib.Rng` in the `lib` package (PCG32, reproducible via `setSeed`). For feature scaling, see `Data.Scaler` in `data/` (`RStat.StandardScaler` remains as a compat alias).
 
 ## Requirements
 
@@ -23,7 +23,7 @@ rstat/
 │   ├── Format.lean            # number formatting (similar to R's format, format.pval)
 │   ├── Htest.lean             # htest structure, R-style output, t.test
 │   ├── Dist.lean              # d/p/q/r functions for various continuous and discrete distributions (R-style)
-│   ├── Scaler.lean            # StandardScaler, MinMaxScaler (moved over from ml; RNG in the lib package)
+│   ├── Scaler.lean            # compat alias to Data.Scaler (in data/)
 ├── Demo.lean                  # usage examples
 └── tests/
     ├── Check.lean             # prints high-precision reference values on the Lean side

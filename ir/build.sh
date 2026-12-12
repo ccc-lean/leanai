@@ -1,7 +1,15 @@
 #!/bin/sh
-# 建置 ir 的所有後端（Cranelift CPU JIT + Metal MPS GPU）
+# 建置 ir 的所有後端
+#   macOS：Cranelift CPU JIT + Metal MPS GPU（原有路徑，不變）
+#   非 macOS（如 Linux）：ir/cpu 純 C CPU 後端（相同 FFI 符號）
 set -e
 IR_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+if [ "$(uname)" != "Darwin" ]; then
+  sh "$IR_DIR/cpu/build.sh"
+  echo "── CPU 後端建置完成 ──"
+  exit 0
+fi
 
 # ── Cranelift CPU JIT ──
 cd "$IR_DIR/rs"

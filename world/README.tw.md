@@ -111,7 +111,7 @@ lake exe world_ppo --selftest                                      # 梯度檢�
 
 ### 存檔
 
-`--save 路徑` 指定存檔位置，預設為目前目錄下的 `<環境>_ppo.bin`，例如 `cartpole_ppo.bin`。訓練每分鐘與結束時各存一次，因此中斷後可用 `--resume` 接續。評估與播放讀取同一個檔案。
+`--save 路徑` 指定存檔位置，預設為 `model/weights/<環境>_ppo.bin`，例如 `model/weights/cartpole_ppo.bin`。PPO 訓練程式在 `model/ppo/`，環境本體留在 `world/`。訓練每分鐘與結束時各存一次，因此中斷後可用 `--resume` 接續。評估與播放讀取同一個檔案。
 
 ```bash
 lake exe world_ppo --env Walker2d-v5 --minutes 30                  # 第一次訓練

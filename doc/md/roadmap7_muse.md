@@ -3,7 +3,7 @@
 接續 [`roadmap1_tensor.md`](roadmap1_tensor.md) 至 [`roadmap6_ir.md`](roadmap6_ir.md)。
 前六份藍圖是逐一套件補完（tensor → rstat → rplot → ml → nn → ir）；
 本藍圖換一個角度：以 **Python 生態的覆蓋面**為座標，盤點 leanai 還缺什麼、
-先補什麼。狀態：**提案，待確認後再執行**（2026-12-12）。
+先補什麼。狀態：**已確認，執行中**（2026-12-12 確認 R1–R5）。
 
 ## 定位
 
@@ -29,8 +29,8 @@ leanai 的目標不是證明數學，而是做一門通用語言的完整工具�
 | Prolog/CLIPS | `expert`（→ `model/expert`） | 貝氏網路 | `pexpert`（→ `model/pexpert`） |
 | sympy | `sym` | PyMC | `mc`（→ `model/mc`） |
 
-（→ 表示 2026-12-12 已確認的重構：模型相關集中 `model/`、資料與資料程式集中 `data/`、
-語料集中 `data/corpus/`；本藍圖的新項目直接落在重構後的佈局上。）
+（2026-12-12 重構已執行：模型相關集中 `model/`、資料與資料程式集中 `data/`、
+語料集中 `data/corpus/`。）
 
 已查證的缺口（全樹 grep 無 `dataframe`/`regex`/`datetime` 模組）：
 pandas、BeautifulSoup、networkx、datetime、regex、pathlib、typer/rich、
@@ -49,24 +49,24 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 ## 第一類：補 Python 日常主力缺口
 
-### 1. DataFrame（pandas）— 規模 M，優先級最高
+### 1. DataFrame（pandas）— 規模 M，優先級最高 ✅ 已完成（2026-12-12，`data/Data/DataFrame.lean`，45/45 測試、與 pandas 對照）
 
 - **內容**：有欄位名與型別的表格；CSV/TSV 讀寫；選欄、filter、排序；
   groupby 聚合（sum/mean/count）；merge/join；describe 統計摘要；缺值處理。
 - **落點**：`data/Data/DataFrame.lean`（`Data` lib），與 `data/mnist/`、
   `data/corpus/` 同住；欄位底層用 `tensor` NDArray 或型別化欄位（`Column α`）。
 - **接點**：rstat（統計）、ml（特徵輸入）、rplot（直接繪圖）、
-  `ML.Datasets`（iris 等直接回傳 DataFrame）。
+  `Data.Datasets`（iris 等；回傳 DataFrame 為後續工作）。
 - **驗收**：讀 iris CSV → groupby 物種求平均 → rplot 出圖，全程 Lean；
   結果與 pandas 對照一致。
 - **理由**：Python 使用者每天摸的就是它，是目前最大的覆蓋缺口；
   且與 `data/` 重構天然契合。
 
-### 2. HTML 解析（BeautifulSoup）— 規模 M
+### 2. HTML 解析（BeautifulSoup）— 規模 M ✅ 已完成（2026-12-12，`web/Web/Html.lean`，55/55 測試、與 BeautifulSoup 對照）
 
 - **內容**：HTML parser（容錯）、DOM 樹、CSS selector（tag/class/id/後代）、
   文字/屬性擷取。
-- **落點**：`web/Web/Html.lean` 或獨立 `html/` lib（待確認）。
+- **落點**：`web/Web/Html.lean`（已完成）。
 - **接點**：`web` 爬蟲抓回來直接解析；`agent` 的 web 工具受益。
 - **驗收**：抓一個真實網頁、selector 擷取標題列表，與 BeautifulSoup 結果對照。
 
@@ -83,8 +83,8 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **datetime**：日期時間型別、格式化/解析、時區（先 UTC+固定偏移）、
   timedelta 運算。落點 `lib/Lib/DateTime.lean`。
-- **regex**：比照 db/web 模式用 Rust 後端（`regex` crate）或純 Lean 引擎；
-  find/match/replace/split。落點 `lib/Lib/Regex.lean`。 (=> 決定用純 Lean 引擎)
+- **regex**：**純 Lean 引擎**（R3 已確認，零相依）；
+  find/match/replace/split。落點 `lib/Lib/Regex.lean`。
 - **pathlib**：路徑操作、glob、目錄遍歷、暫存檔。落點 `lib/Lib/Path.lean`。
 - **驗收**：各附 demo 與 Python 對照案例；regex 與 Python `re` 對照一組 pattern。
 
@@ -101,7 +101,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：xlsx 讀寫（zip+XML，`Lib.Zip` 已有）；PDF 直接產生
   （文字、表格、嵌入 rplot 圖）。
-- **落點**：`office/` 新 lib 或併入 `tex/`（待確認）。
+- **落點**：`office/` 新 lib（R2 已確認）。
 - **接點**：DataFrame 匯出 Excel、rplot 匯出 PDF 報告。
 - **驗收**：DataFrame → xlsx → Python openpyxl 讀回一致；
   產生一份含圖表的 PDF 報告。
@@ -120,8 +120,8 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 ### 8. LLM 推論（llama.cpp 式）— 規模 L
 
 - **內容**：safetensors 讀取；Transformer 推論（KV cache、取樣策略）；
-  載入小型公開權重（如 GPT-2 級）生成文字。
-- **落點**：`model/` 下新子套件（與 lean-lm 相鄰：lean-lm 訓練、它推論）。
+  載入 0.1B 級公開權重（R4 已確認）生成文字。
+- **落點**：`model/` 下新子套件（與 lm 相鄰：lm 訓練、它推論）。
 - **接點**：`irnn` 加速後端（MPS/CPU）、`nn` 的 `.pt` 存取經驗、BPE tokenizer（下項）。
 - **驗收**：載入公開小模型權重，給提示生成連貫文字；與 Python transformers
   同權重輸出對照（greedy 解碼應一致）。
@@ -130,7 +130,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：BPE 訓練與編解碼、詞彙表存取、簡單斷詞/停用詞工具。
 - **落點**：`data/Data/Tokenizer.lean`（語料在 `data/corpus/`）。
-- **接點**：lean-lm 從字元級升級子詞級；LLM 推論的前置。
+- **接點**：lm 從字元級升級子詞級；LLM 推論的前置。
 - **驗收**：在 `data/corpus/` 語料上訓練 BPE，編解碼往返一致，
   壓縮率報告。
 
@@ -144,7 +144,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 ## 第三類：Lean 獨有優勢
 
-### 11. 形狀型別 Tensor — 規模 M（概念驗證）→ L（完整）
+### 11. 形狀型別 Tensor — 規模 L（完整版，R5 已確認直接規劃完整版）
 
 - **內容**：`Tensor (n × m)` 把維度寫進型別；matmul、transpose、broadcast
   只有維度相容才編譯得過；執行期仍走現有 NDArray/ir 後端。
@@ -164,26 +164,28 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 - **內容**：`#test` 指令/屬性：編譯時跑測試、失敗即編譯錯誤；
   參數化案例、與現有 tests/Check.lean 並存。
-- **驗收**：ml/nn 測試遷移一組示範；故意改錯一處示範編譯失敗。
+- **驗收**：model/ml/nn 測試遷移一組示範；故意改錯一處示範編譯失敗。
 
 ## 階段規劃（建議順序）
 
 | 階段 | 內容 | 理由 |
 |---|---|---|
-| 0 | `model/`+`data/` 重構（已確認，執行中） | 新項目落點先就緒 |
+| 0 | `model/`+`data/` 重構 ✅ 已完成 | 新項目落點先就緒 |
 | 1 | DataFrame（#1）+ datetime/pathlib（#4 部分） | 補最大缺口；配合 data/ |
-| 2 | 形狀型別 Tensor 概念驗證（#11）+ 編譯期測試（#13） | 建立差異化，成本低 |
+| 2 | 形狀型別 Tensor 完整版（#11，先出完整設計）+ 編譯期測試（#13） | 建立差異化 |
 | 3 | CLI+rich（#5）、HTML 解析（#2）、圖演算法（#3） | 日常工具補齊 |
-| 4 | BPE tokenizer（#9）→ LLM 推論（#8） | lean-lm 升級路線 |
+| 4 | BPE tokenizer（#9）→ LLM 推論（#8） | lm 升級路線 |
 | 5 | Notebook/Streamlit（#7）、數學動畫（#10）、Excel/PDF（#6）、regex（#4） | 旗艦展示與辦公室自動化 |
 | 全程 | 可驗證函式庫（#12）隨項目附帶 | 差異化累積 |
 
-## 待確認決策
+## 已確認決策（2026-12-12）
 
-- **R1**：階段順序是否照上表，或有想先做的項目？
-- **R2**：HTML 解析放 `web/` 內還是獨立 lib？Excel/PDF 放新 `office/` 還是併入 `tex/`？
-- **R3**：regex 用 Rust 後端（快、需 cargo）還是純 Lean 引擎（慢、零相依）？
-- **R4**：LLM 推論的目標模型等級（GPT-2 級先行，或直接挑戰更大）？
-- **R5**：形狀型別 Tensor 先做概念驗證（MLP 示範）還是直接規劃完整版？
+- **R1**：階段順序照上表。
+- **R2**：HTML 解析放 `web/` 內（`Web.Html`，已完成）；Excel/PDF 放新 `office/` lib。
+- **R3**：regex 用**純 Lean 引擎**（零相依，不用 Rust 後端）。
+- **R4**：LLM 推論目標 **0.1B 級**（約 100M 參數，如 SmolLM2-135M 級距）。
+- **R5**：形狀型別 Tensor **直接規劃完整版**（不做僅概念驗證；先出完整設計再實作）。
 
-回覆「照建議」或逐項調整後，再依確認的階段逐項實作、驗證、同步回 Mac。
+進度：#1 DataFrame ✅（2026-12-12，45/45 測試、與 pandas 對照差 4.05e-11）、
+#2 HTML 解析 ✅（2026-12-12，55/55 測試、HN 擷取與 BeautifulSoup 逐字相同）。
+`model/`+`data/` 重構執行中（階段 0）。

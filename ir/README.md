@@ -56,4 +56,4 @@ def g : Graph :=
 #eval g.toLLVM                                            -- .ll 文字
 ```
 
-For neural networks built on these backends, see [`irnn/`](../irnn/README.md).
+For neural networks built on these backends, see [`model/irnn/`](../model/irnn/README.md).

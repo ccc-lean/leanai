@@ -57,4 +57,4 @@ def g : Graph :=
 #eval g.toLLVM                                            -- .ll 文字
 ```
 
-要建構在這些後端上的神經網路，請見 [`irnn/`](../irnn/README.md)。
+要建構在這些後端上的神經網路，請見 [`model/irnn/`](../model/irnn/README.md)。

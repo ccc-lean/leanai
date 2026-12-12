@@ -4,7 +4,7 @@
 
 以 Lean 4 實作的機率與統計函式庫，函式名稱與參數盡量對齊 R 的 API。目前已完成描述統計、多種連續與離散分佈的 `d/p/q/r` 函數（常態、t、卡方、F、指數、均勻、伽瑪、Beta、魏伯、洛吉斯、柯西、二項、卜瓦松、幾何、負二項）、以及 `t.test`（單樣本、雙樣本、Welch、等變異、成對，三種對立假設）。
 
-rstat 依賴 `tensor`（矩陣運算，供後續的 `lm`、PCA 等使用），統計資料本身直接使用 `Array Float`。亂數與抽樣見 `lib` 套件的 `Lib.Rng`（PCG32，`setSeed` 可重現），特徵縮放見 `RStat.Scaler`（自 ml 搬入）。
+rstat 依賴 `tensor`（矩陣運算，供後續的 `lm`、PCA 等使用），統計資料本身直接使用 `Array Float`。亂數與抽樣見 `lib` 套件的 `Lib.Rng`（PCG32，`setSeed` 可重現），特徵縮放見 `data/` 的 `Data.Scaler`（`RStat.StandardScaler` 保留相容別名）。
 
 ## 環境需求
 
@@ -23,7 +23,7 @@ rstat/
 │   ├── Format.lean            # 數字格式化（類似 R 的 format、format.pval）
 │   ├── Htest.lean             # htest 結構、R 風格輸出、t.test
 │   ├── Dist.lean              # 各種連續與離散分佈的 d/p/q/r 函數（R 風格）
-│   ├── Scaler.lean            # StandardScaler、MinMaxScaler（自 ml 搬入；亂數在 lib 套件）
+│   ├── Scaler.lean            # Data.Scaler（在 data/）的相容別名
 ├── Demo.lean                  # 使用範例
 └── tests/
     ├── Check.lean             # 輸出 Lean 端的高精度數值
