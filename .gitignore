@@ -7,6 +7,10 @@ target/
 *.bin
 *.pt
 *.zip
+*.olean
+*.ilean
+*.o
+*.a
 
 # 金鑰只透過環境變數使用
 .env
@@ -19,6 +23,7 @@ ir/mlr/
 ir/metal/build/
 ir/rs/build/
 ir/rs/target/
+ir/cpu/build/
 irnn-gpt.bin
 
 # gui 原生建置產物
@@ -27,3 +32,15 @@ gui/native/build/
 
 # ffmpeg 原生建置產物
 ffmpeg/build/
+
+# MNIST 資料檔（sh data/mnist/download.sh 下載，不進 git）
+data/mnist/train-images-idx3-ubyte
+data/mnist/train-labels-idx1-ubyte
+data/mnist/t10k-images-idx3-ubyte
+data/mnist/t10k-labels-idx1-ubyte
+data/mnist/*.gz
+
+# 其他原生後端建置產物
+db/rs/target/
+web/tls/target/
+web/tls/build/
