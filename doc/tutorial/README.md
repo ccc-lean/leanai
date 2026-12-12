@@ -21,6 +21,8 @@
 | 深度學習 | [00](00-getting-started.md) → [01](01-tensor.md) → [05](05-nn.md) → [06](06-irnn.md) → [07](07-ai.md) | 想訓練/推論神經網路與小語言模型 |
 | 應用開發 | [00](00-getting-started.md) → [08](08-web-html.md) → [09](09-db.md) → [12](12-gui-image-ffmpeg.md) → [13](13-agent.md) | 想寫網頁、資料庫、桌面與影音程式 |
 | 演算法與推理 | [10](10-graph.md) → [11](11-world.md) → [14](14-expert-sym.md) → [15](15-ir.md) | 對圖、強化學習、專家系統、編譯器有興趣 |
+| 工具與呈現 | [16](16-cli.md) → [17](17-office.md) → [18](18-notebook.md) → [19](19-anim.md) | 想做 CLI、Excel/PDF、互動頁面、數學動畫 |
+| 進階 AI | [20](20-llm.md) → [21](21-typed-tensor.md) | 想跑公開 LLM 權重、把形狀寫進型別 |
 
 ## 章節總覽
 
@@ -42,6 +44,12 @@
 | [13 程式助理](13-agent.md) | LLM agent | Claude Code / opencode | 設定金鑰、用工具完成程式任務 |
 | [14 專家與符號](14-expert-sym.md) | 專家系統、貝氏網路、符號計算 | Prolog / pgmpy / sympy | 規則推理、機率推論、符號微分 |
 | [15 IR 後端](15-ir.md) | 張量圖編譯器 | XLA / TVM（精簡） | 理解圖優化與三種後端 |
+| [16 CLI 與終端機 UI](16-cli.md) | 宣告式 CLI、表格/進度條 | typer + rich | 子命令、型別化選項、自動 help、終端機排版 |
+| [17 Excel 與 PDF](17-office.md) | .xlsx 讀寫、PDF 產生 | openpyxl / reportlab | DataFrame ↔ Excel、含圖表的 PDF 報告 |
+| [18 互動式資料應用](18-notebook.md) | Streamlit 式資料頁面 | Streamlit | widget 控制參數、即時重算的 ML 遊樂場 |
+| [19 數學動畫](19-anim.md) | 場景、時間軸、動畫 SVG/mp4 | manim | 把數學概念做成動畫 |
+| [20 LLM 推論](20-llm.md) | safetensors、tokenizer、KV cache | llama.cpp / transformers | 跑 SmolLM2-135M 公開權重生成文字 |
+| [21 形狀型別 Tensor](21-typed-tensor.md) | 形狀寫進型別 | （Lean 獨有） | 維度接錯編譯期就擋下、形狀版 MLP/GPT |
 | [附錄速查](appendix-cheatsheet.md) | 指令、路徑、疑難排解 | — | 忘記指令時查這裡 |
 
 ## 目錄佈局地圖
@@ -56,6 +64,7 @@ leanai/
 │   ├── expert/ pexpert/ mc/   # 專家系統 / 貝氏網路 / 機率建模
 │   ├── agent/ game/ ppo/      # 程式助理 / 五子棋 / PPO 訓練
 │   ├── lm/               # 學 Lean 的小語言模型（獨立套件）
+│   ├── llm/              # LLM 推論（SmolLM2 權重在 llm/weights/，不進 git）
 │   └── weights/               # 訓練好的權重 .bin
 ├── data/             # 資料檔與資料程式集中區（Data 函式庫）
 │   ├── Data/                  # DataFrame、MNIST 載入、Text、Datasets…
@@ -65,6 +74,8 @@ leanai/
 ├── web/ db/ crypto/ lib/      # 網頁 / 資料庫 / 雜湊 / 通用工具
 ├── graph/ world/ ir/          # 圖演算法 / RL 環境 / 編譯後端
 ├── gui/ image/ ffmpeg/        # 桌面 / 影像 / 影音
+├── cli/ office/               # 命令列 UI / Excel+PDF
+├── notebook/ anim/            # Streamlit 式資料應用 / 數學動畫
 └── sym/ ct/ tex/              # 符號計算 / 計算理論 / TeX
 ```
 
