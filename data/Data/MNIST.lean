@@ -3,7 +3,7 @@ import Tensor.Core
 /-! # Data.MNIST：MNIST IDX 資料載入與批次建立
 
 原 `NN.MNIST` / `IRNN.MNIST` 中重複的 loader 統一抽到這裡；
-模型定義留在 `model/nn`、`model/irnn`。資料檔在 `data/mnist/`
+模型定義留在 `ai/nn`、`ai/irnn`。資料檔在 `data/mnist/`
 （.gitignore 忽略，`sh data/mnist/download.sh` 下載）。 -/
 
 namespace Data

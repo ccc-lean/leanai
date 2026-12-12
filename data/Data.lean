@@ -4,6 +4,7 @@ import Data.MNIST
 import Data.Datasets
 import Data.Preprocess
 import Data.Scaler
+import Data.Tokenizer
 
 /-! # Data 函式庫入口
 
@@ -17,5 +18,6 @@ import Data.Scaler
 - `Data.Datasets`：內嵌資料集與合成資料產生器（原 ML.Datasets）
 - `Data.Preprocess`：trainTestSplit / polyFeatures（原 ML.Preprocess）
 - `Data.Scaler`：StandardScaler / MinMaxScaler（原 RStat.Scaler，保留相容別名）
+- `Data.Tokenizer`：byte-level BPE tokenizer（訓練/編解碼/merges 存取，roadmap7 #9）
 
 相依方向：Data 只依賴 Tensor / Lib，不依賴任何模型函式庫。 -/
