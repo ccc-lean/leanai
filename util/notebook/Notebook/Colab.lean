@@ -1,4 +1,5 @@
 import Web.App
+import Web.Framework
 import Web.Http
 import Lean.Data.Json
 import Notebook.App
@@ -300,10 +301,40 @@ def sourceLines (s : String) : Json :=
     Json.arr (lines.toArray.mapIdx fun i l =>
       Json.str (if i + 1 < lines.length then l ++ "\n" else l))
 
+/-- 抽出 `<!--rplot-i:start-->...<!--rplot-i:end-->` 互動圖區塊
+    （`RPlot.Plot.toHtml` 的標記），回傳（前文, 區塊含標記, 後文）。 -/
+def extractRplotHtml (s : String) : Option (String × String × String) :=
+  match s.splitOn "<!--rplot-i:start-->" with
+  | before :: rest =>
+    if rest.isEmpty then none
+    else
+      let joined := "<!--rplot-i:start-->".intercalate rest
+      match joined.splitOn "<!--rplot-i:end-->" with
+      | body :: after =>
+        if after.isEmpty then none
+        else some (before,
+          "<!--rplot-i:start-->" ++ body ++ "<!--rplot-i:end-->",
+          "<!--rplot-i:end-->".intercalate after)
+      | [] => none
+  | [] => none
+
 private def cellOutputsJson (c : ColabCell) : Json := Id.run do
   let mut outs : Array Json := #[]
   if !c.outText.isEmpty then
-    -- 輸出含 SVG 時以 display_data 匯出（Jupyter/Colab 可直接顯示圖）。
+    -- 輸出含互動圖/SVG 時以 display_data 匯出（text/html）。
+    -- 注意：Jupyter 可能剝除 script，屆時只剩片段內的靜態 SVG fallback。
+    match extractRplotHtml c.outText with
+    | some (before, block, after) =>
+      if !(trimS before).isEmpty then
+        outs := outs.push (streamJson before)
+      outs := outs.push (Json.mkObj [
+        ("output_type", Json.str "display_data"),
+        ("data", Json.mkObj [("text/html", Json.str block),
+                              ("text/plain", Json.str "<interactive plot>")]),
+        ("metadata", Json.mkObj [])])
+      if !(trimS after).isEmpty then
+        outs := outs.push (streamJson after)
+    | none =>
     match extractSvg c.outText with
     | some (before, svg, after) =>
       if !(trimS before).isEmpty then
@@ -657,9 +688,32 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 "
 
+/-- cell 輸出渲染：互動圖（rplot 標記區塊）與靜態 SVG 以 HTML 原樣嵌入，
+    其餘文字跳脫後以 `<pre>` 顯示（圖前後的文字不再被當 HTML）。 -/
 private def renderOutput (c : ColabCell) : String :=
+  let pre (t : String) : String :=
+    if (trimS t).isEmpty then ""
+    else "<pre>" ++ escapeHtml t ++ "</pre>"
+  -- 多張互動圖：逐段切出標記區塊原樣嵌入，段間文字跳脫
+  let renderMixed : String → String := fun t0 => Id.run do
+    let mut rest := t0
+    let mut acc := ""
+    let mut fuel := 64
+    while fuel > 0 do
+      fuel := fuel - 1
+      match extractRplotHtml rest with
+      | some (before, block, after) =>
+        acc := acc ++ pre before ++ block
+        rest := after
+      | none =>
+        acc := acc ++ pre rest
+        rest := ""
+        fuel := 0
+    return acc
   let outHtml :=
     if c.outText.isEmpty then ""
+    else if (extractRplotHtml c.outText).isSome then
+      "<div class=\"out\">" ++ renderMixed c.outText ++ "</div>"
     else if (c.outText.splitOn "<svg").length > 1 then
       "<div class=\"out\">" ++ c.outText ++ "</div>"
     else
@@ -865,7 +919,8 @@ def serveColab (port : Nat) (root : String := ".")
       | .ok doc' => state.set (doc', name); page s!"已匯入 {name}"
       | .error e => state.set (doc, path); page s!"匯入解析失敗：{e}"
     | _ => state.set (doc, path); page
-  let webApp := Web.App.empty
+  -- 路由走 Web.Framework 門面（roadmap8 #8 的第一個使用者）
+  let webApp := (Web.Framework.new "leanai colab" "1.0.0")
     |>.get "/" (fun _ => page)
     |>.post "/" postHandler
     |>.get "/export.ipynb" (fun _ => do

@@ -27,6 +27,13 @@ instance : FromParam Int where
     | some n => .ok n
     | none => .error s!"'{s}' is not an integer"
 
+instance : FromParam Float where
+  fromParam s :=
+    -- Float.ofScientific? 不存在；以 JSON 數字解析借道（拒絕 NaN/Infinity 字面）
+    match Lean.Json.parse s with
+    | .ok (.num n) => .ok n.toFloat
+    | _ => .error s!"'{s}' is not a number"
+
 instance : FromParam Bool where
   fromParam s :=
     match s.toLower with

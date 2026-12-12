@@ -158,20 +158,20 @@ def apiDocs : Array RouteDoc :=
   #[ { method := "GET", pattern := "/api/messages", op := {
          summary := some "留言列表（游標分頁）",
          tags := #["messages"],
-         parameters := #[ { name := "limit", required := false, schema := toJson "integer",
+         parameters := #[ { name := "limit", required := false, schema := Json.mkObj [("type", toJson "integer")],
                             description := some "每頁筆數（1 到 200，預設 50）" },
-                           { name := "before", required := false, schema := toJson "integer",
+                           { name := "before", required := false, schema := Json.mkObj [("type", toJson "integer")],
                              description := some "游標：只取 id 小於此值的留言" } ],
          responses := #[ (200, { description := "留言列表",
                                  schema := some (Json.mkObj [("type", toJson "object"),
-                                   ("properties", Json.mkObj [("items", toJson "array"),
-                                     ("hasMore", toJson "boolean"), ("nextBefore", toJson "integer")])]) }) ] } },
+                                   ("properties", Json.mkObj [("items", Json.mkObj [("type", toJson "array")]),
+                                     ("hasMore", Json.mkObj [("type", toJson "boolean")]), ("nextBefore", Json.mkObj [("type", toJson "integer")])])]) }) ] } },
      { method := "POST", pattern := "/api/messages", op := {
          summary := some "新增留言",
          tags := #["messages"],
          requestBody := some ("application/json", Json.mkObj [("type", toJson "object"),
            ("required", toJson #["author", "text"]),
-           ("properties", Json.mkObj [("author", toJson "string"), ("text", toJson "string")])]),
+           ("properties", Json.mkObj [("author", Json.mkObj [("type", toJson "string")]), ("text", Json.mkObj [("type", toJson "string")])])]),
          responses := #[ (201, { description := "已建立，回傳新留言的 id" }),
                          (422, { description := "輸入驗證失敗（統一錯誤格式）" }) ] } } ]
 

@@ -23,6 +23,7 @@ leanai 自家的網頁框架：HTTP/1.1 伺服器（路由、中介層、靜態�
 | `Web.Client.*` | HTTP(S) 客戶端與爬蟲（`get`/`post`/`request`、重導向、逾時） |
 | `Web.Tls.Ffi` | Rust rustls 後端的 FFI（見 `tls/`） |
 | `Web.Params` | 型別化 path/query 參數 |
+| `Web.Framework` | FastAPI 式門面：`{id:int}` 型別路由 + 自動 OpenAPI/`/docs`、HTML 模板、auth 中介層、server-side session |
 
 ## 建置
 
@@ -48,8 +49,48 @@ def app : App :=
 def main : IO Unit := app.run 8080
 ```
 
-完整範例見 `examples/Demo.lean`（路由、串流、SSE、WebSocket 回顯）與
-`examples/WebApp.lean`（留言板：REST + 表單 + WebSocket 廣播 + session/CSRF）。
+完整範例見 `examples/Demo.lean`（路由、串流、SSE、WebSocket 回顯）、
+`examples/WebApp.lean`（留言板：REST + 表單 + WebSocket 廣播 + session/CSRF）與
+`examples/FrameworkDemo.lean`（框架層 CRUD + 模板 + session + auth + 自動文件；
+`lake exe frameworkdemo [port]`，需先 `sh web/tls/build.sh`）。
+
+## 框架層（Web.Framework，roadmap8 #8）
+
+FastAPI 式：路由註冊同時收集文件，型別化路徑段自動驗證（422）並進 OpenAPI。
+
+```lean
+import Web.Framework
+open Web
+
+def app : Framework :=
+  (Framework.new "todo" "1.0.0")
+  |>.use accessLog
+  |>.get "/items/{id:nat}" (fun c => do
+      let id ← c.requireParam Nat "id"
+      return Response.jsonOf (Lean.Json.mkObj [("id", Lean.toJson id)]))
+    { summary := some "取得單一項目", tags := #["items"] }
+  |>.group "/admin" (fun g => g
+      |>.use (bearerAuth (fun tok => pure (tok == "demo-token")))
+      |>.delete "/items/{id:nat}" (fun _ => pure Response.noContent))
+  |>.mountDocs   -- /openapi.json + /docs（Swagger UI）
+
+def main : IO Unit := app.run 8080
+```
+
+- 路徑段：`{id}`、`{id:int|nat|float|bool}`（進 handler 前驗證）、`{rest:path}`
+  萬用；既有 `:id`／`*rest` 亦可。群組 `group "/api" (fun g => …)` 帶 prefix
+  與群組中介層。
+- 型別化輸入：`c.requireParam`／`c.requireQuery`／`c.queryOr`／`c.body α`
+  （JSON）／`c.requireForm`，失敗一律 422 統一錯誤格式。
+- 模板：`Response.templateVars tmpl vars`，`{{var}}` 跳脫、`{{{var}}}` 原始、
+  `{{#each items}}…{{@index}}…{{/each}}`、`{{#if}}…{{else}}…{{/if}}`。
+- 中介層：`accessLog`、`recover`、`bearerAuth`／`basicAuth`／`apiKeyAuth`，
+  以及既有 CORS（`Framework.cors`）、CSRF、安全標頭、限流、結構化日誌。
+- Session 兩種：簽章 cookie（`Response.withSession`／`Ctx.session?`）與
+  server-side store（`ServerSessions`，cookie 只帶隨機 id）。
+- 測試：`Framework.dispatch` 不開 socket 直接分派；
+  `web/tests/FrameworkCheck.lean`（32 項，`lake env lean --run`）。
+- 第一個使用者：`util/notebook` 的 colab 模式路由已遷移到此門面。
 
 ## 被 leanai 其他套件使用
 
@@ -57,3 +98,4 @@ def main : IO Unit := app.run 8080
 |---|---|
 | `world`（`World.WebAnim`） | FrozenLake／CartPole 的瀏覽器動畫（HTTP + WebSocket） |
 | `agent`（`Agent.LLM`） | LLM 的 HTTPS chat completions 呼叫 |
+| `util/notebook`（colab） | cell notebook 的 HTTP 路由（`Web.Framework`） |

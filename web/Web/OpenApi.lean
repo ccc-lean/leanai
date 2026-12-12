@@ -13,7 +13,7 @@ structure Parameter where
   name : String
   location : String := "query"
   required : Bool := false
-  schema : Json := toJson "string"
+  schema : Json := Json.mkObj [("type", toJson "string")]
   description : Option String := none
 
 /-- 一個回應的描述。 -/
@@ -68,12 +68,14 @@ private def parameterJson (p : Parameter) : Json :=
 private def operationJson (pat : List String) (doc : OperationDoc) : Json := Id.run do
   let mut params : Array Json := #[]
   for seg in pat do
-    if isParamSeg seg then
+    -- 文件已提供同名 path 參數（如型別化 schema）時不重複自動產生
+    if isParamSeg seg && !doc.parameters.any
+        (fun p => p.location == "path" && p.name == paramName seg) then
       params := params.push (Json.mkObj [
         ("name", toJson (paramName seg)),
         ("in", toJson "path"),
         ("required", toJson true),
-        ("schema", toJson "string")])
+        ("schema", Json.mkObj [("type", toJson "string")])])
   for p in doc.parameters do
     params := params.push (parameterJson p)
   let responses : List (String × Json) :=

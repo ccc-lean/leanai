@@ -73,6 +73,11 @@ lean_exe colabdemo where
   srcDir := "util/notebook"
   moreLinkArgs := tlsLinkArgs
 
+lean_exe frameworkdemo where
+  root := `examples.FrameworkDemo
+  srcDir := "web"
+  moreLinkArgs := tlsLinkArgs
+
 lean_exe colabkernel where
   root := `examples.ColabKernel
   srcDir := "util/notebook"

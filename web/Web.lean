@@ -19,3 +19,4 @@ import Web.Session
 import Web.OpenApi
 import Web.Security
 import Web.Html
+import Web.Framework
