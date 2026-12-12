@@ -1,6 +1,8 @@
 import DB.Value
 import DB.Conn
 import DB.Core
+import DB.Orm
+import DB.Migration
 
 /-! # db：SQLAlchemy 風格的資料庫套件
 

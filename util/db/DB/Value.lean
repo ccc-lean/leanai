@@ -32,4 +32,12 @@ def Value.ofJson (j : Json) : Value :=
   | .str s => .text s
   | _ => .null
 
+/-- SQL 字面值（僅供 DDL 的 `DEFAULT` 等無法用參數的位置；
+    一般查詢值一律走 `?` 參數綁定，不要用這個拼 SQL）。 -/
+def Value.toSqlLiteral : Value → String
+  | .null => "NULL"
+  | .int n => toString n
+  | .real x => toString x
+  | .text s => "'" ++ s.replace "'" "''" ++ "'"
+
 end DB

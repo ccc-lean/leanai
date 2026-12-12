@@ -16,6 +16,10 @@ structure Column where
   autoincrement : Bool := false
   notNull : Bool := false
   unique : Bool := false
+  /-- `DEFAULT` 值（DDL 字面值，經 `Value.toSqlLiteral` 跳脫）。 -/
+  defaultVal : Option Value := none
+  /-- 外鍵目標，形如 `"users(id)"`，產生 `REFERENCES users(id)`。 -/
+  references : Option String := none
   deriving Repr
 
 /-- 表格定義。 -/
@@ -31,7 +35,13 @@ def colDef (c : Column) : String :=
     else ""
   let nn := if c.notNull then " NOT NULL" else ""
   let uq := if c.unique then " UNIQUE" else ""
-  s!"  {c.name} {c.colType}{pk}{nn}{uq}"
+  let df := match c.defaultVal with
+    | some v => s!" DEFAULT {v.toSqlLiteral}"
+    | none => ""
+  let rf := match c.references with
+    | some r => s!" REFERENCES {r}"
+    | none => ""
+  s!"  {c.name} {c.colType}{pk}{nn}{uq}{df}{rf}"
 
 /-- 產生 `CREATE TABLE IF NOT EXISTS`。 -/
 def Table.createSql (t : Table) : String :=

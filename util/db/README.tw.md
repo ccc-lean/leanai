@@ -17,10 +17,15 @@ util/db/
 ├── DB/
 │   ├── Value.lean     # Value 型別（null / int / real / text）+ JSON 編碼
 │   ├── Conn.lean      # 連線 FFI、query/exec/transaction、結果解析
-│   └── Core.lean      # SQLAlchemy 風格 Table/Column DSL（createSql/insert/select/update/delete）
+│   ├── Core.lean      # SQLAlchemy 風格 Table/Column DSL（createSql/insert/select/update/delete）
+│   ├── Orm.lean       # 型別化 query builder + row codec + Executor（roadmap8 #7）
+│   └── Migration.lean # 版本化 up/down migration + schema_migrations 版本表
 ├── rs/                # Rust crate（sqlx + tokio），C ABI：open/close/query/last_error
 ├── c/leanai_db.c      # Lean FFI 薄包裝
 ├── build.sh           # 建置 util/db/rs/target/release/libleanai_db.a（Rust 物件 + shim）
+├── examples/OrmDemo.lean  # ORM 示範（mock executor，免 cargo）
+├── tests/OrmCheck.lean    # ORM/migration 離線測試（38 項）
+├── tests/OrmLiveGen.lean + live_check.py  # 產生的 SQL 在真實 SQLite 執行驗證
 ├── DbMain.lean        # 示範執行檔（dbdemo）
 └── DbTestMain.lean    # 測試執行檔（dbtest）
 ```
@@ -55,6 +60,60 @@ def main : IO Unit := do
 
 原始 SQL 隨時可用：`conn.query "SELECT ..." params` 回傳 `columns`、
 `rows`（值為 `Value`）、`rowsAffected`、`lastInsertRowid`。
+
+## ORM 層（query builder + codec + migration）
+
+`DB.Orm` 以純函數組裝參數化 SQL——值一律以 `?` 綁定、絕不字串內插，
+識別字加引號跳脫；`DB.Migration` 提供版本化 up/down migration，
+以 `schema_migrations` 表追蹤。執行經 `Executor` 抽象：
+真實後端 `(← Conn.openSqlite path).executor`，測試可用 mock。
+Record 對映為手寫 `RowCodec` instance（derive macro 列後續，決策 D7）。
+
+```lean
+structure User where
+  id : Nat
+  name : String
+  age : Nat
+  active : Bool
+  deriving Repr
+
+instance : RowCodec User where
+  table := { name := "users", columns := #[
+    Column.pk "id",
+    { Column.text "name" with notNull := true, unique := true },
+    { Column.int "age" with notNull := true, defaultVal := some (.int 0) },
+    { Column.bool "active" with defaultVal := some (.int 1) }] }
+  encode u := #[("name", .text u.name), ("age", .int u.age),
+                ("active", ToValue.toValue u.active)]
+  decode row := do
+    return { id := ← getField row "id", name := ← getField row "name",
+             age := ← getField row "age", active := ← getField row "active" }
+
+def migrations : Array Migration := #[
+  { version := 1, name := "create_users",
+    up := #[(RowCodec.table (α := User)).createSql],
+    down := #["DROP TABLE \"users\""] }]
+
+def main : IO Unit := do
+  let ex := (← Conn.openSqlite "app.db").executor
+  let _ ← ex.migrateUp migrations          -- 冪等；migrateDown 回滾
+  let _ ← ex.insertOne ({ id := 0, name := "小王", age := 30, active := true } : User)
+  let adults : Array User ← ex.fetchAll (RowCodec.selectQuery (α := User)
+    |>.filter (Expr.ge "age" (.int 18) &&& Expr.eq "active" (.int 1))
+    |>.orderBy "age" .desc |>.limit 10)
+  -- join / groupBy / having / update / delete builder 見 examples/OrmDemo.lean
+  pure ()
+```
+
+離線驗證（免 cargo）：
+
+```bash
+lake env lean --run util/db/tests/OrmCheck.lean        # 38/38
+lake env lean --run util/db/examples/OrmDemo.lean      # 印出 SQL + 參數
+lake env lean --run util/db/tests/OrmLiveGen.lean | python3 util/db/tests/live_check.py
+# ^ 產生的 SQL 在真實 SQLite 執行（10/10）；Conn FFI 連結層仍需 cargo
+#   （sh util/db/build.sh && lake build dbtest）
+```
 
 ## 建置
 
