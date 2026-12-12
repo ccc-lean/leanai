@@ -47,3 +47,4 @@ web/tls/build/
 util/office/fonts/*.ttf
 util/office/fonts/*.otf
 util/office/fonts/*.ttc
+doc/site/
