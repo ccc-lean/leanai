@@ -1,4 +1,4 @@
-# 第 18 章：互動式資料應用（`notebook/`）
+# 第 18 章：互動式資料應用（`util/notebook/`）
 
 > **對應 Python 套件**：Streamlit。寫幾行 Lean 就有互動式資料頁面：
 > app 是一支由上而下執行的腳本，widget 函式回傳「目前的值」，
@@ -10,7 +10,7 @@
 > 即時顯示 metric、表格、DataFrame、rplot 圖表；
 > 把 ML 模型做成不懂 Lean 的人也能玩的網頁。
 
-> **建置**：`notebook/` 已接進 `lakefile.lean`（`lean_lib Notebook`，
+> **建置**：`util/notebook/` 已接進 `lakefile.lean`（`lean_lib Notebook`，
 > 另有執行檔 `notebookdemo`）。`import Leanai` 目前**不含** Notebook，
 > 要另外 `import Notebook`。Notebook 相依 Web/Data/RPlot；
 > 執行檔連結需要 web TLS 後端，先建置一次：
@@ -18,7 +18,7 @@
 > ```bash
 > sh web/tls/build.sh
 > lake build Notebook
-> lake env lean --run notebook/tests/NotebookCheck.lean
+> lake env lean --run util/notebook/tests/NotebookCheck.lean
 > lake exe notebookdemo --port 8501   # 瀏覽器開 http://127.0.0.1:8501/
 > ```
 
@@ -106,7 +106,7 @@ inline SVG）、`svg markup caption`（任意 SVG 字串）。
 
 ## 18.3 完整範例：ML 遊樂場
 
-`notebook/examples/MlDemo.lean` 是驗收範例：側欄選資料集
+`util/notebook/examples/MlDemo.lean` 是驗收範例：側欄選資料集
 （iris/wine/blobs）與模型（kNN/決策樹/GaussianNB），滑桿調
 k、樹深、測試比例，勾選標準化、輸入種子；主區即時顯示
 準確率 metric、混淆矩陣、各類別 precision/recall/F1 表、

@@ -8,7 +8,7 @@
 Python 的世界是「需要什麼裝什麼」：NumPy、pandas、PyTorch、Flask 各自安裝、
 版本互相牽制。leanai 反過來：**單一 Lake 套件**，裡面每個子領域是一個
 `lean_lib`（`Tensor`、`NN`、`ML`、`Web`、`Data`……），`lakefile.lean`
-用 `srcDir` 把它們指向 `tensor/`、`ai/nn/`、`data/` 等資料夾。
+用 `srcDir` 把它們指向 `sci/tensor/`、`ai/nn/`、`data/` 等資料夾。
 你只需要建置一次，之後 `import Leanai` 全到手，或只 `import` 你要的那個。
 
 ## 1. 安裝工具鏈
@@ -92,7 +92,7 @@ linspace 0 1 5 = [0.000000, 0.250000, 0.500000, 0.750000, 1.000000]
   **值層級的錯誤**，不是例外。範例用 `.toOption.get!` 簡化，正式程式請處理錯誤。
 - `lake env lean --run` 用套件的搜尋路徑執行單一檔案，不需要先宣告執行檔；
   這是快速實驗的標準做法。內建 demo 都這樣跑，例如
-  `lake env lean --run tensor/Demo.lean`。
+  `lake env lean --run sci/tensor/Demo.lean`。
 
 ## 4. 執行內建執行檔
 
@@ -117,9 +117,9 @@ lake exe gomoku                                # 五子棋對弈
 ```bash
 sh ir/build.sh        # ir/irnn 加速後端：macOS 建 Cranelift JIT + Metal MPS；
                       # Linux 自動改建純 C CPU 後端（同一組 FFI 符號）
-sh db/build.sh        # 資料庫 Rust/sqlx 驅動（dbtest/dbdemo 需要）
+sh util/db/build.sh        # 資料庫 Rust/sqlx 驅動（dbtest/dbdemo 需要）
 sh web/tls/build.sh   # HTTPS TLS 後端（agent、world 動畫需要）
-sh gui/native/build.sh  # GUI Tauri 原生層（guihello/guiprogress 需要）
+sh util/gui/native/build.sh  # GUI Tauri 原生層（guihello/guiprogress 需要）
 ```
 
 驗證加速後端（macOS 上這一步同時確認 MPS 可用）：
@@ -163,8 +163,8 @@ leanai 內部使用時完全相同。若你的執行檔要連結 ir 加速後端
 
 1. 改 `Hello.lean`，印出 `NDArray.eye 3` 與 `NDArray.linspace 0 10 11`，
    先猜輸出再執行驗證。（提示：`eye` 是單位矩陣。）
-2. 跑 `lake env lean --run tensor/Demo.lean`，挑一個你沒看過的函數，
-   在 `tensor/Tensor/` 裡找到它的定義讀一遍。
+2. 跑 `lake env lean --run sci/tensor/Demo.lean`，挑一個你沒看過的函數，
+   在 `sci/tensor/Tensor/` 裡找到它的定義讀一遍。
 3. 建一個自己的小專案目錄，用 `require leanai from "..."` 引入，
    寫一支 `import Data` 的程式印出 `Data` 裡任一型別的名稱。
    （提示：`lake new` 建專案後改 `lakefile.lean` 與 `lean-toolchain`。）

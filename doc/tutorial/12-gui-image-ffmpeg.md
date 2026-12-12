@@ -7,17 +7,17 @@
 
 前面章節的程式都在終端機裡印字。這一章的三個套件讓 Lean 碰到真實世界：
 
-- **`gui/`**：視窗外殼是 Rust/Tauri + 作業系統內建的 WebView（macOS 是 WebKit、Linux 是 WebKitGTK）。你寫 HTML/CSS/JS 當畫面，Lean 負責全部應用邏輯，兩邊用「命令字串」互呼叫。可以想成「不用 Electron、不用 Node 的 Tauri 精簡版」。
-- **`image/`**：純 Lean 影像處理，**不需要任何原生後端**。影像就是一塊 `ByteArray`（寬 × 高 × 通道），濾鏡、邊緣偵測、色彩轉換都是對這塊陣列的函數。BMP/PNG/JPEG/PPM 的編解碼也全部是 Lean 寫的。
-- **`ffmpeg/`**：影音處理的包裝層。簡單操作（探測、剪輯、轉檔）呼叫 `ffmpeg`/`ffprobe` 命令列；逐畫格解碼、音訊 PCM、編碼則走 libav 的 C shim（FFI）。定位就是 ffmpeg-python + PyAV + moviepy 三合一。
+- **`util/gui/`**：視窗外殼是 Rust/Tauri + 作業系統內建的 WebView（macOS 是 WebKit、Linux 是 WebKitGTK）。你寫 HTML/CSS/JS 當畫面，Lean 負責全部應用邏輯，兩邊用「命令字串」互呼叫。可以想成「不用 Electron、不用 Node 的 Tauri 精簡版」。
+- **`util/image/`**：純 Lean 影像處理，**不需要任何原生後端**。影像就是一塊 `ByteArray`（寬 × 高 × 通道），濾鏡、邊緣偵測、色彩轉換都是對這塊陣列的函數。BMP/PNG/JPEG/PPM 的編解碼也全部是 Lean 寫的。
+- **`util/ffmpeg/`**：影音處理的包裝層。簡單操作（探測、剪輯、轉檔）呼叫 `ffmpeg`/`ffprobe` 命令列；逐畫格解碼、音訊 PCM、編碼則走 libav 的 C shim（FFI）。定位就是 ffmpeg-python + PyAV + moviepy 三合一。
 
 三者的前置需求差很多，先看清楚再動手：
 
 | 套件 | 原生前置 | 純 Lean 部分 |
 |---|---|---|
-| `gui` | Rust（cargo）+ `sh gui/native/build.sh`；Linux 另需 WebKitGTK 開發套件 | 協定解析（`guiprotocoltest` 不需視窗） |
+| `gui` | Rust（cargo）+ `sh util/gui/native/build.sh`；Linux 另需 WebKitGTK 開發套件 | 協定解析（`guiprotocoltest` 不需視窗） |
 | `image` | 無 | 全部 |
-| `ffmpeg` | PATH 上有 `ffmpeg`/`ffprobe`（CLI 部分）；libav 開發函式庫 + `sh ffmpeg/build.sh`（逐畫格/編碼部分） | 型別與 API 本身 |
+| `ffmpeg` | PATH 上有 `ffmpeg`/`ffprobe`（CLI 部分）；libav 開發函式庫 + `sh util/ffmpeg/build.sh`（逐畫格/編碼部分） | 型別與 API 本身 |
 
 ## 1. GUI：HTML 畫面 + Lean 邏輯
 
@@ -26,7 +26,7 @@
 macOS（需 Xcode 命令列工具與 Rust）：
 
 ```bash
-sh gui/native/build.sh    # 建置 Rust（Tauri）靜態函式庫 + C 薄包裝 + 修補版 leanrt
+sh util/gui/native/build.sh    # 建置 Rust（Tauri）靜態函式庫 + C 薄包裝 + 修補版 leanrt
 lake build guihello
 ./.lake/build/bin/guihello
 ```
@@ -35,12 +35,12 @@ Linux（Ubuntu 24.04 已驗證）：
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
-sh gui/native/build.sh && lake build guihello && ./.lake/build/bin/guihello
+sh util/gui/native/build.sh && lake build guihello && ./.lake/build/bin/guihello
 ```
 
 `guihello` 是計數器 + 問候示範：按「+1」時 JS 呼叫 Lean 計數、回傳新數字；輸入名字按「問候」時 Lean 反過來用 `eval` 改頁面文字。
 
-> 注意：`guiprogress`（素數計數 + 進度條）會讀取相對路徑 `examples/progress/page.html` 與資源目錄，所以要在 `gui/` 目錄下執行：
+> 注意：`guiprogress`（素數計數 + 進度條）會讀取相對路徑 `examples/progress/page.html` 與資源目錄，所以要在 `util/gui/` 目錄下執行：
 >
 > ```bash
 > lake build guiprogress
@@ -58,7 +58,7 @@ GUI 程式只有兩條溝通通道，理解它們就理解全部：
 
 ### 範例：最小計數器（字串協定）
 
-這是 `gui/examples/Hello.lean` 的精簡版。頁面 HTML 是一個字串，`<script>` 裡先放入 `leanCallScript`（它定義 `leanCall` 函式），按鈕的 onclick 就能呼叫 Lean：
+這是 `util/gui/examples/Hello.lean` 的精簡版。頁面 HTML 是一個字串，`<script>` 裡先放入 `leanCallScript`（它定義 `leanCall` 函式），按鈕的 onclick 就能呼叫 Lean：
 
 ```lean
 import GUI
@@ -98,7 +98,7 @@ eval s!"document.getElementById('msg').textContent = {jsString ("你好，" ++ a
 
 ### JSON 協定與背景計算
 
-參數比較複雜時用 `runJson`：JS 以 `leanJson(cmd, arg)` 呼叫（arg 是任意 JSON 值），handler 型別是 `String → Json → IO Json`，handler 拋出的例外會自動回傳 `{"error": …}`。`gui/examples/Progress.lean` 的核心長這樣：
+參數比較複雜時用 `runJson`：JS 以 `leanJson(cmd, arg)` 呼叫（arg 是任意 JSON 值），handler 型別是 `String → Json → IO Json`，handler 拋出的例外會自動回傳 `{"error": …}`。`util/gui/examples/Progress.lean` 的核心長這樣：
 
 ```lean
 import GUI
@@ -133,7 +133,7 @@ lake build guiprotocoltest && ./.lake/build/bin/guiprotocoltest
 
 `ImgLib.Image` 只有四個欄位：`width`、`height`、`channels`（1 = 灰階、3 = RGB）、`data : ByteArray`（row-major，每像素 `channels` 個位元組）。所有操作都是 `Image → Image` 的純函數，可以像管線一樣串起來：`img.toGray.gaussianBlur.sobel`。
 
-支援格式：BMP（8 位調色盤與 24 位）、PNG（8 位、顏色類型 0/2/3/4/6、非交錯）、JPEG（基線與漸進式等，見 `image/README.md` 的詳細說明）、PPM/PGM（P5/P6）。讀寫依副檔名自動分派。
+支援格式：BMP（8 位調色盤與 24 位）、PNG（8 位、顏色類型 0/2/3/4/6、非交錯）、JPEG（基線與漸進式等，見 `util/image/README.md` 的詳細說明）、PPM/PGM（P5/P6）。讀寫依副檔名自動分派。
 
 ### 先用命令列：imgtool
 
@@ -186,14 +186,14 @@ def demo : ImgLib.Image :=
 
 ### 前置步驟
 
-CLI 部分只需要 PATH 上有 ffmpeg（macOS `brew install ffmpeg`、Ubuntu `apt install ffmpeg`），或設環境變數 `LEANAI_FFMPEG` 指向 ffmpeg/ffprobe 所在目錄。逐畫格解碼/編碼/濾鏡走 libav FFI，需要 libav 開發函式庫（macOS 由 Homebrew 的 ffmpeg 提供；Ubuntu 需 `libavformat-dev` 等套件）並建置 C shim：
+CLI 部分只需要 PATH 上有 ffmpeg（macOS `brew install ffmpeg`、Ubuntu `apt install ffmpeg`），或設環境變數 `LEANAI_FFMPEG` 指向 util/ffmpeg/ffprobe 所在目錄。逐畫格解碼/編碼/濾鏡走 libav FFI，需要 libav 開發函式庫（macOS 由 Homebrew 的 ffmpeg 提供；Ubuntu 需 `libavformat-dev` 等套件）並建置 C shim：
 
 ```bash
-sh ffmpeg/build.sh        # 需要 cc、pkg-config、libav 套件
+sh util/ffmpeg/build.sh        # 需要 cc、pkg-config、libav 套件
 lake build ffmpegtest && ./.lake/build/bin/ffmpegtest
 ```
 
-（`lakefile.lean` 把 shim 宣告成 Lake target，建置 `ffmpegtest`/`videomlp` 時也會自動執行 `ffmpeg/build.sh`；先手動跑一次可以提早發現缺套件。）`ffmpegtest` 的測試媒體是現場用 lavfi 生成的，不需要你準備影片檔。
+（`lakefile.lean` 把 shim 宣告成 Lake target，建置 `ffmpegtest`/`videomlp` 時也會自動執行 `util/ffmpeg/build.sh`；先手動跑一次可以提早發現缺套件。）`ffmpegtest` 的測試媒體是現場用 lavfi 生成的，不需要你準備影片檔。
 
 ### 核心概念：一切回傳 Except
 

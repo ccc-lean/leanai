@@ -6,9 +6,9 @@ open Lake DSL
 package leanai where
   version := v!"1.9.0"
 
-/-- db 的 Rust 後端連結參數。需先 `sh db/build.sh`（cargo）；只有執行檔需要連結。 -/
+/-- db 的 Rust 後端連結參數。需先 `sh util/db/build.sh`（cargo）；只有執行檔需要連結。 -/
 def dbLinkArgs : Array String :=
-  let base := #["-Ldb/rs/target/release", "-lleanai_db"]
+  let base := #["-Lutil/db/rs/target/release", "-lleanai_db"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
 /-- TLS 後端（web/tls，rustls）的連結參數。需先 `sh web/tls/build.sh`；
@@ -22,53 +22,49 @@ def tlsLinkArgs : Array String :=
 @[default_target]
 lean_lib Leanai
 
-lean_lib Lib where srcDir := "lib"
-lean_lib Tensor where srcDir := "tensor"
+lean_lib Lib where srcDir := "util/lib"
+lean_lib Tensor where srcDir := "sci/tensor"
 lean_lib NN where srcDir := "ai/nn"
-lean_lib RStat where srcDir := "rstat"
-lean_lib RPlot where srcDir := "rplot"
+lean_lib RStat where srcDir := "sci/rstat"
+lean_lib RPlot where srcDir := "sci/rplot"
 lean_lib ML where srcDir := "ai/ml"
-lean_lib World where srcDir := "world"
+lean_lib World where srcDir := "ai/world"
 lean_lib Web where srcDir := "web"
 lean_lib Agent where srcDir := "ai/agent"
-lean_lib Crypto where srcDir := "crypto"
+lean_lib Crypto where srcDir := "util/crypto"
 lean_lib IR where srcDir := "ir"
 lean_lib IRNN where srcDir := "ai/irnn"
-lean_lib DB where srcDir := "db"
-lean_lib GUI where srcDir := "gui"
-lean_lib FFmpeg where srcDir := "ffmpeg"
-lean_lib Image where srcDir := "image"
+lean_lib DB where srcDir := "util/db"
+lean_lib GUI where srcDir := "util/gui"
+lean_lib FFmpeg where srcDir := "util/ffmpeg"
+lean_lib Image where srcDir := "util/image"
 lean_lib Expert where srcDir := "ai/expert"
 lean_lib PExpert where srcDir := "ai/pexpert"
-lean_lib Sym where srcDir := "sym"
-lean_lib Ct where srcDir := "ct"
+lean_lib Sym where srcDir := "sci/sym"
+lean_lib Ct where srcDir := "sci/ct"
 lean_lib Mc where srcDir := "ai/mc"
-lean_lib Tex where srcDir := "tex"
+lean_lib Tex where srcDir := "util/tex"
 lean_lib Data where srcDir := "data"
 lean_lib PPO where srcDir := "ai/ppo"
-lean_lib Graph where srcDir := "graph"
-lean_lib Cli where srcDir := "cli"
-lean_lib Office where srcDir := "office"
-lean_lib Anim where srcDir := "anim"
-lean_lib Notebook where srcDir := "notebook"
+lean_lib Graph where srcDir := "sci/graph"
+lean_lib Cli where srcDir := "util/cli"
+lean_lib Office where srcDir := "util/office"
+lean_lib Anim where srcDir := "sci/anim"
+lean_lib Notebook where srcDir := "util/notebook"
 lean_lib LLM where srcDir := "ai/llm"
--- 符號計算相關（皆位於 sym/，模組根為各 lib 名同名檔案）
-lean_lib DE where srcDir := "sym"
-lean_lib GR where srcDir := "sym"
-lean_lib NM where srcDir := "sym"
-lean_lib QM where srcDir := "sym"
+-- 符號計算相關（皆位於 sci/sym/，模組根為各 lib 名同名檔案）
+lean_lib DE where srcDir := "sci/sym"
+lean_lib GR where srcDir := "sci/sym"
+lean_lib NM where srcDir := "sci/sym"
+lean_lib QM where srcDir := "sci/sym"
 
 lean_exe clidemo where
   root := `examples.CliDemo
-  srcDir := "cli"
-
-lean_exe llm where
-  root := `Main
-  srcDir := "ai/llm"
+  srcDir := "util/cli"
 
 lean_exe notebookdemo where
   root := `examples.MlDemo
-  srcDir := "notebook"
+  srcDir := "util/notebook"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe gpt where
@@ -81,21 +77,21 @@ lean_exe mnist where
 
 lean_exe frozenlake where
   root := `FrozenLakeMain
-  srcDir := "world"
+  srcDir := "ai/world"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe cartpole where
   root := `CartPoleMain
-  srcDir := "world"
+  srcDir := "ai/world"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe world where
   root := `WorldMain
-  srcDir := "world"
+  srcDir := "ai/world"
 
 lean_exe gymenv where
   root := `GymMain
-  srcDir := "world"
+  srcDir := "ai/world"
 
 lean_exe agent where
   root := `AgentMain
@@ -104,12 +100,12 @@ lean_exe agent where
 
 lean_exe dbtest where
   root := `DbTestMain
-  srcDir := "db"
+  srcDir := "util/db"
   moreLinkArgs := dbLinkArgs
 
 lean_exe dbdemo where
   root := `DbMain
-  srcDir := "db"
+  srcDir := "util/db"
   moreLinkArgs := dbLinkArgs
 
 /-- ir 的 Rust 後端連結參數。需先 `sh ir/build.sh`（cargo）。 -/
@@ -118,12 +114,12 @@ def irLinkArgs : Array String :=
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
 /-- ffmpeg C shim 的目的檔。以原始碼為相依：改動 `c/leanai_ffmpeg_shim.c` 後會重新執行
-    `sh ffmpeg/build.sh`，並讓連結它的執行檔自動重新連結（否則 lake 不會察覺 .o 已更新）。 -/
+    `sh util/ffmpeg/build.sh`，並讓連結它的執行檔自動重新連結（否則 lake 不會察覺 .o 已更新）。 -/
 target ffmpegShimO pkg : System.FilePath := do
-  let src ← inputTextFile (pkg.dir / "ffmpeg" / "c" / "leanai_ffmpeg_shim.c")
-  let obj := pkg.dir / "ffmpeg" / "build" / "leanai_ffmpeg_shim.o"
+  let src ← inputTextFile (pkg.dir / "util" / "ffmpeg" / "c" / "leanai_ffmpeg_shim.c")
+  let obj := pkg.dir / "util" / "ffmpeg" / "build" / "leanai_ffmpeg_shim.o"
   buildFileAfterDep obj src fun _ => do
-    let out ← IO.Process.output { cmd := "sh", args := #["ffmpeg/build.sh"], cwd := some pkg.dir }
+    let out ← IO.Process.output { cmd := "sh", args := #["util/ffmpeg/build.sh"], cwd := some pkg.dir }
     unless out.exitCode == 0 do
       error s!"ffmpeg/build.sh 失敗：\n{out.stderr}"
 
@@ -137,15 +133,15 @@ def ffmpegLinkArgs : Array String :=
     #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu", "-L/usr/lib/aarch64-linux-gnu",
       "-lavformat", "-lavcodec", "-lswscale", "-lswresample", "-lavfilter", "-lavutil"]
 
-/-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh gui/native/build.sh`。 -/
+/-- GUI 的原生連結參數：Rust（Tauri）靜態函式庫與 C 薄包裝。需先執行 `sh util/gui/native/build.sh`。 -/
 def guiNativeLinkArgs : Array String :=
-  let d := "gui/native"
+  let d := "util/gui/native"
   -- shim 以目的檔直接連結（而非封存檔），才能讓其中覆寫的 lean_run_main 生效
   let base := #[d ++ "/build/leanai_gui_shim.o", "-L" ++ d ++ "/target/release", "-lleanai_gui_native"]
   if System.Platform.isOSX then
     -- macOS：系統框架與 macOS SDK（syslibroot；Lean 內建連結器會把 --sysroot 指向 toolchain，
     -- 找不到系統框架，需另行補上 SDK 搜尋路徑）。Carbon 提供 tao 用到的鍵盤 API。
-    -- 連結修補過的 libleanrt.a（lean_run_main 降為 local，見 gui/native/c/patch_leanrt.py），
+    -- 連結修補過的 libleanrt.a（lean_run_main 降為 local，見 util/gui/native/c/patch_leanrt.py），
     -- 讓 shim 的覆寫生效；此 -L 必須排在 Lean 自身的函式庫搜尋路徑之前。
     let sdk := "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
     let sdkXcode :=
@@ -179,29 +175,29 @@ def irExeLinkArgs : Array String :=
 
 lean_exe videomlp where
   root := `examples.VideoMlp
-  srcDir := "ffmpeg"
+  srcDir := "util/ffmpeg"
   moreLinkObjs := #[ffmpegShimO]
   moreLinkArgs := ffmpegLinkArgs ++ irExeLinkArgs
 
 lean_exe ffmpegtest where
   root := `FfmpegTestMain
-  srcDir := "ffmpeg"
+  srcDir := "util/ffmpeg"
   moreLinkObjs := #[ffmpegShimO]
   moreLinkArgs := ffmpegLinkArgs
 
 lean_exe guihello where
   root := `examples.Hello
-  srcDir := "gui"
+  srcDir := "util/gui"
   moreLinkArgs := guiNativeLinkArgs
 
 lean_exe guiprogress where
   root := `examples.Progress
-  srcDir := "gui"
+  srcDir := "util/gui"
   moreLinkArgs := guiNativeLinkArgs
 
 lean_exe guiprotocoltest where
   root := `tests.ProtocolTest
-  srcDir := "gui"
+  srcDir := "util/gui"
 
 lean_exe irnndemo where
   root := `IrnnDemo
@@ -238,10 +234,18 @@ lean_exe irtest where
   srcDir := "ir"
   moreLinkArgs := irExeLinkArgs
 
+-- llm 的 matvec 可走 ir 後端（--backend ir）：macOS 連 MPS、
+-- Linux 連 CPU shim，與 irnn 系列相同；需先 sh ir/build.sh。
+-- stanza 放在 irExeLinkArgs 定義之後才能引用它。
+lean_exe llm where
+  root := `Main
+  srcDir := "ai/llm"
+  moreLinkArgs := irExeLinkArgs
+
 
 lean_exe imgtool where
   root := `ImageMain
-  srcDir := "image"
+  srcDir := "util/image"
 
 lean_exe gomoku where
   root := `Gomoku

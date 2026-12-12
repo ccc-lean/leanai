@@ -1,4 +1,4 @@
-# 第 10 章：圖演算法（`graph/`）
+# 第 10 章：圖演算法（`sci/graph/`）
 
 > **對應 Python 套件**：networkx。函數命名與語意盡量對齊 networkx
 > （鄰接順序 = 邊插入順序、BFS 造訪順序、PageRank 加權轉移等），
@@ -8,15 +8,15 @@
 > （Dijkstra）、連通分量、強連通分量（SCC）、拓撲排序、PageRank、
 > 最小生成樹（MST）。
 
-> **建置**：`graph/` 已接進 `lakefile.lean`（`lean_lib Graph`），
+> **建置**：`sci/graph/` 已接進 `lakefile.lean`（`lean_lib Graph`），
 > 在 leanai 根目錄 `lake build Graph` 後即可 `import Graph`。
-> 測試在 `graph/tests/GraphCheck.lean`（50 項），範例在
-> `graph/examples/GraphDemo.lean`：
+> 測試在 `sci/graph/tests/GraphCheck.lean`（50 項），範例在
+> `sci/graph/examples/GraphDemo.lean`：
 >
 > ```bash
 > lake build Graph
-> lake env lean --run graph/tests/GraphCheck.lean
-> lake env lean --run graph/examples/GraphDemo.lean
+> lake env lean --run sci/graph/tests/GraphCheck.lean
+> lake env lean --run sci/graph/examples/GraphDemo.lean
 > ```
 
 ## 核心概念：節點是編號，邊是清單
@@ -166,11 +166,11 @@ pagerank: #[0.160447, 0.239866, 0.216097, 0.275524, 0.108065]
 mst total=7.000000
 ```
 
-更大一點的例子見 `graph/examples/GraphDemo.lean`：8 個台灣城市的距離圖，
+更大一點的例子見 `sci/graph/examples/GraphDemo.lean`：8 個台灣城市的距離圖，
 跑 BFS、Dijkstra（台北→高雄最短路徑）、PageRank 排名、MST，
-並用 RPlot 畫圓形佈局 SVG（`graph/examples/graph.svg`）。
+並用 RPlot 畫圓形佈局 SVG（`sci/graph/examples/graph.svg`）。
 
-另外 `graph/Graph/Proofs.lean` 有一條真定理：**BFS 造訪順序中的每個節點，
+另外 `sci/graph/Graph/Proofs.lean` 有一條真定理：**BFS 造訪順序中的每個節點，
 都真的從起點可達**（`Graph.bfs_order_reachable`），無 `sorry`、
 只依賴 Lean 標準公理。這是「用 Lean 寫演算法」和 Python 最不一樣的地方：
 演算法可以附證明。

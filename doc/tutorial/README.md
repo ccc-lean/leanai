@@ -70,13 +70,13 @@ leanai/
 │   ├── Data/                  # DataFrame、MNIST 載入、Text、Datasets…
 │   ├── mnist/                 # MNIST IDX（download.sh 下載）
 │   └── corpus/                # 語料：gpt-zh.txt、lean-*.txt
-├── tensor/ rstat/ rplot/      # 陣列 / 統計 / 繪圖
-├── web/ db/ crypto/ lib/      # 網頁 / 資料庫 / 雜湊 / 通用工具
-├── graph/ world/ ir/          # 圖演算法 / RL 環境 / 編譯後端
-├── gui/ image/ ffmpeg/        # 桌面 / 影像 / 影音
-├── cli/ office/               # 命令列 UI / Excel+PDF
-├── notebook/ anim/            # Streamlit 式資料應用 / 數學動畫
-└── sym/ ct/ tex/              # 符號計算 / 計算理論 / TeX
+├── sci/tensor/ sci/rstat/ sci/rplot/      # 陣列 / 統計 / 繪圖
+├── web/ util/db/ util/crypto/ util/lib/      # 網頁 / 資料庫 / 雜湊 / 通用工具
+├── sci/graph/ ai/world/ ir/          # 圖演算法 / RL 環境 / 編譯後端
+├── util/gui/ util/image/ util/ffmpeg/        # 桌面 / 影像 / 影音
+├── util/cli/ util/office/               # 命令列 UI / Excel+PDF
+├── util/notebook/ sci/anim/            # Streamlit 式資料應用 / 數學動畫
+└── sci/sym/ sci/ct/ util/tex/              # 符號計算 / 計算理論 / TeX
 ```
 
 模組名不隨資料夾搬移而改變：`import NN`、`import IRNN`、`import ML`、

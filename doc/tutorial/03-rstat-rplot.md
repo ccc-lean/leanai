@@ -2,7 +2,7 @@
 
 > **對應 Python 套件**：SciPy `stats`（命名則直接對齊 R）；繪圖對應 matplotlib
 > **前置**：[01-tensor.md](01-tensor.md)、[02-dataframe.md](02-dataframe.md)
-> **原始碼**：`rstat/`（模組 `RStat`）、`rplot/`（模組 `RPlot`）
+> **原始碼**：`sci/rstat/`（模組 `RStat`）、`sci/rplot/`（模組 `RPlot`）
 
 ## 學完能做什麼
 

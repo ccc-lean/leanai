@@ -1,4 +1,4 @@
-# 第 16 章：命令列介面與終端機 UI（`cli/`）
+# 第 16 章：命令列介面與終端機 UI（`util/cli/`）
 
 > **對應 Python 套件**：typer（宣告式 CLI）+ rich（終端機美化）。
 > `Cli.Args` 用一份宣告式規格描述子命令、選項與位置參數，
@@ -9,17 +9,17 @@
 > （string/int/float/flag/enum/list）、預設值與必填檢查，
 > 並把輸出排成對齊的表格（CJK 雙寬）與進度條。
 
-> **建置**：`cli/` 已接進 `lakefile.lean`（`lean_lib Cli`），
+> **建置**：`util/cli/` 已接進 `lakefile.lean`（`lean_lib Cli`），
 > 在 leanai 根目錄 `lake build Cli` 後即可 `import Cli`。
 > 注意 `import Leanai` 目前**不含** Cli，要另外 `import Cli`。
-> 測試在 `cli/tests/CliCheck.lean`（74 項），範例在
-> `cli/examples/CliDemo.lean`（尚無 `lean_exe`，用 `--run` 跑）：
+> 測試在 `util/cli/tests/CliCheck.lean`（74 項），範例在
+> `util/cli/examples/CliDemo.lean`（尚無 `lean_exe`，用 `--run` 跑）：
 >
 > ```bash
 > lake build Cli
-> lake env lean --run cli/tests/CliCheck.lean
-> lake env lean --run cli/examples/CliDemo.lean --help
-> lake env lean --run cli/examples/CliDemo.lean train data.csv --epochs 3 --device mps -v
+> lake env lean --run util/cli/tests/CliCheck.lean
+> lake env lean --run util/cli/examples/CliDemo.lean --help
+> lake env lean --run util/cli/examples/CliDemo.lean train data.csv --epochs 3 --device mps -v
 > ```
 
 ## 核心概念：規格即文件
@@ -45,7 +45,7 @@ leanai 改用**宣告式資料**：一份 `Cli.Command` 規格同時是解析器
 
 ## 16.1 宣告規格
 
-以下節錄自 `cli/examples/CliDemo.lean`（typer 式 ML 小工具）：
+以下節錄自 `util/cli/examples/CliDemo.lean`（typer 式 ML 小工具）：
 
 ```lean
 import Cli
@@ -112,9 +112,9 @@ def main (args : List String) : IO UInt32 :=
 這裡以 `NO_COLOR=1` 關閉）：
 
 ```bash
-lake env lean --run cli/examples/CliDemo.lean --help
-lake env lean --run cli/examples/CliDemo.lean train --help
-lake env lean --run cli/examples/CliDemo.lean --version
+lake env lean --run util/cli/examples/CliDemo.lean --help
+lake env lean --run util/cli/examples/CliDemo.lean train --help
+lake env lean --run util/cli/examples/CliDemo.lean --version
 ```
 
 ```
@@ -154,7 +154,7 @@ mltool 1.2.0
 少給必填選項時（stderr，exit code 2）：
 
 ```bash
-lake env lean --run cli/examples/CliDemo.lean eval test.csv
+lake env lean --run util/cli/examples/CliDemo.lean eval test.csv
 # 錯誤：缺少必填選項：--checkpoint
 # 試試 'mltool eval --help' 查看用法。
 ```
@@ -211,7 +211,7 @@ def main : IO Unit := do
 ```lean
 IO.println (rule "結果" 40)                       -- 水平線
 IO.println (Tree.render (.node "leanai"
-  [.leaf "cli/", .node "ai/" [.leaf "llm/", .leaf "nn/"]]))
+  [.leaf "util/cli/", .node "ai/" [.leaf "llm/", .leaf "nn/"]]))
 IO.println (progressBar 7 10 20)                  -- 純函數版進度條
 IO.println (spinnerFrame 3 "載入中")
 ```
@@ -219,7 +219,7 @@ IO.println (spinnerFrame 3 "載入中")
 ```
 ──────────────── 結果 ────────────────
 leanai
-└── cli/
+└── util/cli/
 ├── ai/
     └── llm/
     ├── nn/
@@ -236,11 +236,11 @@ leanai
 
 ## 16.4 完整範例
 
-`cli/examples/CliDemo.lean` 就是完整範例（規格 + train/eval
+`util/cli/examples/CliDemo.lean` 就是完整範例（規格 + train/eval
 兩個子命令 + 表格/進度條/panel），直接跑：
 
 ```bash
-lake env lean --run cli/examples/CliDemo.lean eval test.csv -k weights.bin
+lake env lean --run util/cli/examples/CliDemo.lean eval test.csv -k weights.bin
 ```
 
 預期輸出：

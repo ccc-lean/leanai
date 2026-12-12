@@ -1,4 +1,4 @@
-# 第 19 章：數學動畫（`anim/`）
+# 第 19 章：數學動畫（`sci/anim/`）
 
 > **對應 Python 套件**：manim。場景（`Scene`）由一組物件
 > （`Mobject`：文字、線段、箭頭、圓、矩形、多邊形、函數圖形、點）
@@ -11,17 +11,17 @@
 > 外接正方形逐一出現、方程式寫出來——輸出單檔 SVG
 > 貼進網頁，或 mp4 拿去簡報。
 
-> **建置**：`anim/` 已接進 `lakefile.lean`（`lean_lib Anim`），
+> **建置**：`sci/anim/` 已接進 `lakefile.lean`（`lean_lib Anim`），
 > 在 leanai 根目錄 `lake build Anim` 後即可 `import Anim`。
 > 注意 `import Leanai` 目前**不含** Anim，要另外 `import Anim`。
-> 測試在 `anim/tests/AnimCheck.lean`（36 項），範例在
-> `anim/examples/Pythagoras.lean`（產物 `pythagoras.svg`、
+> 測試在 `sci/anim/tests/AnimCheck.lean`（36 項），範例在
+> `sci/anim/examples/Pythagoras.lean`（產物 `pythagoras.svg`、
 > `pythagoras.mp4` 已附在範例目錄，可直接打開看）：
 >
 > ```bash
 > lake build Anim
-> lake env lean --run anim/tests/AnimCheck.lean
-> lake env lean --run anim/examples/Pythagoras.lean
+> lake env lean --run sci/anim/tests/AnimCheck.lean
+> lake env lean --run sci/anim/examples/Pythagoras.lean
 > ```
 
 ## 核心概念：物件 + 時間軸
@@ -128,7 +128,7 @@ t=0.75 秒時三角形畫出一半（`drawFrac=0.5`，create 是
 
 ## 19.3 完整範例：畢氏定理
 
-`anim/examples/Pythagoras.lean` 是驗收範例，約 14 秒：
+`sci/anim/examples/Pythagoras.lean` 是驗收範例，約 14 秒：
 標題 write → 3-4-5 三角形 create → 邊長標籤淡入 →
 三個外接正方形平行 create → 面積 9/16/25 →
 方程式 a²+b²=c² → 9+16=25 → indicate 強調 → 結論。
@@ -157,11 +157,11 @@ def scene : Scene :=
 （ffmpeg 不可用或無 librsvg 時保留 SVG 並說明）：
 
 ```bash
-lake env lean --run anim/examples/Pythagoras.lean
+lake env lean --run sci/anim/examples/Pythagoras.lean
 # scene duration: 14.1s, objects: 15, clips: 17
-# wrote anim/examples/pythagoras.svg
+# wrote sci/anim/examples/pythagoras.svg
 # wrote ... frames to /tmp/pythagoras-frames
-# wrote anim/examples/pythagoras.mp4
+# wrote sci/anim/examples/pythagoras.mp4
 ```
 
 自己編 mp4 的指令（需要編入 librsvg 的 ffmpeg；

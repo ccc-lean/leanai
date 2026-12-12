@@ -1,0 +1,14 @@
+-- 影像处理套件的入口，统一导入所有模块
+import Image.Image
+import Image.Ops
+import Image.Color
+import Image.Filters
+import Image.Codec.PNM
+import Image.Codec.BMP
+import Lib.Zlib
+import Image.Codec.PNG
+import Image.Codec.JpegTables
+import Image.Codec.Jpeg
+import Image.Codec.JpegEnc
+import Image.Codec.JpegArith
+import Image.IO

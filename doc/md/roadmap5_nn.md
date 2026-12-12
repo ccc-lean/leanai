@@ -25,7 +25,7 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 
 - **亂數唯一來源 = `Lib.Rng`**（PCG32、純函數式狀態、同種子必可重現）。
   tensor 包裝成 NDArray 層級的 `Tensor.Random`，nn 不再自帶 LCG；
-  rstat/ml 已用的 `Lib.Rng` 不動。
+  sci/rstat/ml 已用的 `Lib.Rng` 不動。
 - **自動微分歸 nn**：tape、`backward` 留在 `NN.Autograd`，tensor 不做微分。
 - API 對齊 PyTorch 慣例（`rand`/`randn`/`randPerm`、`dropout`、minibatch），
   但保持純函數式：隨機函數一律「吃 `Rng`、回傳（結果 × 新 `Rng`）」，
@@ -35,8 +35,8 @@ nn 已建立在 tensor 之上：`NN.Autograd` 用 `NDArray Float` 做 tape 式�
 
 ## 第 0 階段：`Tensor.Random`（前置工程，✅ 已完成）
 
-已於 `Tensor/Random.lean` 實作（`tensor/lakefile.lean` 新增 `require lib`，
-亂數核心只有 `Lib.Rng` 的 PCG32 一份）並在 `tensor/Demo.lean` 驗證：
+已於 `Tensor/Random.lean` 實作（`sci/tensor/lakefile.lean` 新增 `require lib`，
+亂數核心只有 `Lib.Rng` 的 PCG32 一份）並在 `sci/tensor/Demo.lean` 驗證：
 `rand` 100k 均值 0.499984（理論 0.5）、`randn` 100k 均值 8e-6/sd 1.0044、
 `bernoulliMask(p=0.7)` 保留比例 0.700030、`randPerm` 為完整排列、
 `xavierUniform` 全落在 ±sqrt(6/96)、`heNormal` sd 0.1817（理論 0.1768）、

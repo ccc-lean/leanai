@@ -16,7 +16,7 @@
 
 | ml 現有 | 去向 | 理由 |
 |---|---|---|
-| `Preprocess.nextRand` / `rand01` / `shuffledIndices`（LCG） | **搬獨立的 `lib` 套件**（`Lib.Rng`，改用較佳的 PCG32） | 亂數是通用工具，tensor/rstat/ml 都可能使用 |
+| `Preprocess.nextRand` / `rand01` / `shuffledIndices`（LCG） | **搬獨立的 `lib` 套件**（`Lib.Rng`，改用較佳的 PCG32） | 亂數是通用工具，sci/tensor/rstat/ml 都可能使用 |
 | `Preprocess.StandardScaler` / `MinMaxScaler` | **搬 rstat**（第一階段） | 純統計轉換：mean/sd/min/max 皆為 rstat 既有函數 |
 | `Preprocess.trainTestSplit` | 留 ml，改用 rstat 的抽樣 | 資料集切分是 ML 工作流 |
 | `LinearModel.solveLinearSystem` | **刪除**，改用 `tensor` 的 `solve` | tensor 已有（含選軸選主元） |

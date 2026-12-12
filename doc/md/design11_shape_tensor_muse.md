@@ -2,7 +2,7 @@
 
 狀態：**待確認**（R5：先出完整設計，確認後才實作）
 日期：2026-12-12
-落點（建議）：`tensor/Tensor/Typed.lean`（理由見 §6.1 與決策 S7）
+落點（建議）：`sci/tensor/Tensor/Typed.lean`（理由見 §6.1 與決策 S7）
 
 本文件所有標示「已編譯驗證」的程式片段，都在 Lean 4.36.0 core-only 環境實際編譯過
 （原型檔在 /tmp，未進 repo）；錯誤訊息是編譯器實際輸出，逐字貼上。
@@ -29,7 +29,7 @@ NumPy/PyTorch 的形狀錯誤只能執行期爆；這是 leanai「Python 能做�
 
 1. **形狀安全的核心運算**：matmul、transpose、elementwise、broadcast、reshape、
    concat/split、reduction、indexing/slicing，維度不相容即編譯錯誤。
-2. **執行期零新成本**：底層仍是現有 `Tensor.NDArray`（`tensor/Tensor/Core.lean`：
+2. **執行期零新成本**：底層仍是現有 `Tensor.NDArray`（`sci/tensor/Tensor/Core.lean`：
    `structure NDArray (α) where shape : Array Nat; data : Array α`），
    形狀型別只是型別層的包裝，證明欄位在執行期被抹除。
 3. **與現有 NDArray 並存、互轉**：不改 NDArray 任何 API；邊界處有 checked 轉換
@@ -55,10 +55,10 @@ NumPy/PyTorch 的形狀錯誤只能執行期爆；這是 leanai「Python 能做�
 
 | 檔案 | 現況 |
 |---|---|
-| `tensor/Tensor/Core.lean` | `NDArray α`：`shape : Array Nat` + `data : Array α`（row-major）；`isValid` 檢查 `size == data.size`，但**不變量不在型別裡**，任何人可建出 shape/data 不符的 NDArray |
-| `tensor/Tensor/Ops.lean` | `broadcastShape`/`zipWith`/`add`… 全部 `Except String`，形狀錯誤執行期才知道 |
-| `tensor/Tensor/Linalg.lean` | `transpose`、`matmul` 皆 `Except String`，且 matmul 只支援二維 |
-| `tensor/Tensor/Shape.lean` | **已存在**：NDArray 的執行期形狀操作（flatten/eye/vstack/sliceAxis…，254 行）。roadmap 寫的落點 `tensor/Tensor/Shape.lean` 與它衝突，見 §6.1 |
+| `sci/tensor/Tensor/Core.lean` | `NDArray α`：`shape : Array Nat` + `data : Array α`（row-major）；`isValid` 檢查 `size == data.size`，但**不變量不在型別裡**，任何人可建出 shape/data 不符的 NDArray |
+| `sci/tensor/Tensor/Ops.lean` | `broadcastShape`/`zipWith`/`add`… 全部 `Except String`，形狀錯誤執行期才知道 |
+| `sci/tensor/Tensor/Linalg.lean` | `transpose`、`matmul` 皆 `Except String`，且 matmul 只支援二維 |
+| `sci/tensor/Tensor/Shape.lean` | **已存在**：NDArray 的執行期形狀操作（flatten/eye/vstack/sliceAxis…，254 行）。roadmap 寫的落點 `sci/tensor/Tensor/Shape.lean` 與它衝突，見 §6.1 |
 | `ai/nn/NN/Autograd.lean` | tape 式 autograd：`Node { op, parents, value : NDArray Float }`、`Var { id, value }`，運算回 `StateT Tape (Except String)` |
 | `ai/nn/NN/Layers.lean` | `Layer.linear (w b : NDArray Float)`，權重形狀 `[in, out]` 只寫在註解 |
 | `ai/nn/NN/Transformer.lean` | `GPTConfig { vocab, dim, ctx }`，`paramShapes` 是 `List (Array Nat)`，形狀正確性靠慣例；`gptLogits` 內部大量 matmul/transpose/reshape |
@@ -553,10 +553,10 @@ is false
 
 ### 6.1 檔案佈局
 
-roadmap 寫的落點 `tensor/Tensor/Shape.lean` 已被 NDArray 執行期形狀操作占用
+roadmap 寫的落點 `sci/tensor/Tensor/Shape.lean` 已被 NDArray 執行期形狀操作占用
 （254 行，`Tensor.Shape` 模組）。選項：
 
-- **(a) 新檔 `tensor/Tensor/Typed.lean`**（模組 `Tensor.Typed`）：零衝突，推薦。
+- **(a) 新檔 `sci/tensor/Tensor/Typed.lean`**（模組 `Tensor.Typed`）：零衝突，推薦。
 - (b) 把形狀型別加進既有 `Shape.lean`：檔案變大、兩種抽象混雜。
 - (c) 改名既有 `Shape.lean` 為 `ShapeOps.lean`，新設計佔 `Shape.lean`：
   動到既有 import，churn 不值得。
@@ -564,16 +564,16 @@ roadmap 寫的落點 `tensor/Tensor/Shape.lean` 已被 NDArray 執行期形狀�
 子模組規劃（依規模拆，避免單檔上千行）：
 
 ```
-tensor/Tensor/Typed.lean          -- STensor 核心、別名、轉換、建立
-tensor/Tensor/Typed/Ops.lean      -- elementwise/broadcast/reduction/形狀操作
-tensor/Tensor/Typed/Matrix.lean   -- matmul/bmatmul/transpose/linalg 包裝
+sci/tensor/Tensor/Typed.lean          -- STensor 核心、別名、轉換、建立
+sci/tensor/Tensor/Typed/Ops.lean      -- elementwise/broadcast/reduction/形狀操作
+sci/tensor/Tensor/Typed/Matrix.lean   -- matmul/bmatmul/transpose/linalg 包裝
 ai/nn/NN/Typed.lean               -- SVar、Linear/MLP/GPT 形狀版（路線甲）
-tensor/tests/TypedCheck.lean      -- 正向測試
-tensor/tests/TypedNegative.lean   -- 負向測試（#guard_msgs 鎖定錯誤訊息）
+sci/tensor/tests/TypedCheck.lean      -- 正向測試
+sci/tensor/tests/TypedNegative.lean   -- 負向測試（#guard_msgs 鎖定錯誤訊息）
 ai/nn/tests/TypedCheck.lean       -- MLP/GPT 形狀版訓練 smoke test
 ```
 
-`tensor/Tensor.lean` 加 `import Tensor.Typed`（及子模組）；
+`sci/tensor/Tensor.lean` 加 `import Tensor.Typed`（及子模組）；
 lakefile 不需改（`lean_lib Tensor where srcDir := "tensor"` 已涵蓋）。
 
 ### 6.2 分期與規模估計
@@ -674,7 +674,7 @@ MPS/CPU 派發在 irnn 內部，形狀層不介入。
 - **S6 unchecked 包裝**：推薦 **混合**（便宜運算自算 data 證明免費；
   matmul/linalg 受控 unchecked + debug assert + axiom 足跡揭露）。
   替代：全證明（慢數倍）/ 全 unchecked（快但信任邊界大）。
-- **S7 命名與落點**：推薦型別名 **`STensor`**、檔案 **`tensor/Tensor/Typed.lean`**
+- **S7 命名與落點**：推薦型別名 **`STensor`**、檔案 **`sci/tensor/Tensor/Typed.lean`**
   （避開既有 `Shape.lean`）。替代：`ShapeTensor` / 加進 `Shape.lean` / 改名既有檔。
 - **S8 irnn 整合**：推薦 **本項不做**，只包 NDArray/nn；irnn 形狀化另列後續。
   替代：同步包 IRNN.Tensor（工作量約加倍）。
@@ -702,5 +702,5 @@ MPS/CPU 派發在 irnn 內部，形狀層不介入。
 - **S4** α 泛型、nn 特化 Float、不編碼 f32/f16
 - **S5** 路線甲（SVar 包裝、tape 不動、並存）
 - **S6** 混合 unchecked（便宜運算自證、matmul/linalg 受控 unchecked + debug assert + axiom 足跡揭露）
-- **S7** `STensor` / `tensor/Tensor/Typed.lean`
+- **S7** `STensor` / `sci/tensor/Tensor/Typed.lean`
 - **S8** irnn 整合本項不做

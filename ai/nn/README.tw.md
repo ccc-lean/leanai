@@ -28,7 +28,7 @@ Windows 請到 elan 的 release 頁面下載安裝程式。安裝後重新開啟
 
 ```
 project/
-├── tensor/                  # 陣列函式庫（nn 依賴它）
+├── sci/tensor/                  # 陣列函式庫（nn 依賴它）
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Tensor.lean
@@ -233,7 +233,7 @@ CNN 的 loss 紀錄：step 100 為 0.890632，step 200 為 0.515743，step 300 �
 ## 疑難排解
 
 - **`no configuration file ... lakefile`**：`lake` 必須在 `ai/nn/` 目錄（含 `lakefile.lean`）下執行，不要在更深的子目錄中執行。
-- **找不到 tensor**：`tensor/` 必須與 `ai/nn/` 位於同一層。
+- **找不到 tensor**：`sci/tensor/` 必須與 `ai/nn/` 位於同一層。
 - **`lake exe mnist` 找不到檔案**：指令必須在 `ai/nn/` 目錄下執行，因為程式用相對路徑 `data/...` 讀取。
 - **版本錯誤**：確認 `lean --version` 為 4.36.0；`lean-toolchain` 檔案內容應為 `leanprover/lean4:v4.36.0`。
 - **`lake build` 出現 manifest 警告**：`warning: ... ignoring missing manifest` 不影響編譯，可以忽略。

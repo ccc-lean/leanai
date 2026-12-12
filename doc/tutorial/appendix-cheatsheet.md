@@ -35,7 +35,7 @@ lean --version                 # 應為 Lean 4.36.0（lean-toolchain 指定）
 | `videomlp` | 影片 → 畫格 → 張量 → irnn MLP 推論示範 | ffmpeg + ir |
 | `ffmpegtest` | ffmpeg 測試（媒體現場生成） | ffmpeg |
 | `guihello` | GUI 計數器/問候示範（字串協定） | gui native |
-| `guiprogress` | GUI 素數進度示範（JSON 協定；在 `gui/` 目錄下執行） | gui native |
+| `guiprogress` | GUI 素數進度示範（JSON 協定；在 `util/gui/` 目錄下執行） | gui native |
 | `guiprotocoltest` | GUI 協定單元測試 5 項（不需視窗） | — |
 | `irnndemo` | irnn 展示（對應 nn/Demo 的範例） | ir |
 | `irnnconnect4` | AlphaZero 重力四子棋（`train` / `eval` / `play` / `selftest`） | ir |
@@ -57,14 +57,14 @@ lean --version                 # 應為 Lean 4.36.0（lean-toolchain 指定）
 |---|---|---|---|
 | ir（加速） | `sh ir/build.sh` | macOS：cargo + clang（Cranelift JIT + Metal MPS）；Linux：自動改走 `ir/cpu` 純 C 後端（只需 cc） | `irtest`、`irnn*`、`world_ppo`、`videomlp` |
 | ir CPU（手動） | `sh ir/cpu/build.sh` | cc | 同上（Linux 時 `ir/build.sh` 已自動呼叫） |
-| db | `sh db/build.sh` | cargo、cc | `dbtest`、`dbdemo` |
+| db | `sh util/db/build.sh` | cargo、cc | `dbtest`、`dbdemo` |
 | web TLS | `sh web/tls/build.sh` | cargo、cc | `agent`、`frozenlake`、`cartpole`、`notebookdemo` |
-| gui native | `sh gui/native/build.sh` | cargo、cc；Linux 另需 WebKitGTK 開發套件 | `guihello`、`guiprogress` |
-| ffmpeg shim | `sh ffmpeg/build.sh` | cc、pkg-config、libav 開發函式庫 | `ffmpegtest`、`videomlp` |
+| gui native | `sh util/gui/native/build.sh` | cargo、cc；Linux 另需 WebKitGTK 開發套件 | `guihello`、`guiprogress` |
+| ffmpeg shim | `sh util/ffmpeg/build.sh` | cc、pkg-config、libav 開發函式庫 | `ffmpegtest`、`videomlp` |
 
 補充：
 
-- `ffmpeg/build.sh` 也被宣告成 Lake target，建置 `ffmpegtest`/`videomlp` 時會自動執行；手動先跑一次可以提早發現缺套件。CLI 部分（probe/剪輯）另外需要 PATH 上有 `ffmpeg`/`ffprobe`，或設 `LEANAI_FFMPEG` 指向工具目錄。
+- `util/ffmpeg/build.sh` 也被宣告成 Lake target，建置 `ffmpegtest`/`videomlp` 時會自動執行；手動先跑一次可以提早發現缺套件。CLI 部分（probe/剪輯）另外需要 PATH 上有 `ffmpeg`/`ffprobe`，或設 `LEANAI_FFMPEG` 指向工具目錄。
 - Linux GUI 前置套件（Ubuntu 24.04）：`sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev`；macOS 需 Xcode 命令列工具與 Rust。
 - 後端腳本會刪掉舊的執行檔強制重連結，改完後端程式碼重跑腳本 + `lake build <執行檔>` 即可。
 
@@ -143,17 +143,17 @@ lake env lean --run ai/agent/tests/Check.lean   # agent 離線測試（不需金
 lake env lean --run ai/mc/tests/Check.lean      # mc 18 項
 lake env lean ai/expert/Expert/DSLExamples.lean # expert 範例
 lake env lean ai/pexpert/PExpert/ProbDSLExamples.lean
-lake env lean sym/Sym/Examples.lean                # sym 範例
-lake env lean sym/Sym/SelfCheck.lean               # 每行應為 "OK..."
-lake env lean sym/DE/Tests.lean                    # 每行應為 true（GR/NM/QM 同理）
-lake env lean tex/tests/Test3.lean                 # 無輸出即通過
+lake env lean sci/sym/Sym/Examples.lean                # sym 範例
+lake env lean sci/sym/Sym/SelfCheck.lean               # 每行應為 "OK..."
+lake env lean sci/sym/DE/Tests.lean                    # 每行應為 true（GR/NM/QM 同理）
+lake env lean util/tex/tests/Test3.lean                 # 無輸出即通過
 lake build guiprotocoltest && ./.lake/build/bin/guiprotocoltest
-lake env lean --run cli/tests/CliCheck.lean        # Cli 74 項
-lake env lean --run office/tests/OfficeCheck.lean  # Office 32 項
-lake env lean --run notebook/tests/NotebookCheck.lean  # Notebook 30 項
-lake env lean --run anim/tests/AnimCheck.lean      # Anim 36 項
+lake env lean --run util/cli/tests/CliCheck.lean        # Cli 74 項
+lake env lean --run util/office/tests/OfficeCheck.lean  # Office 32 項
+lake env lean --run util/notebook/tests/NotebookCheck.lean  # Notebook 30 項
+lake env lean --run sci/anim/tests/AnimCheck.lean      # Anim 36 項
 lake env lean --run ai/llm/tests/LlmCheck.lean     # LLM 33 項（需權重）
-lake env lean --run tensor/tests/TypedCheck.lean   # 形狀 Tensor（編譯期 + 30 項）
+lake env lean --run sci/tensor/tests/TypedCheck.lean   # 形狀 Tensor（編譯期 + 30 項）
 ```
 
 ## 疑難排解
@@ -162,13 +162,13 @@ lake env lean --run tensor/tests/TypedCheck.lean   # 形狀 Tensor（編譯期 +
 |---|---|
 | `no configuration file ... lakefile` | `lake` 必須在儲存庫根目錄執行（單一套件） |
 | 版本錯誤 | `lean --version` 應為 4.36.0；elan 會依 `lean-toolchain` 自動切換 |
-| 連結錯誤提及 `leanai_db` / `leanweb_tls` | 先建置 Rust 後端：`sh db/build.sh`、`sh web/tls/build.sh`（只有執行檔需要） |
+| 連結錯誤提及 `leanai_db` / `leanweb_tls` | 先建置 Rust 後端：`sh util/db/build.sh`、`sh web/tls/build.sh`（只有執行檔需要） |
 | 連結錯誤提及 `leanai_ir` / `leanai_ir_cpu` / `leanai_ir_mps` | 先跑 `sh ir/build.sh`（Linux 自動走 CPU 後端、macOS 建 MPS） |
-| 連結錯誤提及 `leanai_gui_native` / WebKitGTK | 先跑 `sh gui/native/build.sh`；Linux 先裝 WebKitGTK 開發套件（見上） |
-| `ffmpeg/build.sh` 失敗（pkg-config 找不到 libav） | 裝 libav 開發函式庫：macOS `brew install ffmpeg`、Ubuntu `apt install ffmpeg` 與 `libavformat-dev` 等 |
-| ffmpeg 操作回傳「無法執行 … 請安裝 ffmpeg」 | PATH 上沒有 ffmpeg/ffprobe，或設 `LEANAI_FFMPEG` 指向工具目錄 |
+| 連結錯誤提及 `leanai_gui_native` / WebKitGTK | 先跑 `sh util/gui/native/build.sh`；Linux 先裝 WebKitGTK 開發套件（見上） |
+| `util/ffmpeg/build.sh` 失敗（pkg-config 找不到 libav） | 裝 libav 開發函式庫：macOS `brew install ffmpeg`、Ubuntu `apt install ffmpeg` 與 `libavformat-dev` 等 |
+| ffmpeg 操作回傳「無法執行 … 請安裝 ffmpeg」 | PATH 上沒有 util/ffmpeg/ffprobe，或設 `LEANAI_FFMPEG` 指向工具目錄 |
 | `lake exe mnist` 找不到檔案 | 在根目錄執行；IDX 不存在時先 `sh data/mnist/download.sh` |
-| `guiprogress` 找不到 `examples/progress/page.html` | 它讀相對路徑，要在 `gui/` 目錄下執行：`cd gui && ../.lake/build/bin/guiprogress` |
+| `guiprogress` 找不到 `examples/progress/page.html` | 它讀相對路徑，要在 `util/gui/` 目錄下執行：`cd gui && ../.lake/build/bin/guiprogress` |
 | agent 報「未指定供應商」/「請先設定環境變數」 | 設定 `NVIDIA_API_KEY` 或 `MINIMAX_API_KEY`；或用 `--provider`/`AGENT_PROVIDER` 指定（見 [13 章](13-agent.md)） |
 | agent 工具被拒絕 | `bash`/`write_file` 需確認；互動模式回答 `y`，或加 `-y`（JSON Lines 模式要 `"auto": true`） |
 | `imgtool` 報不支援的格式 | 輸入支援 bmp/ppm/pgm/pnm/png/jpg；PNG 僅 8 位非交錯（見 [12 章](12-gui-image-ffmpeg.md)） |

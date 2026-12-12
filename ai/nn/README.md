@@ -28,7 +28,7 @@ On Windows, download the installer from the elan release page. After installing,
 
 ```
 project/
-├── tensor/                  # Array library (nn depends on it)
+├── sci/tensor/                  # Array library (nn depends on it)
 │   ├── lakefile.lean
 │   ├── lean-toolchain
 │   ├── Tensor.lean
@@ -234,7 +234,7 @@ These are short experiments; a full run of 1000 steps or 60000 samples should re
 ## Troubleshooting
 
 - **`no configuration file ... lakefile`**: `lake` must be run from the `ai/nn/` directory (the one containing `lakefile.lean`), not from a deeper subdirectory.
-- **tensor not found**: `tensor/` must sit at the same level as `ai/nn/`.
+- **tensor not found**: `sci/tensor/` must sit at the same level as `ai/nn/`.
 - **`lake exe mnist` cannot find files**: The command must be run from the `ai/nn/` directory, because the program reads from the relative path `data/...`.
 - **Version errors**: Confirm `lean --version` reports 4.36.0; the `lean-toolchain` file should contain `leanprover/lean4:v4.36.0`.
 - **Manifest warning from `lake build`**: `warning: ... ignoring missing manifest` does not affect compilation and can be ignored.

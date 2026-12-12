@@ -1,4 +1,4 @@
-# 第 17 章：Excel 與 PDF（`office/`）
+# 第 17 章：Excel 與 PDF（`util/office/`）
 
 > **對應 Python 套件**：openpyxl（.xlsx 讀寫）+ reportlab（PDF 產生）。
 > `Office.Xlsx` 讀寫 Excel 活頁簿並與 `Data.DataFrame` 互轉；
@@ -9,17 +9,17 @@
 > **學完能做什麼**：把 DataFrame 寫成別人能用 Excel 開的 .xlsx、
 > 讀回 openpyxl 寫的檔案、產生一份含表格與圖表的 PDF 報告。
 
-> **建置**：`office/` 已接進 `lakefile.lean`（`lean_lib Office`），
+> **建置**：`util/office/` 已接進 `lakefile.lean`（`lean_lib Office`），
 > 在 leanai 根目錄 `lake build Office` 後即可 `import Office`。
 > 注意 `import Leanai` 目前**不含** Office，要另外 `import Office`。
-> 測試在 `office/tests/OfficeCheck.lean`（32 項），範例在
-> `office/examples/OfficeDemo.lean`（產物 `iris.xlsx`、`report.pdf`
+> 測試在 `util/office/tests/OfficeCheck.lean`（32 項），範例在
+> `util/office/examples/OfficeDemo.lean`（產物 `iris.xlsx`、`report.pdf`
 > 已附在範例目錄）：
 >
 > ```bash
 > lake build Office
-> lake env lean --run office/tests/OfficeCheck.lean
-> lake env lean --run office/examples/OfficeDemo.lean
+> lake env lean --run util/office/tests/OfficeCheck.lean
+> lake env lean --run util/office/examples/OfficeDemo.lean
 > ```
 
 ## 核心概念：兩種檔案、兩種心智模型
@@ -142,12 +142,12 @@ def main : IO Unit := do
 
 ## 17.4 完整範例
 
-`office/examples/OfficeDemo.lean`：讀 iris CSV → groupBy
+`util/office/examples/OfficeDemo.lean`：讀 iris CSV → groupBy
 物種求平均 → 寫 `iris.xlsx`（原始資料 + 平均兩表）與
 `report.pdf`（平均表格 + 花瓣長平均長條圖）：
 
 ```bash
-lake env lean --run office/examples/OfficeDemo.lean
+lake env lean --run util/office/examples/OfficeDemo.lean
 ```
 
 預期輸出（實際執行結果節錄；groupBy 數字與
@@ -155,8 +155,8 @@ lake env lean --run office/examples/OfficeDemo.lean
 
 ```
 iris: 150 rows x 5 columns
-saved office/examples/iris.xlsx
-saved office/examples/report.pdf
+saved util/office/examples/iris.xlsx
+saved util/office/examples/report.pdf
 ```
 
 產物可以用 Excel/LibreOffice 開 `iris.xlsx`（兩張表），

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">函數曲線與圖形元素</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">x</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">f(x)</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="390.00" x2="80.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="80.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="256.67" y1="390.00" x2="256.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="256.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="433.33" y1="390.00" x2="433.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="433.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="610.00" y1="390.00" x2="610.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="610.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="276.67" x2="80.00" y2="276.67" stroke="black" stroke-width="1"/>
+<text x="72.00" y="280.67" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="75.00" y1="163.33" x2="80.00" y2="163.33" stroke="black" stroke-width="1"/>
+<text x="72.00" y="167.33" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<g clip-path="url(#plotarea)">
+<polyline points="80.00,390.00 83.53,389.98 87.07,389.91 90.60,389.80 94.13,389.64 97.67,389.43 101.20,389.18 104.73,388.89 108.27,388.55 111.80,388.16 115.33,387.73 118.87,387.26 122.40,386.74 125.93,386.17 129.47,385.56 133.00,384.90 136.53,384.20 140.07,383.45 143.60,382.66 147.13,381.82 150.67,380.93 154.20,380.00 157.73,379.03 161.27,378.01 164.80,376.94 168.33,375.83 171.87,374.68 175.40,373.48 178.93,372.23 182.47,370.94 186.00,369.60 189.53,368.22 193.07,366.79 196.60,365.32 200.13,363.80 203.67,362.23 207.20,360.62 210.73,358.97 214.27,357.27 217.80,355.52 221.33,353.73 224.87,351.90 228.40,350.02 231.93,348.09 235.47,346.12 239.00,344.10 242.53,342.04 246.07,339.93 249.60,337.78 253.13,335.58 256.67,333.33 260.20,331.04 263.73,328.71 267.27,326.33 270.80,323.90 274.33,321.43 277.87,318.92 281.40,316.36 284.93,313.75 288.47,311.10 292.00,308.40 295.53,305.66 299.07,302.87 302.60,300.04 306.13,297.16 309.67,294.23 313.20,291.26 316.73,288.25 320.27,285.19 323.80,282.08 327.33,278.93 330.87,275.74 334.40,272.50 337.93,269.21 341.47,265.88 345.00,262.50 348.53,259.08 352.07,255.61 355.60,252.10 359.13,248.54 362.67,244.93 366.20,241.28 369.73,237.59 373.27,233.85 376.80,230.06 380.33,226.23 383.87,222.36 387.40,218.44 390.93,214.47 394.47,210.46 398.00,206.40 401.53,202.30 405.07,198.15 408.60,193.96 412.13,189.72 415.67,185.43 419.20,181.10 422.73,176.73 426.27,172.31 429.80,167.84 433.33,163.33" fill="none" stroke="black" stroke-width="1.5"/>
+<line x1="80.00" y1="276.67" x2="610.00" y2="276.67" stroke="gray" stroke-width="1.5"/>
+<line x1="256.67" y1="390.00" x2="256.67" y2="50.00" stroke="gray" stroke-width="1.5"/>
+<polygon points="186.00,367.33 256.67,367.33 256.67,333.33 186.00,333.33" fill="#FFE08A" stroke="gray" stroke-width="1"/>
+<text x="221.33" y="351.47" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="gray">重點區域</text>
+<line x1="221.33" y1="340.13" x2="241.80" y2="323.72" stroke="gray" stroke-width="1.5"/><polygon points="249.60,317.47 244.30,326.84 239.30,320.60" fill="gray"/>
+</g>
+</svg>

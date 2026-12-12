@@ -44,7 +44,7 @@ ir/ 的 MLIR 路徑照這個架構做，並**直接重用 MLR 的 runtime 與編
 
 ## 規劃原則
 
-- 與 db/、web/ 相同模式：Rust crate（C ABI）+ C shim + Lean FFI；JSON 為跨界協定
+- 與 util/db/、web/ 相同模式：Rust crate（C ABI）+ C shim + Lean FFI；JSON 為跨界協定
 - **Lean 端定義 IR、Rust 端編譯執行**：nn 之後只把 tape 降譯成 ir 圖，不直接碰後端
 - 執行後端可互換（cranelift / wgpu / mps-runtime），Lean 端 API 不變
 - 不改 nn/ 的公開 API（本藍圖期間）

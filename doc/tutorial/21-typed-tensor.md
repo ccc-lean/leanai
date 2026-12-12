@@ -1,4 +1,4 @@
-# 第 21 章：形狀型別 Tensor（`tensor/Tensor/Typed.lean`）
+# 第 21 章：形狀型別 Tensor（`sci/tensor/Tensor/Typed.lean`）
 
 > **對應 Python 套件**：沒有直接對應——這是 Lean 才能做的事。
 > NumPy/PyTorch 的形狀是執行期資料，接錯維度要跑到那一行才爆
@@ -10,17 +10,17 @@
 > batch/序列長用型別變數量化、執行期值在邊界打包；
 > 形狀版 MLP/GPT（autograd 包裝 `SVar`）與動態版數值逐位元一致。
 
-> **建置**：`Tensor.Typed` 已接進 `tensor/Tensor.lean`，
+> **建置**：`Tensor.Typed` 已接進 `sci/tensor/Tensor.lean`，
 > `lake build Tensor` 後 `import Tensor`（或只 `import Tensor.Typed`；
 > `mat!`/`badd!` 字面值與漂亮錯誤訊息在 `Tensor.Typed.Elab`，
-> 需另外 import）。測試在 `tensor/tests/TypedCheck.lean`
+> 需另外 import）。測試在 `sci/tensor/tests/TypedCheck.lean`
 > （編譯期 `#test` + `#guard_msgs` 負向測試 + 30 項執行期對照），
-> 範例在 `tensor/examples/TypedDemo.lean`：
+> 範例在 `sci/tensor/examples/TypedDemo.lean`：
 >
 > ```bash
 > lake build Tensor
-> lake env lean --run tensor/tests/TypedCheck.lean
-> lake env lean --run tensor/examples/TypedDemo.lean
+> lake env lean --run sci/tensor/tests/TypedCheck.lean
+> lake env lean --run sci/tensor/examples/TypedDemo.lean
 > ```
 
 ## 核心概念：形狀是型別的一部分

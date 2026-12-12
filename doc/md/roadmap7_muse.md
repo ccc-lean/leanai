@@ -12,7 +12,7 @@ leanai 的目標不是證明數學，而是做一門通用語言的完整工具�
 擴充方向因此分三類：
 
 1. **補 Python 日常主力缺口**：pandas、BeautifulSoup、networkx、datetime/regex 等。
-2. **組裝旗艦產品**：零件已有（gui/rplot/web/irnn/ffmpeg），缺組裝層（Notebook、LLM 推論、動畫）。
+2. **組裝旗艦產品**：零件已有（util/gui/rplot/web/irnn/ffmpeg），缺組裝層（Notebook、LLM 推論、動畫）。
 3. **Lean 獨有優勢**：形狀型別 Tensor、可驗證函式庫、編譯期測試——Python 做不到的差異化。
 
 ## 現況覆蓋（Python 對應）
@@ -25,7 +25,7 @@ leanai 的目標不是證明數學，而是做一門通用語言的完整工具�
 | Flask/requests | `web` | hashlib | `crypto` |
 | gym | `world` | XLA/TVM | `ir` |
 | Electron/Tauri | `gui` | Claude Code 式 agent | `agent`（→ `ai/agent`） |
-| ffmpeg/moviepy | `ffmpeg` | Pillow/OpenCV | `image` |
+| util/ffmpeg/moviepy | `ffmpeg` | Pillow/OpenCV | `image` |
 | Prolog/CLIPS | `expert`（→ `ai/expert`） | 貝氏網路 | `pexpert`（→ `ai/pexpert`） |
 | sympy | `sym` | PyMC | `mc`（→ `ai/mc`） |
 
@@ -70,11 +70,11 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - **接點**：`web` 爬蟲抓回來直接解析；`agent` 的 web 工具受益。
 - **驗收**：抓一個真實網頁、selector 擷取標題列表，與 BeautifulSoup 結果對照。
 
-### 3. 圖演算法（networkx）— 規模 M ✅ 已完成（2026-12-12，`graph/`，50/50 測試、與 networkx 對照、BFS 可達性定理）
+### 3. 圖演算法（networkx）— 規模 M ✅ 已完成（2026-12-12，`sci/graph/`，50/50 測試、與 networkx 對照、BFS 可達性定理）
 
 - **內容**：鄰接表圖（有向/無向、加權）；BFS/DFS、最短路徑（Dijkstra）、
   連通分量、拓撲排序、PageRank、最小生成樹。
-- **落點**：`graph/` 新 lib（基礎設施，不進 ai/data）。
+- **落點**：`sci/graph/` 新 lib（基礎設施，不進 ai/data）。
 - **接點**：`expert`（知識圖）、`world`（狀態圖）、`rplot`（畫圖）。
 - **驗收**：與 networkx 對照隨機圖結果；附一條證明（如 BFS 造訪順序性質）
   展示 Lean 差異化。
@@ -82,33 +82,33 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 ### 4. stdlib 日常三件套：datetime / regex / pathlib — 規模 S×3✅ 已完成（2026-12-12）
 
 - **datetime** ✅：日期時間型別、格式化/解析、時區（先 UTC+固定偏移）、
-  timedelta 運算。落點 `lib/Lib/DateTime.lean`（65/65 測試、與 Python datetime 對照）。
+  timedelta 運算。落點 `util/lib/Lib/DateTime.lean`（65/65 測試、與 Python datetime 對照）。
 - **regex** ✅：**純 Lean 引擎**（89/89 測試、與 Python `re` 對照 75/75 逐行一致）（R3 已確認，零相依）；
-  find/match/replace/split。落點 `lib/Lib/Regex.lean`。
-- **pathlib** ✅：路徑操作、glob、目錄遍歷、暫存檔。落點 `lib/Lib/Path.lean`（61/61 測試、與 Python pathlib 對照）。
+  find/match/replace/split。落點 `util/lib/Lib/Regex.lean`。
+- **pathlib** ✅：路徑操作、glob、目錄遍歷、暫存檔。落點 `util/lib/Lib/Path.lean`（61/61 測試、與 Python pathlib 對照）。
 - **驗收**：各附 demo 與 Python 對照案例；regex 與 Python `re` 對照一組 pattern。
 
-### 5. CLI + 終端機 UI（typer + rich）— 規模 S+M ✅ 已完成（2026-12-12，`cli/`，74/74 測試、與 argparse 對照；既有 exe 遷移收尾中）
+### 5. CLI + 終端機 UI（typer + rich）— 規模 S+M ✅ 已完成（2026-12-12，`util/cli/`，74/74 測試、與 argparse 對照；既有 exe 遷移收尾中）
 
 - **內容**：型別驅動的命令列解析（子命令、選項、--help 自動產生）；
   終端機表格、進度條、顏色、樹狀輸出。
-- **落點**：`cli/` 新 lib；leanai 全部 exe 改用它（逐步）。
+- **落點**：`util/cli/` 新 lib；leanai 全部 exe 改用它（逐步）。
 - **驗收**：`irnntest`、`world` 等 exe 的輸出改用 rich 表格/進度條；
   一個 typer 風格範例程式。
 - **理由**：工程量小、展示效果大，每個執行檔都受益。
 
-### 6. Excel / PDF（openpyxl / reportlab）— 規模 M ✅ 已完成（2026-12-12，`office/`，32/32 測試、openpyxl/pypdf 對照；PDF 不支援 CJK）
+### 6. Excel / PDF（openpyxl / reportlab）— 規模 M ✅ 已完成（2026-12-12，`util/office/`，32/32 測試、openpyxl/pypdf 對照；PDF 不支援 CJK）
 
 - **內容**：xlsx 讀寫（zip+XML，`Lib.Zip` 已有）；PDF 直接產生
   （文字、表格、嵌入 rplot 圖）。
-- **落點**：`office/` 新 lib（R2 已確認）。
+- **落點**：`util/office/` 新 lib（R2 已確認）。
 - **接點**：DataFrame 匯出 Excel、rplot 匯出 PDF 報告。
 - **驗收**：DataFrame → xlsx → Python openpyxl 讀回一致；
   產生一份含圖表的 PDF 報告。
 
 ## 第二類：組裝旗艦產品
 
-### 7. Notebook / Streamlit 式資料應用 — 規模 L ✅ 已完成（2026-12-12，`notebook/`，30/30 測試、ML demo 實機 curl 驗證）
+### 7. Notebook / Streamlit 式資料應用 — 規模 L ✅ 已完成（2026-12-12，`util/notebook/`，30/30 測試、ML demo 實機 curl 驗證）
 
 - **內容**：寫幾行 Lean 就有互動式資料頁面：參數滑桿、表格、rplot 圖、
   按鈕觸發重算；瀏覽器開啟（web 後端）或 gui 視窗。
@@ -134,7 +134,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - **驗收**：在 `data/corpus/` 語料上訓練 BPE，編解碼往返一致，
   壓縮率報告。
 
-### 10. 數學動畫（manim 式）— 規模 M ✅ 已完成（2026-12-12，`anim/`，36/36 測試、畢氏定理動畫 SVG+mp4）
+### 10. 數學動畫（manim 式）— 規模 M ✅ 已完成（2026-12-12，`sci/anim/`，36/36 測試、畢氏定理動畫 SVG+mp4）
 
 - **內容**：場景、物件變換（移動/縮放/淡入）、函數圖形動畫、公式逐步呈現；
   輸出 mp4/gif。
@@ -144,11 +144,11 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 
 ## 第三類：Lean 獨有優勢
 
-### 11. 形狀型別 Tensor — 規模 L ✅ 已完成（2026-12-12，`tensor/Tensor/Typed.lean`，零自訂 axiom、形狀版 MLP/GPT 與動態版逐位元一致；設計見 design11）
+### 11. 形狀型別 Tensor — 規模 L ✅ 已完成（2026-12-12，`sci/tensor/Tensor/Typed.lean`，零自訂 axiom、形狀版 MLP/GPT 與動態版逐位元一致；設計見 design11）
 
 - **內容**：`Tensor (n × m)` 把維度寫進型別；matmul、transpose、broadcast
   只有維度相容才編譯得過；執行期仍走現有 NDArray/ir 後端。
-- **落點**：`tensor/Tensor/Typed.lean`（Shape.lean 已被 NDArray 形狀操作占用），與現有無型別 NDArray 並存、互轉。
+- **落點**：`sci/tensor/Tensor/Typed.lean`（Shape.lean 已被 NDArray 形狀操作占用），與現有無型別 NDArray 並存、互轉。
 - **驗收**：nn 的 MLP/GPT 用形狀型別重寫一版；故意寫錯維度示範編譯期報錯
   （NumPy/PyTorch 只能執行期報錯）。
 - **理由**：「Python 能做的 Lean 也能做，而且更安全」最有說服力的範例。
@@ -160,7 +160,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - 作法：每個新項目至少附一條有意義的定理；舊項目回頭補關鍵性質。
 - **驗收**：定理清單隨版本成長，`#print axioms` 無 `sorryAx`。
 
-### 13. 編譯期測試（pytest 的 Lean 版）— 規模 S ✅ 已完成（2026-12-12，`lib/Lib/Test.lean` `#test`，ml 遷移 27 項）
+### 13. 編譯期測試（pytest 的 Lean 版）— 規模 S ✅ 已完成（2026-12-12，`util/lib/Lib/Test.lean` `#test`，ml 遷移 27 項）
 
 - **內容**：`#test` 指令/屬性：編譯時跑測試、失敗即編譯錯誤；
   參數化案例、與現有 tests/Check.lean 並存。
@@ -181,7 +181,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 ## 已確認決策（2026-12-12）
 
 - **R1**：階段順序照上表。
-- **R2**：HTML 解析放 `web/` 內（`Web.Html`，已完成）；Excel/PDF 放新 `office/` lib。
+- **R2**：HTML 解析放 `web/` 內（`Web.Html`，已完成）；Excel/PDF 放新 `util/office/` lib。
 - **R3**：regex 用**純 Lean 引擎**（零相依，不用 Rust 後端）。
 - **R4**：LLM 推論目標 **0.1B 級**（約 100M 參數，如 SmolLM2-135M 級距）。
 - **R5**：形狀型別 Tensor **直接規劃完整版**（不做僅概念驗證；先出完整設計再實作）。

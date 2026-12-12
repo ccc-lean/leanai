@@ -10,8 +10,8 @@
 - `ai/expert/`：Datalog 風格專家系統。給事實與規則，問問題，它用後向鏈結（backward chaining）找所有解，還附推理追蹤。
 - `ai/pexpert/`：機率版專家系統。貝氏網路 + 變數消去，機率用有理數精確計算。
 - `ai/mc/`：PyMC 風格機率程式設計。寫下先驗與觀測，用 MCMC 抽樣估計後驗。
-- `sym/`：符號計算（sympy 的位置），外加微分方程（DE）、廣義相對論（GR）、牛頓力學（NM）、量子力學（QM）四個應用庫。
-- 小工具：`ct/`（計算理論）、`tex/`（Lean 陳述 → LaTeX）、`crypto/`（SHA/Base64）、`ai/game/`（五子棋）。
+- `sci/sym/`：符號計算（sympy 的位置），外加微分方程（DE）、廣義相對論（GR）、牛頓力學（NM）、量子力學（QM）四個應用庫。
+- 小工具：`sci/ct/`（計算理論）、`util/tex/`（Lean 陳述 → LaTeX）、`util/crypto/`（SHA/Base64）、`ai/game/`（五子棋）。
 
 這些全是純 Lean（sym 只用 Lean 核心，不依賴 Mathlib），不需要原生後端。範例大多是 `#eval` / `#query` 形式：把程式碼放進檔案，在儲存庫根目錄 `lake env lean 你的檔案.lean` 就會印出結果。
 
@@ -153,10 +153,10 @@ def y : Expr := sym "y"
 
 | lib | 內容 | 入口範例 |
 |---|---|---|
-| `DE` | 微分方程：符號解（`solveQuadrature`、`solveLinear1`、`solveHomog2`）、RK4/Euler 數值解（`solveIVP`）、打靶法、相平面分類（`classify2D`） | `sym/DE/Tests.lean` |
-| `GR` | 微分幾何/廣義相對論：度量 `Metric`、克氏符號 `christoffel`、Ricci 張量 `ricci`、愛因斯坦張量 `einstein`、Schwarzschild 解 | `sym/GR/Examples.lean`、`sym/GR/Tests.lean` |
-| `NM` | 牛頓力學：精確有理數運動學（`uniformPos`、`elastic1D`）、Euler–Lagrange 符號推導、RK4 積分 | `sym/NM/Tests.lean` |
-| `QM` | 量子力學：精確 Gaussian 複數、Pauli 代數、期望值、Rabi 振盪 | `sym/QM/Tests.lean` |
+| `DE` | 微分方程：符號解（`solveQuadrature`、`solveLinear1`、`solveHomog2`）、RK4/Euler 數值解（`solveIVP`）、打靶法、相平面分類（`classify2D`） | `sci/sym/DE/Tests.lean` |
+| `GR` | 微分幾何/廣義相對論：度量 `Metric`、克氏符號 `christoffel`、Ricci 張量 `ricci`、愛因斯坦張量 `einstein`、Schwarzschild 解 | `sci/sym/GR/Examples.lean`、`sci/sym/GR/Tests.lean` |
+| `NM` | 牛頓力學：精確有理數運動學（`uniformPos`、`elastic1D`）、Euler–Lagrange 符號推導、RK4 積分 | `sci/sym/NM/Tests.lean` |
+| `QM` | 量子力學：精確 Gaussian 複數、Pauli 代數、期望值、Rabi 振盪 | `sci/sym/QM/Tests.lean` |
 
 例如 QM 的 Pauli 代數可以用 `#guard` 精確驗證（不符就編譯失敗）：
 
@@ -169,12 +169,12 @@ open QM QM.C
 
 ```bash
 lake build Sym DE GR NM QM
-lake env lean sym/Sym/Examples.lean
-lake env lean sym/Sym/SelfCheck.lean   # 每行應為 "OK..."
-lake env lean sym/DE/Tests.lean        # 每行應為 true（GR/NM/QM 同理）
+lake env lean sci/sym/Sym/Examples.lean
+lake env lean sci/sym/Sym/SelfCheck.lean   # 每行應為 "OK..."
+lake env lean sci/sym/DE/Tests.lean        # 每行應為 true（GR/NM/QM 同理）
 ```
 
-已知限制節錄：積分的 `log` 結果不取絕對值（只在正區間嚴格成立）；因式分解只在有理數上進行；`equiv` 只做標準形式比較。完整清單見 `sym/README.md`。
+已知限制節錄：積分的 `log` 結果不取絕對值（只在正區間嚴格成立）；因式分解只在有理數上進行；`equiv` 只做標準形式比較。完整清單見 `sci/sym/README.md`。
 
 ## 5. 小工具巡禮：ct、tex、crypto、gomoku
 
@@ -210,7 +210,7 @@ theorem p (a b : Nat) : a + b = b + a := Nat.add_comm a b
 
 ```bash
 lake build Tex
-lake env lean tex/tests/Test3.lean   # 無輸出即全部通過（16 條陳述以 #guard_msgs 固定）
+lake env lean util/tex/tests/Test3.lean   # 無輸出即全部通過（16 條陳述以 #guard_msgs 固定）
 ```
 
 ### crypto：雜湊與編碼

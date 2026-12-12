@@ -1,7 +1,7 @@
 # tensor 功能藍圖（對齊 NumPy / SciPy）
 
 本文件記錄 `tensor` 套件尚未支援、但 NumPy 或 SciPy 已有的重要功能，以及預計的實作順序。
-已完成的功能見根目錄 `README.md` 與 `tensor/Demo.lean`。
+已完成的功能見根目錄 `README.md` 與 `sci/tensor/Demo.lean`。
 
 規劃原則：
 
@@ -14,7 +14,7 @@
 
 NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分程式才寫得動。
 
-已於 `Tensor/Shape.lean` 實作並在 `tensor/Demo.lean` 驗證：`sliceAxis`（含負索引；反轉用 `flip`，故 `step` 限定正整數）、`concatenate`、`squeeze`/`squeezeAxis`、`expandDims`、`permuteAxes`、`tile`（`reps` 長度需與維度相同）、`repeatAxis`（`repeat` 為 Lean 保留字）、`flip`、`roll`（支援負位移）、`triu`/`tril`（`k` 為 `Int`）、`pad`（所有軸兩側補常數）。
+已於 `Tensor/Shape.lean` 實作並在 `sci/tensor/Demo.lean` 驗證：`sliceAxis`（含負索引；反轉用 `flip`，故 `step` 限定正整數）、`concatenate`、`squeeze`/`squeezeAxis`、`expandDims`、`permuteAxes`、`tile`（`reps` 長度需與維度相同）、`repeatAxis`（`repeat` 為 Lean 保留字）、`flip`、`roll`（支援負位移）、`triu`/`tril`（`k` 為 `Int`）、`pad`（所有軸兩側補常數）。
 
 | 函數 | NumPy 對應 | 說明 |
 |---|---|---|
@@ -34,7 +34,7 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 ## 第二階段：比較、邏輯與遮罩（✅ 已完成）
 
-已於 `Tensor/UFunc.lean` 實作並在 `tensor/Demo.lean` 驗證：`gt`/`ge`/`lt`/`le`/`eqCmp`/`neqCmp`（廣播，回傳 `NDArray Bool`，限定 Float）、`logicalAnd`/`logicalOr`/`logicalNot`、`anyAll`/`allAll`/`anyAxis`/`allAxis`、`nonzero`/`countNonzero`、`whereMask`、`tanh`/`sigmoid`/`sign`、`maximum`/`minimum`（廣播）、`arcsin`/`arccos`/`arctan`/`arctan2`。
+已於 `Tensor/UFunc.lean` 實作並在 `sci/tensor/Demo.lean` 驗證：`gt`/`ge`/`lt`/`le`/`eqCmp`/`neqCmp`（廣播，回傳 `NDArray Bool`，限定 Float）、`logicalAnd`/`logicalOr`/`logicalNot`、`anyAll`/`allAll`/`anyAxis`/`allAxis`、`nonzero`/`countNonzero`、`whereMask`、`tanh`/`sigmoid`/`sign`、`maximum`/`minimum`（廣播）、`arcsin`/`arccos`/`arctan`/`arctan2`。
 
 | 函數 | NumPy 對應 | 說明 |
 |---|---|---|
@@ -51,7 +51,7 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 ## 第三階段：排序與集合（✅ 已完成）
 
-已於 `Tensor/UFunc.lean` 實作並在 `tensor/Demo.lean` 驗證：`sortAxis`、`argsortAll`、`argsortAxis`、`unique`、`searchsorted`（泛型 `[LT α]`，遞增排序；相同鍵值順序不定）。
+已於 `Tensor/UFunc.lean` 實作並在 `sci/tensor/Demo.lean` 驗證：`sortAxis`、`argsortAll`、`argsortAxis`、`unique`、`searchsorted`（泛型 `[LT α]`，遞增排序；相同鍵值順序不定）。
 
 | 函數 | NumPy 對應 | 說明 |
 |---|---|---|
@@ -62,7 +62,7 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 ## 第四階段：線性代數補完（✅ 已完成；numpy.linalg / scipy.linalg）
 
-已於 `Tensor/Decomp.lean` 實作並在 `tensor/Demo.lean` 驗證：`lstsq`（SVD 截斷，命中 NumPy 文件範例 [1, -0.95]）、`pinv`（A @ pinv A = I）、`matrixPower`（快速冪，支援負次方）、`expm`（平方縮放 + 泰勒級數 20 項）、`slogdet`（奇異回 (0, -inf)）、`cond`（2 範數條件數）、`solveTriangular`（前/反向代回）。
+已於 `Tensor/Decomp.lean` 實作並在 `sci/tensor/Demo.lean` 驗證：`lstsq`（SVD 截斷，命中 NumPy 文件範例 [1, -0.95]）、`pinv`（A @ pinv A = I）、`matrixPower`（快速冪，支援負次方）、`expm`（平方縮放 + 泰勒級數 20 項）、`slogdet`（奇異回 (0, -inf)）、`cond`（2 範數條件數）、`solveTriangular`（前/反向代回）。
 
 | 函數 | 對應 | 說明 |
 |---|---|---|
@@ -78,7 +78,7 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 ## 第五階段：SciPy 經典數值功能（✅ 已完成）
 
-已於新模組 `Tensor/Numerics.lean` 實作並在 `tensor/Demo.lean` 驗證：
+已於新模組 `Tensor/Numerics.lean` 實作並在 `sci/tensor/Demo.lean` 驗證：
 
 - `convolve`（full/same/valid，命中 `np.convolve([1,2,3],[0,1,0.5])` = [0,1,2.5,4,1.5]）
 - `fft`/`fftC`/`ifft`/`ifftC`（遞迴 Cooley-Tukey，長度需為 2 的冪；`fft([1,2,3,4])` = [10, -2+2i, -2, -2-2i]，ifft 完整還原）
@@ -108,8 +108,8 @@ NumPy 最核心的日常操作，目前只有 `row`/`col`，補齊後大部分�
 
 ## 驗證方針
 
-- 每階段完成後在 `tensor/Demo.lean` 加文字示範，數值與手算或 NumPy/SciPy 對照。
-- 線性代數類（lstsq、pinv、expm、schur、sqrtm）比照 `rstat/tests/` 的做法：寫 `tests/Check.lean` 輸出高精度數值，用 Python + NumPy/SciPy 產生參考值逐項比對（相對誤差 1e-7 以內）。
+- 每階段完成後在 `sci/tensor/Demo.lean` 加文字示範，數值與手算或 NumPy/SciPy 對照。
+- 線性代數類（lstsq、pinv、expm、schur、sqrtm）比照 `sci/rstat/tests/` 的做法：寫 `tests/Check.lean` 輸出高精度數值，用 Python + NumPy/SciPy 產生參考值逐項比對（相對誤差 1e-7 以內）。
 - FFT 與 `ifft` 互為反運算、Parseval 定理、對已知訊號（常數、正弦）的頻譜檢查。
 
 ## 里程碑對照

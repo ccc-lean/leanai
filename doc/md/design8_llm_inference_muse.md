@@ -8,7 +8,7 @@
 授權取自 HF cardData。現有程式碼已查：`ai/irnn/IRNN/Transformer.lean` 與
 `ai/nn/NN/Transformer.lean`（單層 GPT、學習式位置嵌入、GELU MLP）、
 `ai/irnn/IRNN/Base.lean` 的 `matmulAccel`（MPS GPU matmul + CPU 退回）、
-`ir/IR/Mps.lean`（FFI）、`tensor/Tensor/Linalg.lean`（純 Lean matmul）。
+`ir/IR/Mps.lean`（FFI）、`sci/tensor/Tensor/Linalg.lean`（純 Lean matmul）。
 
 ## 1. 目標
 
@@ -77,7 +77,7 @@ f16→f32 需指數/尾數重組，兩者都要寫對並以 Python 對照驗證�
 KV cache：每層預配置 K/V buffer，逐 token 追加；prefill 階段整段提示一次算完。
 注意 RoPE 為 rotate_half 式（config `rope_interleaved: false`），實作時對照 HF 原始碼語意。
 - **Matmul 後端**：介面抽象為「矩陣×向量/矩陣」運算，兩種實作——
-純 Lean（tensor/Linalg 或專用 Float Array 迴圈）與 ir 後端
+純 Lean（sci/tensor/Linalg 或專用 Float Array 迴圈）與 ir 後端
 （`matmulAccel`：Mac MPS GPU / Linux CPU C shim）。見 L4。
 - **Sampler**：greedy（驗收用）、temperature、top-k、top-p、repetition penalty；
 隨機源用 Lib.Rng，種子可指定以便重現。
