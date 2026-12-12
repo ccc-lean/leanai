@@ -1,0 +1,1094 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>RPlot 互動圖 demo</title><style>body{font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;margin:24px;background:#f5f5f5;}h1{font-size:22px;max-width:700px;margin:0 auto 16px;}</style></head><body><h1>RPlot 互動圖 demo</h1><section style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:0 auto 20px;max-width:700px"><!--rplot-i:start--><div class="rplot-i" style="position:relative;max-width:640px;font-family:-apple-system,'Segoe UI','Noto Sans TC',sans-serif"><div class="rp-toolbar" style="display:none;gap:6px;align-items:center;margin:4px 0;font-size:12px;color:#6b7280"><button type="button" data-mode="zoom" style="font-weight:700">框選縮放</button><button type="button" data-mode="pan">平移</button><button type="button" data-mode="reset">還原</button><span>滾輪縮放 · 拖曳框選 · Shift+拖曳平移 · 雙擊還原 · 點圖例切換</span></div><div class="rp-stage"><svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea-8903294014362058774"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">sin / cos</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">x</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">y</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="390.00" x2="80.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="80.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="256.67" y1="390.00" x2="256.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="256.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="433.33" y1="390.00" x2="433.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="433.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="610.00" y1="390.00" x2="610.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="610.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">-1.5</text>
+<line x1="75.00" y1="333.33" x2="80.00" y2="333.33" stroke="black" stroke-width="1"/>
+<text x="72.00" y="337.33" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">-1</text>
+<line x1="75.00" y1="276.67" x2="80.00" y2="276.67" stroke="black" stroke-width="1"/>
+<text x="72.00" y="280.67" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">-0.5</text>
+<line x1="75.00" y1="220.00" x2="80.00" y2="220.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="224.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="163.33" x2="80.00" y2="163.33" stroke="black" stroke-width="1"/>
+<text x="72.00" y="167.33" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0.5</text>
+<line x1="75.00" y1="106.67" x2="80.00" y2="106.67" stroke="black" stroke-width="1"/>
+<text x="72.00" y="110.67" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">1</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">1.5</text>
+<g clip-path="url(#plotarea-8903294014362058774)">
+<polyline points="80.00,220.00 88.83,191.96 97.67,165.67 106.50,142.75 115.33,124.63 124.17,112.45 133.00,106.95 141.83,108.48 150.67,116.95 159.50,131.82 168.33,152.17 177.17,176.75 186.00,204.01 194.83,232.26 203.67,259.76 212.50,284.78 221.33,305.77 230.17,321.43 239.00,330.79 247.83,333.25 256.67,328.68 265.50,317.35 274.33,299.96 283.17,277.60 292.00,251.67 300.83,223.76 309.67,195.62 318.50,169.00 327.33,145.54 336.17,126.72 345.00,113.69 353.83,107.28 362.67,107.87 371.50,115.44 380.33,129.50 389.17,149.20 398.00,173.29 406.83,200.29 415.67,228.52 424.50,256.21 433.33,281.66" fill="none" stroke="#FF0000" stroke-width="1.00"/>
+<polyline points="80.00,106.67 88.83,110.19 97.67,120.54 106.50,137.08 115.33,158.77 124.17,184.26 133.00,211.98 141.83,240.20 150.67,267.16 159.50,291.19 168.33,310.80 177.17,324.75 186.00,332.20 194.83,332.67 203.67,326.13 212.50,313.00 221.33,294.08 230.17,270.56 239.00,243.89 247.83,215.74 256.67,187.85 265.50,161.96 274.33,139.68 283.17,122.40 292.00,111.18 300.83,106.73 309.67,109.32 318.50,118.79 327.33,134.56 336.17,155.64 345.00,180.71 353.83,208.24 362.67,236.49 371.50,263.72 380.33,288.23 389.17,308.50 398.00,323.26 406.83,331.61 415.67,333.01 424.50,327.39 433.33,315.09" fill="none" stroke="#00FFFF" stroke-width="1.00" stroke-dasharray="7,4"/>
+</g>
+<rect x="544.00" y="60.00" width="56.00" height="48.00" fill="white" stroke="black" stroke-width="1"/><line x1="552.00" y1="74.00" x2="570.00" y2="74.00" stroke="#FF0000" stroke-width="1.50"/><text x="578.00" y="78.00" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">y1</text>
+<line x1="552.00" y1="94.00" x2="570.00" y2="94.00" stroke="#00FFFF" stroke-width="1.50" stroke-dasharray="7,4"/><text x="578.00" y="98.00" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">y2</text>
+</svg></div><div class="rp-tip" style="display:none;position:absolute;pointer-events:none;background:rgba(17,24,39,0.92);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.5;z-index:5"></div><script>
+var RPlotI = (function(){
+"use strict";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmt(v){
+  if(v===null||v===undefined||!isFinite(v))return "";
+  if(v===0)return "0";
+  var a=Math.abs(v);
+  if(a>=10000||a<0.001)return v.toPrecision(4).replace(/\.?0+e/,"e");
+  return String(parseFloat(v.toPrecision(6)));
+}
+function niceTicks(lo,hi,n){
+  n=n||5;
+  if(!(hi>lo)){lo-=1;hi+=1;}
+  var cell=(hi-lo)/n;
+  var base=Math.pow(10,Math.floor(Math.log10(cell)));
+  var unit=10*base;
+  [base,2*base,5*base,10*base].forEach(function(c){if(c>=cell&&c<unit)unit=c;});
+  var out=[],s=Math.floor(lo/unit),e=Math.ceil(hi/unit),i;
+  for(i=s;i<=e;i++)out.push(i*unit);
+  return out;
+}
+function dash(lty){
+  switch(((lty%7)+7)%7){
+    case 2:return "7,4";case 3:return "1.5,3";case 4:return "5,3,1.5,3";
+    case 5:return "10,4";case 6:return "12,3,3,3";default:return "";
+  }
+}
+function pointShape(cx,cy,r,col,pch){
+  var f=esc(col),h=r*1.2;
+  function poly(pts,fill){
+    return '<polygon points="'+pts+'" '+(fill?'fill="'+f+'"':
+      'fill="none" stroke="'+f+'" stroke-width="1.2"')+'/>';
+  }
+  switch(pch){
+    case "circleFill":return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+f+'"/>';
+    case "square":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+    case "squareFill":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="'+f+'"/>';
+    case "triangleUp":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),false);
+    case "triangleFill":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),true);
+    case "triangleDown":return poly(cx+","+(cy+h)+" "+(cx-h*0.9)+","+(cy-h*0.6)+
+      " "+(cx+h*0.9)+","+(cy-h*0.6),false);
+    case "diamond":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,false);
+    case "diamondFill":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,true);
+    case "cross":return '<path d="M'+(cx-r)+" "+cy+"H"+(cx+r)+"M"+cx+" "+(cy-r)+
+      "V"+(cy+r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    case "xmark":return '<path d="M'+(cx-r)+" "+(cy-r)+"L"+(cx+r)+" "+(cy+r)+
+      "M"+(cx-r)+" "+(cy+r)+"L"+(cx+r)+" "+(cy-r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    default:return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+
+      '" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+  }
+}
+var W=640,H=460,ML=80,MR=30,MT=50,MB=70;
+var FONT="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Noto Sans TC',sans-serif";
+function init(root,data){
+  if(!root||!data)return;
+  var stage=root.querySelector(".rp-stage");
+  var tip=root.querySelector(".rp-tip");
+  var toolbar=root.querySelector(".rp-toolbar");
+  if(toolbar)toolbar.style.display="flex";
+  var home={x0:data.view.x0,x1:data.view.x1,y0:data.view.y0,y1:data.view.y1};
+  var view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};
+  var mode="zoom",hidden={},clipId="rpclip"+Math.random().toString(36).slice(2,9);
+  function sx(x){return ML+(x-view.x0)/(view.x1-view.x0)*(W-ML-MR);}
+  function sy(y){return H-MB-(y-view.y0)/(view.y1-view.y0)*(H-MT-MB);}
+  function invX(px){return view.x0+(px-ML)/(W-ML-MR)*(view.x1-view.x0);}
+  function invY(py){return view.y0+(H-MB-py)/(H-MT-MB)*(view.y1-view.y0);}
+  function seriesName(col){
+    var name="";
+    (data.legends||[]).forEach(function(lg){lg.items.forEach(function(it){
+      if(it.col===col)name=it.label;});});
+    return name;
+  }
+  function primColor(pr){return pr.col||pr.fill||"";}
+  function lineEl(x1,y1,x2,y2,col,lty,lwd){
+    var d=dash(lty||1);
+    return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+
+      esc(col)+'" stroke-width="'+(lwd||1)+'"'+(d?' stroke-dasharray="'+d+'"':"")+"/>";
+  }
+  function primSvg(pr){
+    var i,pts,m;
+    switch(pr.t){
+      case "point":
+        if(pr.x===null||pr.y===null)return "";
+        return pointShape(sx(pr.x),sy(pr.y),3*(pr.cex||1),pr.col,pr.pch);
+      case "line":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        var d=dash(pr.lty);
+        return '<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+
+          esc(pr.col)+'" stroke-width="'+(pr.lwd||1)+'"'+
+          (d?' stroke-dasharray="'+d+'"':"")+"/>";
+      case "rect":
+        return '<rect x="'+Math.min(sx(pr.x0),sx(pr.x1))+'" y="'+
+          Math.min(sy(pr.y0),sy(pr.y1))+'" width="'+Math.abs(sx(pr.x1)-sx(pr.x0))+
+          '" height="'+Math.abs(sy(pr.y1)-sy(pr.y0))+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="0.8"/>';
+      case "seg":return lineEl(sx(pr.x0),sy(pr.y0),sx(pr.x1),sy(pr.y1),pr.col,pr.lty,pr.lwd);
+      case "abline":return lineEl(sx(view.x0),sy(pr.a+pr.b*view.x0),
+        sx(view.x1),sy(pr.a+pr.b*view.x1),pr.col,pr.lty,pr.lwd);
+      case "ablineH":return lineEl(sx(view.x0),sy(pr.h),sx(view.x1),sy(pr.h),pr.col,pr.lty,pr.lwd);
+      case "ablineV":return lineEl(sx(pr.v),sy(view.y0),sx(pr.v),sy(view.y1),pr.col,pr.lty,pr.lwd);
+      case "text":
+        return '<text x="'+sx(pr.x)+'" y="'+sy(pr.y)+'" text-anchor="middle"'+
+          ' font-size="12" font-family="'+FONT+'" fill="'+esc(pr.col)+'">'+
+          esc(pr.s)+"</text>";
+      case "polygon":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        return '<polygon points="'+pts.join(" ")+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="1"/>';
+      case "arrow":{
+        var dx=sx(pr.x1)-sx(pr.x0),dy=sy(pr.y1)-sy(pr.y0);
+        var len=Math.sqrt(dx*dx+dy*dy)||1,ul=dx/len,vl=dy/len;
+        var bx=sx(pr.x1)-ul*10,by=sy(pr.y1)-vl*10;
+        return lineEl(sx(pr.x0),sy(pr.y0),bx,by,pr.col,1,1.5)+
+          '<polygon points="'+sx(pr.x1)+","+sy(pr.y1)+" "+(bx-vl*4)+","+(by+ul*4)+
+          " "+(bx+vl*4)+","+(by-ul*4)+'" fill="'+esc(pr.col)+'"/>';}
+      default:return "";
+    }
+  }
+  function legendSvg(lg){
+    var charW=7,rowH=20,padX=8,swW=26,maxLen=0;
+    lg.items.forEach(function(it){maxLen=Math.max(maxLen,it.label.length);});
+    var boxW=maxLen*charW+swW+2*padX,boxH=lg.items.length*rowH+8,x0,y0;
+    switch(lg.pos){
+      case "topleft":x0=ML+10;y0=MT+10;break;
+      case "bottomright":x0=W-MR-10-boxW;y0=H-MB-10-boxH;break;
+      case "bottomleft":x0=ML+10;y0=H-MB-10-boxH;break;
+      case "top":x0=(ML+W-MR-boxW)/2;y0=MT+10;break;
+      case "bottom":x0=(ML+W-MR-boxW)/2;y0=H-MB-10-boxH;break;
+      case "left":x0=ML+10;y0=(MT+H-MB-boxH)/2;break;
+      case "right":x0=W-MR-10-boxW;y0=(MT+H-MB-boxH)/2;break;
+      default:x0=W-MR-10-boxW;y0=MT+10;
+    }
+    var out='<rect x="'+x0+'" y="'+y0+'" width="'+boxW+'" height="'+boxH+
+      '" fill="white" stroke="black"/>';
+    lg.items.forEach(function(it,i){
+      var cy=y0+14+i*rowH,off=hidden[it.col]?' opacity="0.35"':"";
+      var sw=it.kind==="p"?pointShape(x0+padX+8,cy,4.5,it.col,it.pch)
+        :lineEl(x0+padX,cy,x0+padX+swW-8,cy,it.col,it.lty,1.5);
+      out+='<g class="rp-legend-item" data-col="'+esc(it.col)+
+        '" style="cursor:pointer"'+off+"><title>點選切換顯示</title>"+sw+
+        '<text x="'+(x0+padX+swW)+'" y="'+(cy+4)+'" font-size="12" font-family="'+
+        FONT+'">'+esc(it.label)+"</text></g>";
+    });
+    return out;
+  }
+  function axisTicks(custom,lo,hi){
+    if(custom)return custom.filter(function(t){return t.v>=lo&&t.v<=hi;});
+    return niceTicks(lo,hi).filter(function(v){return v>=lo&&v<=hi;})
+      .map(function(v){return {v:v,lab:fmt(v)};});
+  }
+  function textEl(x,y,s,anchor,size,extra){
+    return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+
+      '" font-family="'+FONT+'"'+(extra||"")+">"+esc(s)+"</text>";
+  }
+  function draw(hover){
+    var out=[];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+" "+H+
+      '" style="width:100%;height:auto;display:block;background:#fff;touch-action:none">');
+    out.push('<defs><clipPath id="'+clipId+'"><rect x="'+ML+'" y="'+MT+
+      '" width="'+(W-ML-MR)+'" height="'+(H-MT-MB)+'"/></clipPath></defs>');
+    out.push(textEl(W/2,30,data.main,"middle",18));
+    out.push(textEl((ML+W-MR)/2,H-18,data.xlab,"middle",14));
+    out.push(textEl(22,(MT+H-MB)/2,data.ylab,"middle",14,
+      ' transform="rotate(-90 22 '+((MT+H-MB)/2)+')"'));
+    if(!data.noAxes){
+      axisTicks(data.xticks,view.x0,view.x1).forEach(function(t){
+        out.push(lineEl(sx(t.v),MT,sx(t.v),H-MB,"#e5e7eb",1,1));
+        out.push(lineEl(sx(t.v),H-MB,sx(t.v),H-MB+5,"black",1,1));
+        out.push(textEl(sx(t.v),H-MB+20,t.lab,"middle",12));
+      });
+      axisTicks(data.yticks,view.y0,view.y1).forEach(function(t){
+        out.push(lineEl(ML,sy(t.v),W-MR,sy(t.v),"#e5e7eb",1,1));
+        out.push(lineEl(ML-5,sy(t.v),ML,sy(t.v),"black",1,1));
+        out.push(textEl(ML-8,sy(t.v)+4,t.lab,"end",12));
+      });
+      out.push(lineEl(ML,H-MB,W-MR,H-MB,"black",1,1));
+      out.push(lineEl(ML,MT,ML,H-MB,"black",1,1));
+    }
+    out.push('<g clip-path="url(#'+clipId+')">');
+    data.prims.forEach(function(pr){
+      if(!hidden[primColor(pr)])out.push(primSvg(pr));
+    });
+    if(hover)out.push('<circle cx="'+sx(hover.x)+'" cy="'+sy(hover.y)+
+      '" r="6" fill="none" stroke="#111" stroke-width="1.5"/>');
+    if(drag&&drag.box)out.push('<rect x="'+Math.min(drag.x0,drag.x1)+'" y="'+
+      Math.min(drag.y0,drag.y1)+'" width="'+Math.abs(drag.x1-drag.x0)+
+      '" height="'+Math.abs(drag.y1-drag.y0)+
+      '" fill="rgba(76,114,176,0.15)" stroke="#4C72B0" stroke-dasharray="4,3"/>');
+    out.push("</g>");
+    (data.legends||[]).forEach(function(lg){out.push(legendSvg(lg));});
+    out.push("</svg>");
+    stage.innerHTML=out.join("");
+    var items=stage.querySelectorAll(".rp-legend-item");
+    for(var i=0;i<items.length;i++)(function(el){
+      el.addEventListener("click",function(ev){
+        ev.stopPropagation();
+        var c=el.getAttribute("data-col");
+        hidden[c]=!hidden[c];draw(null);hideTip();
+      });
+    })(items[i]);
+  }
+  function hideTip(){if(tip)tip.style.display="none";}
+  function hoverPoints(){
+    var pts=[];
+    data.prims.forEach(function(pr){
+      if(hidden[primColor(pr)])return;
+      var i,m;
+      if(pr.t==="point"&&pr.x!==null&&pr.y!==null)
+        pts.push({x:pr.x,y:pr.y,col:pr.col,label:seriesName(pr.col)});
+      else if(pr.t==="line"){
+        m=Math.min(pr.xs.length,pr.ys.length);
+        for(i=0;i<m;i++)if(pr.xs[i]!==null&&pr.ys[i]!==null)
+          pts.push({x:pr.xs[i],y:pr.ys[i],col:pr.col,label:seriesName(pr.col)});
+      }else if(pr.t==="rect"){
+        var cx=(pr.x0+pr.x1)/2,lab="";
+        (data.xticks||[]).forEach(function(t){
+          if(Math.abs(t.v-cx)<Math.abs(pr.x1-pr.x0))lab=t.lab;});
+        pts.push({x:cx,y:Math.max(pr.y0,pr.y1),col:pr.fill,label:lab,
+          bar:true,y0:Math.min(pr.y0,pr.y1)});
+      }
+    });
+    return pts;
+  }
+  function pos(ev){
+    var r=stage.getBoundingClientRect();
+    return {px:(ev.clientX-r.left)/r.width*W,py:(ev.clientY-r.top)/r.height*H,
+      rx:ev.clientX-r.left,ry:ev.clientY-r.top,rw:r.width};
+  }
+  function inPlot(p){return p.px>=ML&&p.px<=W-MR&&p.py>=MT&&p.py<=H-MB;}
+  var drag=null;
+  stage.addEventListener("mousemove",function(ev){
+    var p=pos(ev);
+    if(drag){
+      if(drag.box){drag.x1=p.px;drag.y1=p.py;draw(null);}
+      else{
+        var dx=invX(p.px)-invX(drag.px),dy=invY(p.py)-invY(drag.py);
+        view.x0-=dx;view.x1-=dx;view.y0-=dy;view.y1-=dy;
+        drag.px=p.px;drag.py=p.py;draw(null);
+      }
+      hideTip();return;
+    }
+    if(data.noAxes||!inPlot(p)){hideTip();draw(null);return;}
+    var best=null,bd=1e18;
+    hoverPoints().forEach(function(pt){
+      var ddx=sx(pt.x)-p.px,ddy=sy(pt.y)-p.py,d=ddx*ddx+ddy*ddy;
+      if(d<bd){bd=d;best=pt;}
+    });
+    if(!best||bd>1600){hideTip();draw(null);return;}
+    draw(best);
+    if(tip){
+      var head=best.label?esc(best.label)+"<br>":"";
+      tip.innerHTML=head+(best.bar?"值: "+fmt(best.y)
+        :"x: "+fmt(best.x)+"<br>y: "+fmt(best.y));
+      tip.style.display="block";
+      var flip=p.rx>p.rw*0.65;
+      tip.style.left=flip?"":(p.rx+14)+"px";
+      tip.style.right=flip?(p.rw-p.rx+14)+"px":"";
+      tip.style.top=(p.ry+14)+"px";
+    }
+  });
+  stage.addEventListener("mouseleave",function(){hideTip();if(!drag)draw(null);});
+  stage.addEventListener("mousedown",function(ev){
+    var p=pos(ev);
+    if(data.noAxes||!inPlot(p))return;
+    if(ev.target.closest&&ev.target.closest(".rp-legend-item"))return;
+    ev.preventDefault();
+    if(mode==="pan"||ev.shiftKey||ev.button===1)
+      drag={box:false,px:p.px,py:p.py};
+    else drag={box:true,x0:p.px,y0:p.py,x1:p.px,y1:p.py};
+  });
+  window.addEventListener("mouseup",function(){
+    if(!drag)return;
+    if(drag.box&&Math.abs(drag.x1-drag.x0)>6&&Math.abs(drag.y1-drag.y0)>6){
+      var nx0=invX(Math.min(drag.x0,drag.x1)),nx1=invX(Math.max(drag.x0,drag.x1));
+      var ny0=invY(Math.max(drag.y0,drag.y1)),ny1=invY(Math.min(drag.y0,drag.y1));
+      view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    }
+    drag=null;draw(null);
+  });
+  stage.addEventListener("wheel",function(ev){
+    if(data.noAxes)return;
+    var p=pos(ev);
+    if(!inPlot(p))return;
+    ev.preventDefault();
+    var f=Math.exp(ev.deltaY*0.0015);
+    var cx=invX(p.px),cy=invY(p.py);
+    var nx0=cx-(cx-view.x0)*f,nx1=cx+(view.x1-cx)*f;
+    var ny0=cy-(cy-view.y0)*f,ny1=cy+(view.y1-cy)*f;
+    if(nx1-nx0<1e-12||ny1-ny0<1e-12)return;
+    view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    hideTip();draw(null);
+  },{passive:false});
+  stage.addEventListener("dblclick",function(){
+    view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);
+  });
+  if(toolbar){
+    var btns=toolbar.querySelectorAll("button[data-mode]");
+    for(var i=0;i<btns.length;i++)(function(b){
+      b.addEventListener("click",function(){
+        var m=b.getAttribute("data-mode");
+        if(m==="reset"){
+          view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);return;
+        }
+        mode=m;
+        for(var j=0;j<btns.length;j++)
+          btns[j].style.fontWeight=btns[j]===b?"700":"400";
+      });
+    })(btns[i]);
+  }
+  draw(null);
+}
+return {init:init,niceTicks:niceTicks,fmt:fmt,esc:esc};
+})();
+
+RPlotI.init(document.currentScript.parentElement,{"legends":[{"items":[{"col":"#FF0000","kind":"l","label":"y1","lty":1,"pch":"circle"},{"col":"#00FFFF","kind":"l","label":"y2","lty":2,"pch":"triangleUp"}],"pos":"topright"}],"main":"sin / cos","noAxes":false,"prims":[{"col":"#FF0000","lty":1,"lwd":1,"t":"line","xs":[0,0.25,0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,8,8.25,8.5,8.75,9,9.25,9.5,9.75,10],"ys":[0,0.247404,0.479426,0.681639,0.841471,0.948985,0.997495,0.983986,0.909297,0.778073,0.598472,0.381661,0.14112,-0.108195,-0.350783,-0.571561,-0.756802,-0.894989,-0.97753,-0.999293,-0.958924,-0.858934,-0.70554,-0.508279,-0.279415,-0.033179,0.21512,0.450044,0.656987,0.823081,0.938,0.994599,0.989358,0.922604,0.798487,0.624724,0.412118,0.173889,-0.075151,-0.319519,-0.544021]},{"col":"#00FFFF","lty":2,"lwd":1,"t":"line","xs":[0,0.25,0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,8,8.25,8.5,8.75,9,9.25,9.5,9.75,10],"ys":[1,0.968912,0.877583,0.731689,0.540302,0.315322,0.070737,-0.178246,-0.416147,-0.628174,-0.801144,-0.924302,-0.989992,-0.99413,-0.936457,-0.820559,-0.653644,-0.446087,-0.210796,0.037602,0.283662,0.512085,0.70867,0.861192,0.96017,0.999449,0.976588,0.893006,0.753902,0.567924,0.346635,0.103794,-0.1455,-0.385748,-0.602012,-0.780846,-0.91113,-0.984765,-0.997172,-0.94758,-0.839072]}],"view":{"x0":0,"x1":15,"y0":-1.5,"y1":1.5},"xlab":"x","xticks":null,"ylab":"y","yticks":null});</script></div><!--rplot-i:end--></section><section style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:0 auto 20px;max-width:700px"><!--rplot-i:start--><div class="rplot-i" style="position:relative;max-width:640px;font-family:-apple-system,'Segoe UI','Noto Sans TC',sans-serif"><div class="rp-toolbar" style="display:none;gap:6px;align-items:center;margin:4px 0;font-size:12px;color:#6b7280"><button type="button" data-mode="zoom" style="font-weight:700">框選縮放</button><button type="button" data-mode="pan">平移</button><button type="button" data-mode="reset">還原</button><span>滾輪縮放 · 拖曳框選 · Shift+拖曳平移 · 雙擊還原 · 點圖例切換</span></div><div class="rp-stage"><svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea-10250690374206397970"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">散佈圖與迴歸線</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">x</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">y</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="390.00" x2="80.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="80.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="168.33" y1="390.00" x2="168.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="168.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">2</text>
+<line x1="256.67" y1="390.00" x2="256.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="256.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">4</text>
+<line x1="345.00" y1="390.00" x2="345.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="345.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">6</text>
+<line x1="433.33" y1="390.00" x2="433.33" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="433.33" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">8</text>
+<line x1="521.67" y1="390.00" x2="521.67" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="521.67" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="610.00" y1="390.00" x2="610.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="610.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">12</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="322.00" x2="80.00" y2="322.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="326.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="75.00" y1="254.00" x2="80.00" y2="254.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="258.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="75.00" y1="186.00" x2="80.00" y2="186.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="190.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<line x1="75.00" y1="118.00" x2="80.00" y2="118.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="122.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">20</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">25</text>
+<g clip-path="url(#plotarea-10250690374206397970)">
+<circle cx="124.17" cy="361.44" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="168.33" cy="336.96" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="212.50" cy="305.68" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="256.67" cy="283.92" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="300.83" cy="252.64" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="345.00" cy="224.08" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="389.17" cy="202.32" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="433.33" cy="171.04" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="477.50" cy="141.12" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<circle cx="521.67" cy="119.36" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
+<line x1="80.00" y1="390.00" x2="610.00" y2="63.60" stroke="red" stroke-width="1.00"/>
+</g>
+</svg></div><div class="rp-tip" style="display:none;position:absolute;pointer-events:none;background:rgba(17,24,39,0.92);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.5;z-index:5"></div><script>
+var RPlotI = (function(){
+"use strict";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmt(v){
+  if(v===null||v===undefined||!isFinite(v))return "";
+  if(v===0)return "0";
+  var a=Math.abs(v);
+  if(a>=10000||a<0.001)return v.toPrecision(4).replace(/\.?0+e/,"e");
+  return String(parseFloat(v.toPrecision(6)));
+}
+function niceTicks(lo,hi,n){
+  n=n||5;
+  if(!(hi>lo)){lo-=1;hi+=1;}
+  var cell=(hi-lo)/n;
+  var base=Math.pow(10,Math.floor(Math.log10(cell)));
+  var unit=10*base;
+  [base,2*base,5*base,10*base].forEach(function(c){if(c>=cell&&c<unit)unit=c;});
+  var out=[],s=Math.floor(lo/unit),e=Math.ceil(hi/unit),i;
+  for(i=s;i<=e;i++)out.push(i*unit);
+  return out;
+}
+function dash(lty){
+  switch(((lty%7)+7)%7){
+    case 2:return "7,4";case 3:return "1.5,3";case 4:return "5,3,1.5,3";
+    case 5:return "10,4";case 6:return "12,3,3,3";default:return "";
+  }
+}
+function pointShape(cx,cy,r,col,pch){
+  var f=esc(col),h=r*1.2;
+  function poly(pts,fill){
+    return '<polygon points="'+pts+'" '+(fill?'fill="'+f+'"':
+      'fill="none" stroke="'+f+'" stroke-width="1.2"')+'/>';
+  }
+  switch(pch){
+    case "circleFill":return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+f+'"/>';
+    case "square":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+    case "squareFill":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="'+f+'"/>';
+    case "triangleUp":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),false);
+    case "triangleFill":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),true);
+    case "triangleDown":return poly(cx+","+(cy+h)+" "+(cx-h*0.9)+","+(cy-h*0.6)+
+      " "+(cx+h*0.9)+","+(cy-h*0.6),false);
+    case "diamond":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,false);
+    case "diamondFill":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,true);
+    case "cross":return '<path d="M'+(cx-r)+" "+cy+"H"+(cx+r)+"M"+cx+" "+(cy-r)+
+      "V"+(cy+r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    case "xmark":return '<path d="M'+(cx-r)+" "+(cy-r)+"L"+(cx+r)+" "+(cy+r)+
+      "M"+(cx-r)+" "+(cy+r)+"L"+(cx+r)+" "+(cy-r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    default:return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+
+      '" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+  }
+}
+var W=640,H=460,ML=80,MR=30,MT=50,MB=70;
+var FONT="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Noto Sans TC',sans-serif";
+function init(root,data){
+  if(!root||!data)return;
+  var stage=root.querySelector(".rp-stage");
+  var tip=root.querySelector(".rp-tip");
+  var toolbar=root.querySelector(".rp-toolbar");
+  if(toolbar)toolbar.style.display="flex";
+  var home={x0:data.view.x0,x1:data.view.x1,y0:data.view.y0,y1:data.view.y1};
+  var view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};
+  var mode="zoom",hidden={},clipId="rpclip"+Math.random().toString(36).slice(2,9);
+  function sx(x){return ML+(x-view.x0)/(view.x1-view.x0)*(W-ML-MR);}
+  function sy(y){return H-MB-(y-view.y0)/(view.y1-view.y0)*(H-MT-MB);}
+  function invX(px){return view.x0+(px-ML)/(W-ML-MR)*(view.x1-view.x0);}
+  function invY(py){return view.y0+(H-MB-py)/(H-MT-MB)*(view.y1-view.y0);}
+  function seriesName(col){
+    var name="";
+    (data.legends||[]).forEach(function(lg){lg.items.forEach(function(it){
+      if(it.col===col)name=it.label;});});
+    return name;
+  }
+  function primColor(pr){return pr.col||pr.fill||"";}
+  function lineEl(x1,y1,x2,y2,col,lty,lwd){
+    var d=dash(lty||1);
+    return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+
+      esc(col)+'" stroke-width="'+(lwd||1)+'"'+(d?' stroke-dasharray="'+d+'"':"")+"/>";
+  }
+  function primSvg(pr){
+    var i,pts,m;
+    switch(pr.t){
+      case "point":
+        if(pr.x===null||pr.y===null)return "";
+        return pointShape(sx(pr.x),sy(pr.y),3*(pr.cex||1),pr.col,pr.pch);
+      case "line":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        var d=dash(pr.lty);
+        return '<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+
+          esc(pr.col)+'" stroke-width="'+(pr.lwd||1)+'"'+
+          (d?' stroke-dasharray="'+d+'"':"")+"/>";
+      case "rect":
+        return '<rect x="'+Math.min(sx(pr.x0),sx(pr.x1))+'" y="'+
+          Math.min(sy(pr.y0),sy(pr.y1))+'" width="'+Math.abs(sx(pr.x1)-sx(pr.x0))+
+          '" height="'+Math.abs(sy(pr.y1)-sy(pr.y0))+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="0.8"/>';
+      case "seg":return lineEl(sx(pr.x0),sy(pr.y0),sx(pr.x1),sy(pr.y1),pr.col,pr.lty,pr.lwd);
+      case "abline":return lineEl(sx(view.x0),sy(pr.a+pr.b*view.x0),
+        sx(view.x1),sy(pr.a+pr.b*view.x1),pr.col,pr.lty,pr.lwd);
+      case "ablineH":return lineEl(sx(view.x0),sy(pr.h),sx(view.x1),sy(pr.h),pr.col,pr.lty,pr.lwd);
+      case "ablineV":return lineEl(sx(pr.v),sy(view.y0),sx(pr.v),sy(view.y1),pr.col,pr.lty,pr.lwd);
+      case "text":
+        return '<text x="'+sx(pr.x)+'" y="'+sy(pr.y)+'" text-anchor="middle"'+
+          ' font-size="12" font-family="'+FONT+'" fill="'+esc(pr.col)+'">'+
+          esc(pr.s)+"</text>";
+      case "polygon":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        return '<polygon points="'+pts.join(" ")+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="1"/>';
+      case "arrow":{
+        var dx=sx(pr.x1)-sx(pr.x0),dy=sy(pr.y1)-sy(pr.y0);
+        var len=Math.sqrt(dx*dx+dy*dy)||1,ul=dx/len,vl=dy/len;
+        var bx=sx(pr.x1)-ul*10,by=sy(pr.y1)-vl*10;
+        return lineEl(sx(pr.x0),sy(pr.y0),bx,by,pr.col,1,1.5)+
+          '<polygon points="'+sx(pr.x1)+","+sy(pr.y1)+" "+(bx-vl*4)+","+(by+ul*4)+
+          " "+(bx+vl*4)+","+(by-ul*4)+'" fill="'+esc(pr.col)+'"/>';}
+      default:return "";
+    }
+  }
+  function legendSvg(lg){
+    var charW=7,rowH=20,padX=8,swW=26,maxLen=0;
+    lg.items.forEach(function(it){maxLen=Math.max(maxLen,it.label.length);});
+    var boxW=maxLen*charW+swW+2*padX,boxH=lg.items.length*rowH+8,x0,y0;
+    switch(lg.pos){
+      case "topleft":x0=ML+10;y0=MT+10;break;
+      case "bottomright":x0=W-MR-10-boxW;y0=H-MB-10-boxH;break;
+      case "bottomleft":x0=ML+10;y0=H-MB-10-boxH;break;
+      case "top":x0=(ML+W-MR-boxW)/2;y0=MT+10;break;
+      case "bottom":x0=(ML+W-MR-boxW)/2;y0=H-MB-10-boxH;break;
+      case "left":x0=ML+10;y0=(MT+H-MB-boxH)/2;break;
+      case "right":x0=W-MR-10-boxW;y0=(MT+H-MB-boxH)/2;break;
+      default:x0=W-MR-10-boxW;y0=MT+10;
+    }
+    var out='<rect x="'+x0+'" y="'+y0+'" width="'+boxW+'" height="'+boxH+
+      '" fill="white" stroke="black"/>';
+    lg.items.forEach(function(it,i){
+      var cy=y0+14+i*rowH,off=hidden[it.col]?' opacity="0.35"':"";
+      var sw=it.kind==="p"?pointShape(x0+padX+8,cy,4.5,it.col,it.pch)
+        :lineEl(x0+padX,cy,x0+padX+swW-8,cy,it.col,it.lty,1.5);
+      out+='<g class="rp-legend-item" data-col="'+esc(it.col)+
+        '" style="cursor:pointer"'+off+"><title>點選切換顯示</title>"+sw+
+        '<text x="'+(x0+padX+swW)+'" y="'+(cy+4)+'" font-size="12" font-family="'+
+        FONT+'">'+esc(it.label)+"</text></g>";
+    });
+    return out;
+  }
+  function axisTicks(custom,lo,hi){
+    if(custom)return custom.filter(function(t){return t.v>=lo&&t.v<=hi;});
+    return niceTicks(lo,hi).filter(function(v){return v>=lo&&v<=hi;})
+      .map(function(v){return {v:v,lab:fmt(v)};});
+  }
+  function textEl(x,y,s,anchor,size,extra){
+    return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+
+      '" font-family="'+FONT+'"'+(extra||"")+">"+esc(s)+"</text>";
+  }
+  function draw(hover){
+    var out=[];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+" "+H+
+      '" style="width:100%;height:auto;display:block;background:#fff;touch-action:none">');
+    out.push('<defs><clipPath id="'+clipId+'"><rect x="'+ML+'" y="'+MT+
+      '" width="'+(W-ML-MR)+'" height="'+(H-MT-MB)+'"/></clipPath></defs>');
+    out.push(textEl(W/2,30,data.main,"middle",18));
+    out.push(textEl((ML+W-MR)/2,H-18,data.xlab,"middle",14));
+    out.push(textEl(22,(MT+H-MB)/2,data.ylab,"middle",14,
+      ' transform="rotate(-90 22 '+((MT+H-MB)/2)+')"'));
+    if(!data.noAxes){
+      axisTicks(data.xticks,view.x0,view.x1).forEach(function(t){
+        out.push(lineEl(sx(t.v),MT,sx(t.v),H-MB,"#e5e7eb",1,1));
+        out.push(lineEl(sx(t.v),H-MB,sx(t.v),H-MB+5,"black",1,1));
+        out.push(textEl(sx(t.v),H-MB+20,t.lab,"middle",12));
+      });
+      axisTicks(data.yticks,view.y0,view.y1).forEach(function(t){
+        out.push(lineEl(ML,sy(t.v),W-MR,sy(t.v),"#e5e7eb",1,1));
+        out.push(lineEl(ML-5,sy(t.v),ML,sy(t.v),"black",1,1));
+        out.push(textEl(ML-8,sy(t.v)+4,t.lab,"end",12));
+      });
+      out.push(lineEl(ML,H-MB,W-MR,H-MB,"black",1,1));
+      out.push(lineEl(ML,MT,ML,H-MB,"black",1,1));
+    }
+    out.push('<g clip-path="url(#'+clipId+')">');
+    data.prims.forEach(function(pr){
+      if(!hidden[primColor(pr)])out.push(primSvg(pr));
+    });
+    if(hover)out.push('<circle cx="'+sx(hover.x)+'" cy="'+sy(hover.y)+
+      '" r="6" fill="none" stroke="#111" stroke-width="1.5"/>');
+    if(drag&&drag.box)out.push('<rect x="'+Math.min(drag.x0,drag.x1)+'" y="'+
+      Math.min(drag.y0,drag.y1)+'" width="'+Math.abs(drag.x1-drag.x0)+
+      '" height="'+Math.abs(drag.y1-drag.y0)+
+      '" fill="rgba(76,114,176,0.15)" stroke="#4C72B0" stroke-dasharray="4,3"/>');
+    out.push("</g>");
+    (data.legends||[]).forEach(function(lg){out.push(legendSvg(lg));});
+    out.push("</svg>");
+    stage.innerHTML=out.join("");
+    var items=stage.querySelectorAll(".rp-legend-item");
+    for(var i=0;i<items.length;i++)(function(el){
+      el.addEventListener("click",function(ev){
+        ev.stopPropagation();
+        var c=el.getAttribute("data-col");
+        hidden[c]=!hidden[c];draw(null);hideTip();
+      });
+    })(items[i]);
+  }
+  function hideTip(){if(tip)tip.style.display="none";}
+  function hoverPoints(){
+    var pts=[];
+    data.prims.forEach(function(pr){
+      if(hidden[primColor(pr)])return;
+      var i,m;
+      if(pr.t==="point"&&pr.x!==null&&pr.y!==null)
+        pts.push({x:pr.x,y:pr.y,col:pr.col,label:seriesName(pr.col)});
+      else if(pr.t==="line"){
+        m=Math.min(pr.xs.length,pr.ys.length);
+        for(i=0;i<m;i++)if(pr.xs[i]!==null&&pr.ys[i]!==null)
+          pts.push({x:pr.xs[i],y:pr.ys[i],col:pr.col,label:seriesName(pr.col)});
+      }else if(pr.t==="rect"){
+        var cx=(pr.x0+pr.x1)/2,lab="";
+        (data.xticks||[]).forEach(function(t){
+          if(Math.abs(t.v-cx)<Math.abs(pr.x1-pr.x0))lab=t.lab;});
+        pts.push({x:cx,y:Math.max(pr.y0,pr.y1),col:pr.fill,label:lab,
+          bar:true,y0:Math.min(pr.y0,pr.y1)});
+      }
+    });
+    return pts;
+  }
+  function pos(ev){
+    var r=stage.getBoundingClientRect();
+    return {px:(ev.clientX-r.left)/r.width*W,py:(ev.clientY-r.top)/r.height*H,
+      rx:ev.clientX-r.left,ry:ev.clientY-r.top,rw:r.width};
+  }
+  function inPlot(p){return p.px>=ML&&p.px<=W-MR&&p.py>=MT&&p.py<=H-MB;}
+  var drag=null;
+  stage.addEventListener("mousemove",function(ev){
+    var p=pos(ev);
+    if(drag){
+      if(drag.box){drag.x1=p.px;drag.y1=p.py;draw(null);}
+      else{
+        var dx=invX(p.px)-invX(drag.px),dy=invY(p.py)-invY(drag.py);
+        view.x0-=dx;view.x1-=dx;view.y0-=dy;view.y1-=dy;
+        drag.px=p.px;drag.py=p.py;draw(null);
+      }
+      hideTip();return;
+    }
+    if(data.noAxes||!inPlot(p)){hideTip();draw(null);return;}
+    var best=null,bd=1e18;
+    hoverPoints().forEach(function(pt){
+      var ddx=sx(pt.x)-p.px,ddy=sy(pt.y)-p.py,d=ddx*ddx+ddy*ddy;
+      if(d<bd){bd=d;best=pt;}
+    });
+    if(!best||bd>1600){hideTip();draw(null);return;}
+    draw(best);
+    if(tip){
+      var head=best.label?esc(best.label)+"<br>":"";
+      tip.innerHTML=head+(best.bar?"值: "+fmt(best.y)
+        :"x: "+fmt(best.x)+"<br>y: "+fmt(best.y));
+      tip.style.display="block";
+      var flip=p.rx>p.rw*0.65;
+      tip.style.left=flip?"":(p.rx+14)+"px";
+      tip.style.right=flip?(p.rw-p.rx+14)+"px":"";
+      tip.style.top=(p.ry+14)+"px";
+    }
+  });
+  stage.addEventListener("mouseleave",function(){hideTip();if(!drag)draw(null);});
+  stage.addEventListener("mousedown",function(ev){
+    var p=pos(ev);
+    if(data.noAxes||!inPlot(p))return;
+    if(ev.target.closest&&ev.target.closest(".rp-legend-item"))return;
+    ev.preventDefault();
+    if(mode==="pan"||ev.shiftKey||ev.button===1)
+      drag={box:false,px:p.px,py:p.py};
+    else drag={box:true,x0:p.px,y0:p.py,x1:p.px,y1:p.py};
+  });
+  window.addEventListener("mouseup",function(){
+    if(!drag)return;
+    if(drag.box&&Math.abs(drag.x1-drag.x0)>6&&Math.abs(drag.y1-drag.y0)>6){
+      var nx0=invX(Math.min(drag.x0,drag.x1)),nx1=invX(Math.max(drag.x0,drag.x1));
+      var ny0=invY(Math.max(drag.y0,drag.y1)),ny1=invY(Math.min(drag.y0,drag.y1));
+      view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    }
+    drag=null;draw(null);
+  });
+  stage.addEventListener("wheel",function(ev){
+    if(data.noAxes)return;
+    var p=pos(ev);
+    if(!inPlot(p))return;
+    ev.preventDefault();
+    var f=Math.exp(ev.deltaY*0.0015);
+    var cx=invX(p.px),cy=invY(p.py);
+    var nx0=cx-(cx-view.x0)*f,nx1=cx+(view.x1-cx)*f;
+    var ny0=cy-(cy-view.y0)*f,ny1=cy+(view.y1-cy)*f;
+    if(nx1-nx0<1e-12||ny1-ny0<1e-12)return;
+    view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    hideTip();draw(null);
+  },{passive:false});
+  stage.addEventListener("dblclick",function(){
+    view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);
+  });
+  if(toolbar){
+    var btns=toolbar.querySelectorAll("button[data-mode]");
+    for(var i=0;i<btns.length;i++)(function(b){
+      b.addEventListener("click",function(){
+        var m=b.getAttribute("data-mode");
+        if(m==="reset"){
+          view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);return;
+        }
+        mode=m;
+        for(var j=0;j<btns.length;j++)
+          btns[j].style.fontWeight=btns[j]===b?"700":"400";
+      });
+    })(btns[i]);
+  }
+  draw(null);
+}
+return {init:init,niceTicks:niceTicks,fmt:fmt,esc:esc};
+})();
+
+RPlotI.init(document.currentScript.parentElement,{"legends":[],"main":"散佈圖與迴歸線","noAxes":false,"prims":[{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":1,"y":2.1},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":2,"y":3.9},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":3,"y":6.2},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":4,"y":7.8},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":5,"y":10.1},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":6,"y":12.2},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":7,"y":13.8},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":8,"y":16.1},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":9,"y":18.3},{"cex":1,"col":"steelblue","pch":"circle","t":"point","x":10,"y":19.9},{"a":0,"b":2,"col":"red","lty":1,"lwd":1,"t":"abline"}],"view":{"x0":0,"x1":12,"y0":0,"y1":25},"xlab":"x","xticks":null,"ylab":"y","yticks":null});</script></div><!--rplot-i:end--></section><section style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:0 auto 20px;max-width:700px"><!--rplot-i:start--><div class="rplot-i" style="position:relative;max-width:640px;font-family:-apple-system,'Segoe UI','Noto Sans TC',sans-serif"><div class="rp-toolbar" style="display:none;gap:6px;align-items:center;margin:4px 0;font-size:12px;color:#6b7280"><button type="button" data-mode="zoom" style="font-weight:700">框選縮放</button><button type="button" data-mode="pan">平移</button><button type="button" data-mode="reset">還原</button><span>滾輪縮放 · 拖曳框選 · Shift+拖曳平移 · 雙擊還原 · 點圖例切換</span></div><div class="rp-stage"><svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea-6757957745865708607"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">水果產量</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">種類</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">公斤</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="155.71" y1="390.00" x2="155.71" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="155.71" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">蘋果</text>
+<line x1="281.90" y1="390.00" x2="281.90" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="281.90" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">香蕉</text>
+<line x1="408.10" y1="390.00" x2="408.10" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="408.10" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">芭樂</text>
+<line x1="534.29" y1="390.00" x2="534.29" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="534.29" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">柳丁</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="305.00" x2="80.00" y2="305.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="309.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">5</text>
+<line x1="75.00" y1="220.00" x2="80.00" y2="220.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="224.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">10</text>
+<line x1="75.00" y1="135.00" x2="80.00" y2="135.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="139.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">15</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">20</text>
+<g clip-path="url(#plotarea-6757957745865708607)">
+<rect x="105.24" y="186.00" width="100.95" height="204.00" fill="steelblue" stroke="black" stroke-width="0.8"/>
+<rect x="231.43" y="271.00" width="100.95" height="119.00" fill="steelblue" stroke="black" stroke-width="0.8"/>
+<rect x="357.62" y="135.00" width="100.95" height="255.00" fill="steelblue" stroke="black" stroke-width="0.8"/>
+<rect x="483.81" y="237.00" width="100.95" height="153.00" fill="steelblue" stroke="black" stroke-width="0.8"/>
+</g>
+</svg></div><div class="rp-tip" style="display:none;position:absolute;pointer-events:none;background:rgba(17,24,39,0.92);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.5;z-index:5"></div><script>
+var RPlotI = (function(){
+"use strict";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmt(v){
+  if(v===null||v===undefined||!isFinite(v))return "";
+  if(v===0)return "0";
+  var a=Math.abs(v);
+  if(a>=10000||a<0.001)return v.toPrecision(4).replace(/\.?0+e/,"e");
+  return String(parseFloat(v.toPrecision(6)));
+}
+function niceTicks(lo,hi,n){
+  n=n||5;
+  if(!(hi>lo)){lo-=1;hi+=1;}
+  var cell=(hi-lo)/n;
+  var base=Math.pow(10,Math.floor(Math.log10(cell)));
+  var unit=10*base;
+  [base,2*base,5*base,10*base].forEach(function(c){if(c>=cell&&c<unit)unit=c;});
+  var out=[],s=Math.floor(lo/unit),e=Math.ceil(hi/unit),i;
+  for(i=s;i<=e;i++)out.push(i*unit);
+  return out;
+}
+function dash(lty){
+  switch(((lty%7)+7)%7){
+    case 2:return "7,4";case 3:return "1.5,3";case 4:return "5,3,1.5,3";
+    case 5:return "10,4";case 6:return "12,3,3,3";default:return "";
+  }
+}
+function pointShape(cx,cy,r,col,pch){
+  var f=esc(col),h=r*1.2;
+  function poly(pts,fill){
+    return '<polygon points="'+pts+'" '+(fill?'fill="'+f+'"':
+      'fill="none" stroke="'+f+'" stroke-width="1.2"')+'/>';
+  }
+  switch(pch){
+    case "circleFill":return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+f+'"/>';
+    case "square":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+    case "squareFill":return '<rect x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+(2*r)+
+      '" height="'+(2*r)+'" fill="'+f+'"/>';
+    case "triangleUp":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),false);
+    case "triangleFill":return poly(cx+","+(cy-h)+" "+(cx-h*0.9)+","+(cy+h*0.6)+
+      " "+(cx+h*0.9)+","+(cy+h*0.6),true);
+    case "triangleDown":return poly(cx+","+(cy+h)+" "+(cx-h*0.9)+","+(cy-h*0.6)+
+      " "+(cx+h*0.9)+","+(cy-h*0.6),false);
+    case "diamond":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,false);
+    case "diamondFill":return poly(cx+","+(cy-r*1.25)+" "+(cx+r*1.25)+","+cy+" "+
+      cx+","+(cy+r*1.25)+" "+(cx-r*1.25)+","+cy,true);
+    case "cross":return '<path d="M'+(cx-r)+" "+cy+"H"+(cx+r)+"M"+cx+" "+(cy-r)+
+      "V"+(cy+r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    case "xmark":return '<path d="M'+(cx-r)+" "+(cy-r)+"L"+(cx+r)+" "+(cy+r)+
+      "M"+(cx-r)+" "+(cy+r)+"L"+(cx+r)+" "+(cy-r)+'" stroke="'+f+'" stroke-width="1.2"/>';
+    default:return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+
+      '" fill="none" stroke="'+f+'" stroke-width="1.2"/>';
+  }
+}
+var W=640,H=460,ML=80,MR=30,MT=50,MB=70;
+var FONT="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Noto Sans TC',sans-serif";
+function init(root,data){
+  if(!root||!data)return;
+  var stage=root.querySelector(".rp-stage");
+  var tip=root.querySelector(".rp-tip");
+  var toolbar=root.querySelector(".rp-toolbar");
+  if(toolbar)toolbar.style.display="flex";
+  var home={x0:data.view.x0,x1:data.view.x1,y0:data.view.y0,y1:data.view.y1};
+  var view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};
+  var mode="zoom",hidden={},clipId="rpclip"+Math.random().toString(36).slice(2,9);
+  function sx(x){return ML+(x-view.x0)/(view.x1-view.x0)*(W-ML-MR);}
+  function sy(y){return H-MB-(y-view.y0)/(view.y1-view.y0)*(H-MT-MB);}
+  function invX(px){return view.x0+(px-ML)/(W-ML-MR)*(view.x1-view.x0);}
+  function invY(py){return view.y0+(H-MB-py)/(H-MT-MB)*(view.y1-view.y0);}
+  function seriesName(col){
+    var name="";
+    (data.legends||[]).forEach(function(lg){lg.items.forEach(function(it){
+      if(it.col===col)name=it.label;});});
+    return name;
+  }
+  function primColor(pr){return pr.col||pr.fill||"";}
+  function lineEl(x1,y1,x2,y2,col,lty,lwd){
+    var d=dash(lty||1);
+    return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+
+      esc(col)+'" stroke-width="'+(lwd||1)+'"'+(d?' stroke-dasharray="'+d+'"':"")+"/>";
+  }
+  function primSvg(pr){
+    var i,pts,m;
+    switch(pr.t){
+      case "point":
+        if(pr.x===null||pr.y===null)return "";
+        return pointShape(sx(pr.x),sy(pr.y),3*(pr.cex||1),pr.col,pr.pch);
+      case "line":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        var d=dash(pr.lty);
+        return '<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+
+          esc(pr.col)+'" stroke-width="'+(pr.lwd||1)+'"'+
+          (d?' stroke-dasharray="'+d+'"':"")+"/>";
+      case "rect":
+        return '<rect x="'+Math.min(sx(pr.x0),sx(pr.x1))+'" y="'+
+          Math.min(sy(pr.y0),sy(pr.y1))+'" width="'+Math.abs(sx(pr.x1)-sx(pr.x0))+
+          '" height="'+Math.abs(sy(pr.y1)-sy(pr.y0))+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="0.8"/>';
+      case "seg":return lineEl(sx(pr.x0),sy(pr.y0),sx(pr.x1),sy(pr.y1),pr.col,pr.lty,pr.lwd);
+      case "abline":return lineEl(sx(view.x0),sy(pr.a+pr.b*view.x0),
+        sx(view.x1),sy(pr.a+pr.b*view.x1),pr.col,pr.lty,pr.lwd);
+      case "ablineH":return lineEl(sx(view.x0),sy(pr.h),sx(view.x1),sy(pr.h),pr.col,pr.lty,pr.lwd);
+      case "ablineV":return lineEl(sx(pr.v),sy(view.y0),sx(pr.v),sy(view.y1),pr.col,pr.lty,pr.lwd);
+      case "text":
+        return '<text x="'+sx(pr.x)+'" y="'+sy(pr.y)+'" text-anchor="middle"'+
+          ' font-size="12" font-family="'+FONT+'" fill="'+esc(pr.col)+'">'+
+          esc(pr.s)+"</text>";
+      case "polygon":
+        m=Math.min(pr.xs.length,pr.ys.length);pts=[];
+        for(i=0;i<m;i++){if(pr.xs[i]===null||pr.ys[i]===null)continue;
+          pts.push(sx(pr.xs[i]).toFixed(2)+","+sy(pr.ys[i]).toFixed(2));}
+        return '<polygon points="'+pts.join(" ")+'" fill="'+esc(pr.fill)+
+          '" stroke="'+esc(pr.stroke)+'" stroke-width="1"/>';
+      case "arrow":{
+        var dx=sx(pr.x1)-sx(pr.x0),dy=sy(pr.y1)-sy(pr.y0);
+        var len=Math.sqrt(dx*dx+dy*dy)||1,ul=dx/len,vl=dy/len;
+        var bx=sx(pr.x1)-ul*10,by=sy(pr.y1)-vl*10;
+        return lineEl(sx(pr.x0),sy(pr.y0),bx,by,pr.col,1,1.5)+
+          '<polygon points="'+sx(pr.x1)+","+sy(pr.y1)+" "+(bx-vl*4)+","+(by+ul*4)+
+          " "+(bx+vl*4)+","+(by-ul*4)+'" fill="'+esc(pr.col)+'"/>';}
+      default:return "";
+    }
+  }
+  function legendSvg(lg){
+    var charW=7,rowH=20,padX=8,swW=26,maxLen=0;
+    lg.items.forEach(function(it){maxLen=Math.max(maxLen,it.label.length);});
+    var boxW=maxLen*charW+swW+2*padX,boxH=lg.items.length*rowH+8,x0,y0;
+    switch(lg.pos){
+      case "topleft":x0=ML+10;y0=MT+10;break;
+      case "bottomright":x0=W-MR-10-boxW;y0=H-MB-10-boxH;break;
+      case "bottomleft":x0=ML+10;y0=H-MB-10-boxH;break;
+      case "top":x0=(ML+W-MR-boxW)/2;y0=MT+10;break;
+      case "bottom":x0=(ML+W-MR-boxW)/2;y0=H-MB-10-boxH;break;
+      case "left":x0=ML+10;y0=(MT+H-MB-boxH)/2;break;
+      case "right":x0=W-MR-10-boxW;y0=(MT+H-MB-boxH)/2;break;
+      default:x0=W-MR-10-boxW;y0=MT+10;
+    }
+    var out='<rect x="'+x0+'" y="'+y0+'" width="'+boxW+'" height="'+boxH+
+      '" fill="white" stroke="black"/>';
+    lg.items.forEach(function(it,i){
+      var cy=y0+14+i*rowH,off=hidden[it.col]?' opacity="0.35"':"";
+      var sw=it.kind==="p"?pointShape(x0+padX+8,cy,4.5,it.col,it.pch)
+        :lineEl(x0+padX,cy,x0+padX+swW-8,cy,it.col,it.lty,1.5);
+      out+='<g class="rp-legend-item" data-col="'+esc(it.col)+
+        '" style="cursor:pointer"'+off+"><title>點選切換顯示</title>"+sw+
+        '<text x="'+(x0+padX+swW)+'" y="'+(cy+4)+'" font-size="12" font-family="'+
+        FONT+'">'+esc(it.label)+"</text></g>";
+    });
+    return out;
+  }
+  function axisTicks(custom,lo,hi){
+    if(custom)return custom.filter(function(t){return t.v>=lo&&t.v<=hi;});
+    return niceTicks(lo,hi).filter(function(v){return v>=lo&&v<=hi;})
+      .map(function(v){return {v:v,lab:fmt(v)};});
+  }
+  function textEl(x,y,s,anchor,size,extra){
+    return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+
+      '" font-family="'+FONT+'"'+(extra||"")+">"+esc(s)+"</text>";
+  }
+  function draw(hover){
+    var out=[];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+" "+H+
+      '" style="width:100%;height:auto;display:block;background:#fff;touch-action:none">');
+    out.push('<defs><clipPath id="'+clipId+'"><rect x="'+ML+'" y="'+MT+
+      '" width="'+(W-ML-MR)+'" height="'+(H-MT-MB)+'"/></clipPath></defs>');
+    out.push(textEl(W/2,30,data.main,"middle",18));
+    out.push(textEl((ML+W-MR)/2,H-18,data.xlab,"middle",14));
+    out.push(textEl(22,(MT+H-MB)/2,data.ylab,"middle",14,
+      ' transform="rotate(-90 22 '+((MT+H-MB)/2)+')"'));
+    if(!data.noAxes){
+      axisTicks(data.xticks,view.x0,view.x1).forEach(function(t){
+        out.push(lineEl(sx(t.v),MT,sx(t.v),H-MB,"#e5e7eb",1,1));
+        out.push(lineEl(sx(t.v),H-MB,sx(t.v),H-MB+5,"black",1,1));
+        out.push(textEl(sx(t.v),H-MB+20,t.lab,"middle",12));
+      });
+      axisTicks(data.yticks,view.y0,view.y1).forEach(function(t){
+        out.push(lineEl(ML,sy(t.v),W-MR,sy(t.v),"#e5e7eb",1,1));
+        out.push(lineEl(ML-5,sy(t.v),ML,sy(t.v),"black",1,1));
+        out.push(textEl(ML-8,sy(t.v)+4,t.lab,"end",12));
+      });
+      out.push(lineEl(ML,H-MB,W-MR,H-MB,"black",1,1));
+      out.push(lineEl(ML,MT,ML,H-MB,"black",1,1));
+    }
+    out.push('<g clip-path="url(#'+clipId+')">');
+    data.prims.forEach(function(pr){
+      if(!hidden[primColor(pr)])out.push(primSvg(pr));
+    });
+    if(hover)out.push('<circle cx="'+sx(hover.x)+'" cy="'+sy(hover.y)+
+      '" r="6" fill="none" stroke="#111" stroke-width="1.5"/>');
+    if(drag&&drag.box)out.push('<rect x="'+Math.min(drag.x0,drag.x1)+'" y="'+
+      Math.min(drag.y0,drag.y1)+'" width="'+Math.abs(drag.x1-drag.x0)+
+      '" height="'+Math.abs(drag.y1-drag.y0)+
+      '" fill="rgba(76,114,176,0.15)" stroke="#4C72B0" stroke-dasharray="4,3"/>');
+    out.push("</g>");
+    (data.legends||[]).forEach(function(lg){out.push(legendSvg(lg));});
+    out.push("</svg>");
+    stage.innerHTML=out.join("");
+    var items=stage.querySelectorAll(".rp-legend-item");
+    for(var i=0;i<items.length;i++)(function(el){
+      el.addEventListener("click",function(ev){
+        ev.stopPropagation();
+        var c=el.getAttribute("data-col");
+        hidden[c]=!hidden[c];draw(null);hideTip();
+      });
+    })(items[i]);
+  }
+  function hideTip(){if(tip)tip.style.display="none";}
+  function hoverPoints(){
+    var pts=[];
+    data.prims.forEach(function(pr){
+      if(hidden[primColor(pr)])return;
+      var i,m;
+      if(pr.t==="point"&&pr.x!==null&&pr.y!==null)
+        pts.push({x:pr.x,y:pr.y,col:pr.col,label:seriesName(pr.col)});
+      else if(pr.t==="line"){
+        m=Math.min(pr.xs.length,pr.ys.length);
+        for(i=0;i<m;i++)if(pr.xs[i]!==null&&pr.ys[i]!==null)
+          pts.push({x:pr.xs[i],y:pr.ys[i],col:pr.col,label:seriesName(pr.col)});
+      }else if(pr.t==="rect"){
+        var cx=(pr.x0+pr.x1)/2,lab="";
+        (data.xticks||[]).forEach(function(t){
+          if(Math.abs(t.v-cx)<Math.abs(pr.x1-pr.x0))lab=t.lab;});
+        pts.push({x:cx,y:Math.max(pr.y0,pr.y1),col:pr.fill,label:lab,
+          bar:true,y0:Math.min(pr.y0,pr.y1)});
+      }
+    });
+    return pts;
+  }
+  function pos(ev){
+    var r=stage.getBoundingClientRect();
+    return {px:(ev.clientX-r.left)/r.width*W,py:(ev.clientY-r.top)/r.height*H,
+      rx:ev.clientX-r.left,ry:ev.clientY-r.top,rw:r.width};
+  }
+  function inPlot(p){return p.px>=ML&&p.px<=W-MR&&p.py>=MT&&p.py<=H-MB;}
+  var drag=null;
+  stage.addEventListener("mousemove",function(ev){
+    var p=pos(ev);
+    if(drag){
+      if(drag.box){drag.x1=p.px;drag.y1=p.py;draw(null);}
+      else{
+        var dx=invX(p.px)-invX(drag.px),dy=invY(p.py)-invY(drag.py);
+        view.x0-=dx;view.x1-=dx;view.y0-=dy;view.y1-=dy;
+        drag.px=p.px;drag.py=p.py;draw(null);
+      }
+      hideTip();return;
+    }
+    if(data.noAxes||!inPlot(p)){hideTip();draw(null);return;}
+    var best=null,bd=1e18;
+    hoverPoints().forEach(function(pt){
+      var ddx=sx(pt.x)-p.px,ddy=sy(pt.y)-p.py,d=ddx*ddx+ddy*ddy;
+      if(d<bd){bd=d;best=pt;}
+    });
+    if(!best||bd>1600){hideTip();draw(null);return;}
+    draw(best);
+    if(tip){
+      var head=best.label?esc(best.label)+"<br>":"";
+      tip.innerHTML=head+(best.bar?"值: "+fmt(best.y)
+        :"x: "+fmt(best.x)+"<br>y: "+fmt(best.y));
+      tip.style.display="block";
+      var flip=p.rx>p.rw*0.65;
+      tip.style.left=flip?"":(p.rx+14)+"px";
+      tip.style.right=flip?(p.rw-p.rx+14)+"px":"";
+      tip.style.top=(p.ry+14)+"px";
+    }
+  });
+  stage.addEventListener("mouseleave",function(){hideTip();if(!drag)draw(null);});
+  stage.addEventListener("mousedown",function(ev){
+    var p=pos(ev);
+    if(data.noAxes||!inPlot(p))return;
+    if(ev.target.closest&&ev.target.closest(".rp-legend-item"))return;
+    ev.preventDefault();
+    if(mode==="pan"||ev.shiftKey||ev.button===1)
+      drag={box:false,px:p.px,py:p.py};
+    else drag={box:true,x0:p.px,y0:p.py,x1:p.px,y1:p.py};
+  });
+  window.addEventListener("mouseup",function(){
+    if(!drag)return;
+    if(drag.box&&Math.abs(drag.x1-drag.x0)>6&&Math.abs(drag.y1-drag.y0)>6){
+      var nx0=invX(Math.min(drag.x0,drag.x1)),nx1=invX(Math.max(drag.x0,drag.x1));
+      var ny0=invY(Math.max(drag.y0,drag.y1)),ny1=invY(Math.min(drag.y0,drag.y1));
+      view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    }
+    drag=null;draw(null);
+  });
+  stage.addEventListener("wheel",function(ev){
+    if(data.noAxes)return;
+    var p=pos(ev);
+    if(!inPlot(p))return;
+    ev.preventDefault();
+    var f=Math.exp(ev.deltaY*0.0015);
+    var cx=invX(p.px),cy=invY(p.py);
+    var nx0=cx-(cx-view.x0)*f,nx1=cx+(view.x1-cx)*f;
+    var ny0=cy-(cy-view.y0)*f,ny1=cy+(view.y1-cy)*f;
+    if(nx1-nx0<1e-12||ny1-ny0<1e-12)return;
+    view={x0:nx0,x1:nx1,y0:ny0,y1:ny1};
+    hideTip();draw(null);
+  },{passive:false});
+  stage.addEventListener("dblclick",function(){
+    view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);
+  });
+  if(toolbar){
+    var btns=toolbar.querySelectorAll("button[data-mode]");
+    for(var i=0;i<btns.length;i++)(function(b){
+      b.addEventListener("click",function(){
+        var m=b.getAttribute("data-mode");
+        if(m==="reset"){
+          view={x0:home.x0,x1:home.x1,y0:home.y0,y1:home.y1};draw(null);return;
+        }
+        mode=m;
+        for(var j=0;j<btns.length;j++)
+          btns[j].style.fontWeight=btns[j]===b?"700":"400";
+      });
+    })(btns[i]);
+  }
+  draw(null);
+}
+return {init:init,niceTicks:niceTicks,fmt:fmt,esc:esc};
+})();
+
+RPlotI.init(document.currentScript.parentElement,{"legends":[],"main":"水果產量","noAxes":false,"prims":[{"fill":"steelblue","stroke":"black","t":"rect","x0":0.6,"x1":1.4,"y0":0,"y1":12},{"fill":"steelblue","stroke":"black","t":"rect","x0":1.6,"x1":2.4,"y0":0,"y1":7},{"fill":"steelblue","stroke":"black","t":"rect","x0":2.6,"x1":3.4,"y0":0,"y1":15},{"fill":"steelblue","stroke":"black","t":"rect","x0":3.6,"x1":4.4,"y0":0,"y1":9}],"view":{"x0":0.4,"x1":4.6,"y0":0,"y1":20},"xlab":"種類","xticks":[{"lab":"蘋果","v":1},{"lab":"香蕉","v":2},{"lab":"芭樂","v":3},{"lab":"柳丁","v":4}],"ylab":"公斤","yticks":null});</script></div><!--rplot-i:end--></section></body></html>

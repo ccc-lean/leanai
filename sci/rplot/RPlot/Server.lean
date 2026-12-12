@@ -1,4 +1,5 @@
 import RPlot.Api
+import RPlot.Interactive
 import Std.Http
 
 namespace RPlot
@@ -7,11 +8,12 @@ open Std.Async
 open Std.Http
 open Std.Http.Server
 
-/-- 把多張圖組成單頁 HTML（每張圖一個卡片，標題取自 `Plot.main`）。 -/
+/-- 把多張圖組成單頁互動 HTML（每張圖一個卡片，標題取自 `Plot.main`；
+    hover/zoom/pan/圖例切換見 `RPlot.Interactive`）。 -/
 def galleryHtml (title : String) (plots : Array Plot) : String :=
   let cards := plots.map fun p =>
     let heading := if p.main == "" then "" else "<h2>" ++ escapeXml p.main ++ "</h2>"
-    "<section>" ++ heading ++ renderSvg p ++ "</section>"
+    "<section>" ++ heading ++ p.toHtml ++ "</section>"
   "<!DOCTYPE html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">"
     ++ "<title>" ++ escapeXml title ++ "</title><style>"
     ++ "body{font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;"

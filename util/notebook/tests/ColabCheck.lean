@@ -158,6 +158,28 @@ def main : IO Unit := do
     (contains pageK "重啟 kernel" && contains pageK "中斷" &&
      contains pageK "kernel：運行中")
 
+  -- 互動圖輸出（roadmap8 #6）：標記區塊原樣嵌入、周圍文字跳脫、ipynb text/html
+  let chartBlock := "<!--rplot-i:start--><div class=\"rplot-i\">CHART</div><!--rplot-i:end-->"
+  check "extractRplotHtml"
+    (match extractRplotHtml ("前 <b>\n" ++ chartBlock ++ "\n後") with
+     | some (b, blk, a) => contains b "前" && blk == chartBlock && contains a "後"
+     | none => false)
+  let cellChart : ColabCell := { id := 1, kind := .code, source := "#eval chart", outText := ("結果 <b>如下</b>\n" ++ chartBlock ++ "\n" ++ chartBlock) }
+  let docChart : ColabDoc := { cells := #[cellChart], nextId := 2 }
+  let pageChart := renderColabPage docChart "x.ipynb"
+  check "colab 頁面嵌入兩張互動圖且文字跳脫"
+    ((pageChart.splitOn "CHART").length == 3 &&
+     contains pageChart "結果 &lt;b&gt;如下&lt;/b&gt;")
+  let ipynbChart := exportIpynb docChart
+  check "ipynb 互動圖以 text/html display_data 匯出"
+    (contains ipynbChart "text/html" && contains ipynbChart "rplot-i:start" &&
+     contains ipynbChart "<interactive plot>")
+  match importIpynb ipynbChart with
+  | .ok back =>
+    check "ipynb 互動圖匯入保留標記"
+      (contains back.cells[0]!.outText "rplot-i:start")
+  | .error _ => check "ipynb 互動圖匯入" false
+
   let passed ← passedRef.get
   let failed ← failedRef.get
   IO.println s!"{passed}/{passed + failed} checks passed"

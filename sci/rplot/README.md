@@ -24,6 +24,24 @@ def main : IO Unit := do
 lake env lean --run examples/GuiDemo.lean   # five example plots shown in the browser
 ```
 
+## Interactive HTML (plotly-style)
+
+`Plot.toHtml` renders the same `Plot` as a self-contained interactive HTML
+fragment (embedded vanilla JS + SVG, no CDN, works offline): hover tooltip
+with nearest-point values, wheel / drag-box zoom, pan (Pan mode or
+Shift+drag), double-click / Reset to restore, legend click toggles series,
+axis ticks recompute on zoom. Multiple charts per page are safe (no fixed
+ids), and each fragment embeds a static SVG fallback for JS-stripped
+environments. `saveHtml` / `saveInteractivePage` write standalone pages;
+`showPlots` pages are interactive too. In leanai colab, print the fragment
+from a cell and it renders inline; in Notebook app mode, `Notebook.chart`
+is interactive (`chartStatic` for plain SVG).
+
+```lean
+def main : IO Unit :=
+  saveHtml (plot #[1, 2, 3] #[2, 4, 6] "b" "demo") "chart.html"
+```
+
 ## Requirements
 
 - Lean **4.36.0** (specified in `lean-toolchain`; elan installs it automatically).

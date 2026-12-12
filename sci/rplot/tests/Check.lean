@@ -145,6 +145,36 @@ def main : IO Unit := do
   let errSm : Float := errsSm.foldl (· + ·) 0.0 / 30.0
   results := results.push (← check "lowess 平滑後 MSE 明顯小於原始"
     (errSm < errRaw))
+  -- 互動 HTML（roadmap8 #6）
+  let ip := legend (plot #[1, 2, 3] #[2, 4, 6] "b" "互動<圖>" "x" "y" "steelblue")
+    "topright" #[{ label := "series A", kind := "l", col := "steelblue" }]
+  let ihtml := ip.toHtml
+  results := results.push (← check "toHtml 含標記/tooltip/toolbar/fallback svg"
+    (ihtml.startsWith "<!--rplot-i:start-->" &&
+     ihtml.contains "rp-tip" && ihtml.contains "框選縮放" &&
+     ihtml.contains "<svg" && ihtml.endsWith "<!--rplot-i:end-->"))
+  results := results.push (← check "toHtml JS 含 wheel/box/pan/legend/hover 處理"
+    (ihtml.contains "addEventListener(\"wheel\"" &&
+     ihtml.contains "rp-legend-item" && ihtml.contains "hoverPoints" &&
+     ihtml.contains "niceTicks" && ihtml.contains "document.currentScript"))
+  results := results.push (← check "toHtml 資料序列化（標題/點/圖例）"
+    (ihtml.contains "\"main\":\"互動<圖>\"" &&
+     ihtml.contains "\"label\":\"series A\"" &&
+     ihtml.contains "\"t\":\"line\""))
+  -- script 注入防護：標題含 </script> 不得原樣出現於資料段
+  let evil := (plot #[1] #[1] "p" "</script><script>alert(1)</script>").toHtml
+  results := results.push (← check "toHtml 跳脫 </script> 注入"
+    (!(evil.contains "</script><script>alert") &&
+     evil.contains "<\\/script>"))
+  -- 多圖同頁：無固定 id 衝突（fallback clip id 以內容 hash 區分）
+  let page := renderInteractivePage "兩圖"
+    #[barplot #[3, 5] #["甲", "乙"] "長條", plot #[1, 2] #[1, 4] "l" "折線"]
+  results := results.push (← check "多圖頁面兩段標記、clip id 相異"
+    ((page.splitOn "<!--rplot-i:start-->").length == 3 &&
+     (page.splitOn "id=\"plotarea-").length == 3 &&
+     !(page.contains "id=\"plotarea\"")))
+  results := results.push (← check "barplot 互動資料含類別標籤"
+    ((barplot #[3, 5] #["甲", "乙"]).toHtml.contains "\"lab\":\"甲\""))
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

@@ -3,6 +3,7 @@ import Web.Http
 import Data.DataFrame
 import RPlot.Api
 import RPlot.Render
+import RPlot.Interactive
 
 /-! # Notebook.App：Streamlit 式資料應用（roadmap7 #7）
 
@@ -174,8 +175,13 @@ def dataframe (df : Data.DataFrame) (maxRows : Nat := 20) : AppM Unit := do
 def svg (markup : String) (caption : String := "") : AppM Unit :=
   emit (.svg markup caption)
 
-/-- rplot 圖表。 -/
+/-- rplot 圖表（互動版：hover tooltip、滾輪/框選 zoom、pan、圖例切換；
+    內含靜態 SVG fallback）。注意 Streamlit 整頁重跑會重置縮放狀態。 -/
 def chart (p : RPlot.Plot) (caption : String := "") : AppM Unit :=
+  emit (.svg p.toHtml caption)
+
+/-- rplot 靜態 SVG 圖表（不需 JS）。 -/
+def chartStatic (p : RPlot.Plot) (caption : String := "") : AppM Unit :=
   emit (.svg (RPlot.renderSvg p) caption)
 
 /-- 把子腳本的元素收進側欄，並回傳子腳本的值
