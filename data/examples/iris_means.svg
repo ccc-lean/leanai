@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<rect width="640" height="460" fill="white"/>
+<defs><clipPath id="plotarea"><rect x="80.00" y="50.00" width="530.00" height="340.00"/></clipPath></defs>
+<text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">Iris petal length by species</text>
+<text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">species</text>
+<text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)">petal_length (cm)</text>
+<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<line x1="179.38" y1="390.00" x2="179.38" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="179.38" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">setosa</text>
+<line x1="345.00" y1="390.00" x2="345.00" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="345.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">versicolor</text>
+<line x1="510.63" y1="390.00" x2="510.63" y2="395.00" stroke="black" stroke-width="1"/>
+<text x="510.63" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">virginica</text>
+<line x1="75.00" y1="390.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="394.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
+<line x1="75.00" y1="276.67" x2="80.00" y2="276.67" stroke="black" stroke-width="1"/>
+<text x="72.00" y="280.67" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">2</text>
+<line x1="75.00" y1="163.33" x2="80.00" y2="163.33" stroke="black" stroke-width="1"/>
+<text x="72.00" y="167.33" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">4</text>
+<line x1="75.00" y1="50.00" x2="80.00" y2="50.00" stroke="black" stroke-width="1"/>
+<text x="72.00" y="54.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">6</text>
+<g clip-path="url(#plotarea)">
+<rect x="113.13" y="307.15" width="132.50" height="82.85" fill="steelblue" stroke="black" stroke-width="0.8"/>
+<rect x="278.75" y="148.60" width="132.50" height="241.40" fill="steelblue" stroke="black" stroke-width="0.8"/>
+<rect x="444.38" y="75.39" width="132.50" height="314.61" fill="steelblue" stroke="black" stroke-width="0.8"/>
+</g>
+</svg>
