@@ -79,13 +79,13 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - **驗收**：與 networkx 對照隨機圖結果；附一條證明（如 BFS 造訪順序性質）
   展示 Lean 差異化。
 
-### 4. stdlib 日常三件套：datetime / regex / pathlib — 規模 S×3
+### 4. stdlib 日常三件套：datetime / regex / pathlib — 規模 S×3（datetime+pathlib ✅ 已完成 2026-12-12；regex 待階段 5）
 
-- **datetime**：日期時間型別、格式化/解析、時區（先 UTC+固定偏移）、
-  timedelta 運算。落點 `lib/Lib/DateTime.lean`。
+- **datetime** ✅：日期時間型別、格式化/解析、時區（先 UTC+固定偏移）、
+  timedelta 運算。落點 `lib/Lib/DateTime.lean`（65/65 測試、與 Python datetime 對照）。
 - **regex**：**純 Lean 引擎**（R3 已確認，零相依）；
   find/match/replace/split。落點 `lib/Lib/Regex.lean`。
-- **pathlib**：路徑操作、glob、目錄遍歷、暫存檔。落點 `lib/Lib/Path.lean`。
+- **pathlib** ✅：路徑操作、glob、目錄遍歷、暫存檔。落點 `lib/Lib/Path.lean`（61/61 測試、與 Python pathlib 對照）。
 - **驗收**：各附 demo 與 Python 對照案例；regex 與 Python `re` 對照一組 pattern。
 
 ### 5. CLI + 終端機 UI（typer + rich）— 規模 S+M
@@ -187,5 +187,7 @@ openpyxl/PDF、Notebook/Streamlit、LLM 推論、BPE tokenizer、manim 式動畫
 - **R5**：形狀型別 Tensor **直接規劃完整版**（不做僅概念驗證；先出完整設計再實作）。
 
 進度：#1 DataFrame ✅（2026-12-12，45/45 測試、與 pandas 對照差 4.05e-11）、
-#2 HTML 解析 ✅（2026-12-12，55/55 測試、HN 擷取與 BeautifulSoup 逐字相同）。
-`ai/`+`data/` 重構執行中（階段 0）。
+#2 HTML 解析 ✅（2026-12-12，55/55 測試、HN 擷取與 BeautifulSoup 逐字相同）、
+#4 datetime+pathlib ✅（2026-12-12，65/65+61/61 測試、與 Python 對照 83 項；
+regex 待階段 5）。
+`ai/`+`data/` 重構 ✅ 已完成（階段 0）。
