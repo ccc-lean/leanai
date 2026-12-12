@@ -1,42 +1,7 @@
 import Image
+import Cli
 
 open ImgLib
-
-def usage : String := String.intercalate "\n" [
-  "用法: imgtool <指令> <输入文件> <输出文件> [参数...]",
-  "       imgtool info <输入文件>",
-  "       imgtool hist <输入文件>",
-  "",
-  "支持格式: .bmp (24位未压缩), .ppm/.pgm/.pnm (P5/P6, maxval 255), .png (8位, 非交错)",
-  "",
-  "指令:",
-  "  convert              格式转换 (输出为 .jpg 时可加质量 1..100 与选项 444/prog/12bit/cmyk/arith)",
-  "  gray                 转灰阶",
-  "  invert               反相",
-  "  threshold <0-255>    固定阈值二值化",
-  "  otsu                 Otsu 自动阈值二值化",
-  "  bright <int>         亮度增减 (-255..255)",
-  "  contrast <percent>   对比度 (100 = 不变)",
-  "  blur                 高斯模糊 (3x3)",
-  "  boxblur <r>          均值模糊, 半径 r",
-  "  sharpen              锐化",
-  "  sobel                Sobel 边缘",
-  "  laplacian            Laplacian 边缘",
-  "  fliph / flipv        水平 / 垂直翻转",
-  "  rot90                顺时针旋转 90 度",
-  "  crop <x> <y> <w> <h> 裁剪",
-  "  resize <w> <h>       最近邻缩放",
-  "  median <r>           中值滤波, 半径 r (去椒盐噪声)",
-  "  bilateral <r> <sS> <sR>  双边滤波 (保边平滑), sigma 均需 > 0",
-  "  canny <低> <高>      Canny 边缘检测 (阈值 0..255)",
-  "  hue <deg>            色调旋转 (HSV, 度数可为负)",
-  "  saturate <pct>       饱和度缩放 (HSV, 100 = 不变)",
-  "  labl                 取 Lab 的 L 通道 (感知亮度)",
-  "  pipe <步骤...>       管线: 依序执行多个步骤, 例如",
-  "                       imgtool pipe in.bmp out.bmp \"gray\" \"blur\" \"canny 30 80\"",
-  "",
-  "注意: 单通道影像输出为 8 位灰阶 BMP; 多通道输出为 24 位 BMP"
-]
 
 def parseIntArg (s : String) : Except String Int :=
   match s.toInt? with
@@ -96,17 +61,24 @@ def applyOp (cmd : String) (img : Image) (ps : List String) : Except String Imag
 def printHist (img : Image) : IO Unit := do
   let hs := img.histogram
   let total := img.width * img.height
+  let mut rows : List (List String) := []
   for c in [0:hs.size] do
     let h := hs[c]!
     let sum := (List.range 256).foldl (fun acc i => acc + i * h[i]!) 0
     let mean := if total == 0 then 0.0 else sum.toFloat / total.toFloat
-    IO.println s!"通道 {c}: 平均亮度 {mean}"
+    rows := rows ++ [[toString c, toString mean]]
+  Cli.Rich.Table.print
+    { headers := ["通道", "平均亮度"], rows := rows,
+      aligns := [.right, .right] }
   IO.println s!"Otsu 自动阈值: {img.otsuThreshold}"
 
 def infoCmd (inp : String) : IO UInt32 := do
   try
     let img ← loadImage inp
-    IO.println s!"宽 {img.width}  高 {img.height}  通道 {img.channels}"
+    Cli.Rich.Table.print
+      { headers := ["宽", "高", "通道"],
+        rows := [[toString img.width, toString img.height, toString img.channels]],
+        aligns := [.right, .right, .right] }
     pure (0 : UInt32)
   catch e =>
     IO.eprintln s!"错误: {e}"
@@ -170,14 +142,85 @@ def jpegCmd (inp out : String) (qs : List String) : IO UInt32 := do
     IO.eprintln s!"错误: {e}"
     pure (1 : UInt32)
 
-def main (args : List String) : IO UInt32 := do
-  match args with
-  | ["info", inp] => infoCmd inp
-  | ["hist", inp] => histCmd inp
-  | "convert" :: inp :: out :: qs =>
-    if isJpegPath out then jpegCmd inp out qs
-    else transformCmd "convert" inp out qs
-  | cmd :: inp :: out :: ps => transformCmd cmd inp out ps
-  | _ => do
-    IO.println usage
-    pure (1 : UInt32)
+/-- 依序收集已給定的參數位置參數（供 applyOp 使用，順序與舊版一致）。 -/
+def paramsOf (p : Cli.Parsed) : List String :=
+  ["value", "x", "y", "w", "h", "width", "height", "r", "sigma-s", "sigma-r",
+   "low", "high", "deg", "pct"].filterMap p.getPositional?
+
+def spec : Cli.Command where
+  name := "imgtool"
+  help := "影像處理工具。支持格式: .bmp (24位未压缩), .ppm/.pgm/.pnm (P5/P6, maxval 255), .png (8位, 非交错)。单通道影像输出为 8 位灰阶 BMP; 多通道输出为 24 位 BMP"
+  version := some "1.9.0"
+  subcommands := [
+    { name := "info", help := "显示宽/高/通道",
+      positionals := [{ name := "input", help := "输入文件" }] },
+    { name := "hist", help := "各通道平均亮度 + Otsu 阈值",
+      positionals := [{ name := "input", help := "输入文件" }] },
+    { name := "convert", help := "格式转换（输出 .jpg 时可加质量与 JPEG 选项）",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "quality", required := false, help := "JPEG 质量 1..100（输出 .jpg 时必填）" }, { name := "flag1", required := false, help := "JPEG 选项 444/prog/12bit/cmyk/arith" }, { name := "flag2", required := false, help := "JPEG 选项 444/prog/12bit/cmyk/arith" }, { name := "flag3", required := false, help := "JPEG 选项 444/prog/12bit/cmyk/arith" }, { name := "flag4", required := false, help := "JPEG 选项 444/prog/12bit/cmyk/arith" }, { name := "flag5", required := false, help := "JPEG 选项 444/prog/12bit/cmyk/arith" }] },
+    { name := "gray", help := "转灰阶",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "invert", help := "反相",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "otsu", help := "Otsu 自动阈值二值化",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "blur", help := "高斯模糊 (3x3)",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "sharpen", help := "锐化",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "sobel", help := "Sobel 边缘",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "laplacian", help := "Laplacian 边缘",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "fliph", help := "水平翻转",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "flipv", help := "垂直翻转",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "rot90", help := "顺时针旋转 90 度",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "labl", help := "取 Lab 的 L 通道（感知亮度）",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }] },
+    { name := "threshold", help := "固定阈值二值化",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "value", help := "阈值 0-255" }] },
+    { name := "bright", help := "亮度增减",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "value", help := "增减量 -255..255" }] },
+    { name := "contrast", help := "对比度",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "pct", help := "百分比（100 = 不变）" }] },
+    { name := "boxblur", help := "均值模糊",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "r", help := "半径" }] },
+    { name := "median", help := "中值滤波（去椒盐噪声）",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "r", help := "半径" }] },
+    { name := "hue", help := "色调旋转 (HSV)",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "deg", help := "度数（可为负）" }] },
+    { name := "saturate", help := "饱和度缩放 (HSV)",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "pct", help := "百分比（100 = 不变）" }] },
+    { name := "crop", help := "裁剪",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "x", help := "左上角 x" }, { name := "y", help := "左上角 y" }, { name := "w", help := "宽" }, { name := "h", help := "高" }] },
+    { name := "resize", help := "最近邻缩放",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "width", help := "目标宽" }, { name := "height", help := "目标高" }] },
+    { name := "bilateral", help := "双边滤波（保边平滑）",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "r", help := "半径" }, { name := "sigma-s", help := "空间 sigma > 0" }, { name := "sigma-r", help := "灰阶 sigma > 0" }] },
+    { name := "canny", help := "Canny 边缘检测",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "low", help := "低阈值 0..255" }, { name := "high", help := "高阈值 0..255" }] },
+    { name := "pipe", help := "管线：依序执行多个步骤（最多 12 步）",
+      positionals := [{ name := "input", help := "输入文件" }, { name := "output", help := "输出文件" }, { name := "step1", help := "管线步骤，如 gray、canny 30 80" }, { name := "step2", required := false, help := "管线步骤 2" }, { name := "step3", required := false, help := "管线步骤 3" }, { name := "step4", required := false, help := "管线步骤 4" }, { name := "step5", required := false, help := "管线步骤 5" }, { name := "step6", required := false, help := "管线步骤 6" }, { name := "step7", required := false, help := "管线步骤 7" }, { name := "step8", required := false, help := "管线步骤 8" }, { name := "step9", required := false, help := "管线步骤 9" }, { name := "step10", required := false, help := "管线步骤 10" }, { name := "step11", required := false, help := "管线步骤 11" }, { name := "step12", required := false, help := "管线步骤 12" }] }
+  ]
+
+def main (args : List String) : IO UInt32 :=
+  Cli.runMain spec args fun p => do
+    let inp := p.getPositional "input"
+    match p.command with
+    | "info" => infoCmd inp
+    | "hist" => histCmd inp
+    | "convert" =>
+      let out := p.getPositional "output"
+      let qs := ("quality" :: (List.range 5).map (fun k => s!"flag{k + 1}")).filterMap
+        p.getPositional?
+      if isJpegPath out then jpegCmd inp out qs
+      else transformCmd "convert" inp out qs
+    | "pipe" =>
+      let out := p.getPositional "output"
+      let steps := (List.range 12).filterMap
+        (fun k => p.getPositional? s!"step{k + 1}")
+      transformCmd "pipe" inp out steps
+    | cmd => transformCmd cmd inp (p.getPositional "output") (paramsOf p)

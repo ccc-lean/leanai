@@ -24,42 +24,60 @@ lean_lib Leanai
 
 lean_lib Lib where srcDir := "lib"
 lean_lib Tensor where srcDir := "tensor"
-lean_lib NN where srcDir := "model/nn"
+lean_lib NN where srcDir := "ai/nn"
 lean_lib RStat where srcDir := "rstat"
 lean_lib RPlot where srcDir := "rplot"
-lean_lib ML where srcDir := "model/ml"
+lean_lib ML where srcDir := "ai/ml"
 lean_lib World where srcDir := "world"
 lean_lib Web where srcDir := "web"
-lean_lib Agent where srcDir := "model/agent"
+lean_lib Agent where srcDir := "ai/agent"
 lean_lib Crypto where srcDir := "crypto"
 lean_lib IR where srcDir := "ir"
-lean_lib IRNN where srcDir := "model/irnn"
+lean_lib IRNN where srcDir := "ai/irnn"
 lean_lib DB where srcDir := "db"
 lean_lib GUI where srcDir := "gui"
 lean_lib FFmpeg where srcDir := "ffmpeg"
 lean_lib Image where srcDir := "image"
-lean_lib Expert where srcDir := "model/expert"
-lean_lib PExpert where srcDir := "model/pexpert"
+lean_lib Expert where srcDir := "ai/expert"
+lean_lib PExpert where srcDir := "ai/pexpert"
 lean_lib Sym where srcDir := "sym"
 lean_lib Ct where srcDir := "ct"
-lean_lib Mc where srcDir := "model/mc"
+lean_lib Mc where srcDir := "ai/mc"
 lean_lib Tex where srcDir := "tex"
 lean_lib Data where srcDir := "data"
-lean_lib PPO where srcDir := "model/ppo"
+lean_lib PPO where srcDir := "ai/ppo"
 lean_lib Graph where srcDir := "graph"
+lean_lib Cli where srcDir := "cli"
+lean_lib Office where srcDir := "office"
+lean_lib Anim where srcDir := "anim"
+lean_lib Notebook where srcDir := "notebook"
+lean_lib LLM where srcDir := "ai/llm"
 -- 符號計算相關（皆位於 sym/，模組根為各 lib 名同名檔案）
 lean_lib DE where srcDir := "sym"
 lean_lib GR where srcDir := "sym"
 lean_lib NM where srcDir := "sym"
 lean_lib QM where srcDir := "sym"
 
+lean_exe clidemo where
+  root := `examples.CliDemo
+  srcDir := "cli"
+
+lean_exe llm where
+  root := `Main
+  srcDir := "ai/llm"
+
+lean_exe notebookdemo where
+  root := `examples.MlDemo
+  srcDir := "notebook"
+  moreLinkArgs := tlsLinkArgs
+
 lean_exe gpt where
   root := `GptMain
-  srcDir := "model/nn"
+  srcDir := "ai/nn"
 
 lean_exe mnist where
   root := `MnistMain
-  srcDir := "model/nn"
+  srcDir := "ai/nn"
 
 lean_exe frozenlake where
   root := `FrozenLakeMain
@@ -81,7 +99,7 @@ lean_exe gymenv where
 
 lean_exe agent where
   root := `AgentMain
-  srcDir := "model/agent"
+  srcDir := "ai/agent"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe dbtest where
@@ -187,32 +205,32 @@ lean_exe guiprotocoltest where
 
 lean_exe irnndemo where
   root := `IrnnDemo
-  srcDir := "model/irnn"
+  srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnconnect4 where
   root := `Connect4AzMain
-  srcDir := "model/irnn"
+  srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe world_ppo where
   root := `WorldPPOMain
-  srcDir := "model/ppo"
+  srcDir := "ai/ppo"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnmnist where
   root := `IrnnMnistMain
-  srcDir := "model/irnn"
+  srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnngpt where
   root := `IrnnGptMain
-  srcDir := "model/irnn"
+  srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnntest where
   root := `IrnnTestMain
-  srcDir := "model/irnn"
+  srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irtest where
@@ -227,4 +245,4 @@ lean_exe imgtool where
 
 lean_exe gomoku where
   root := `Gomoku
-  srcDir := "model/game/gomoku"
+  srcDir := "ai/game/gomoku"

@@ -111,7 +111,7 @@ Evaluation picks the most likely action for discrete environments and the mean a
 
 ### Checkpoints
 
-`--save path` sets the checkpoint file. The default is `model/weights/<env>_ppo.bin`, for example `model/weights/cartpole_ppo.bin`. PPO training code lives in `model/ppo/`; environments stay in `world/`. Training saves once a minute and at the end, so an interrupted run can be continued with `--resume`. Evaluation and playback read the same file.
+`--save path` sets the checkpoint file. The default is `ai/weights/<env>_ppo.bin`, for example `ai/weights/cartpole_ppo.bin`. PPO training code lives in `ai/ppo/`; environments stay in `world/`. Training saves once a minute and at the end, so an interrupted run can be continued with `--resume`. Evaluation and playback read the same file.
 
 ```bash
 lake exe world_ppo --env Walker2d-v5 --minutes 30                  # first session
