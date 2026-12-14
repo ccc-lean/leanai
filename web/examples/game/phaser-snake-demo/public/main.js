@@ -3,6 +3,11 @@ import { GameScene } from './scenes/game.js';
 
 // 模式 A（房主權威）：房主端的 scenes/game.js 跑整場模擬，
 // 其他客戶端送輸入、收快照。聊天走 relay，記分板走伺服器 score 封套。
+window.onerror = (msg) => {
+  const st = document.getElementById('stat');
+  if (st) st.textContent = '⚠ JS 錯誤：' + msg;
+};
+
 const ws = new WebSocket('ws://' + location.host + '/ws');
 let seq = 0;
 

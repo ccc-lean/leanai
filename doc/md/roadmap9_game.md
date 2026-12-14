@@ -182,8 +182,11 @@ web/
   模式 A 在 V6 的貪食蛇示範。傾向：是。
 - **D3 退役方式**：v1 權威碼（Net/Gomoku/Pong/兩 exe）直接自工作樹移除、
   git 歷史保留；README 標記「單人 Snake 仍走 Game.Loop」。傾向：是。
-- **D4 CDN 來源**：esm.sh（支援 importmap + 版本鎖）為主，unpkg 備援。
-  離線環境可改本地 `vendor/`（Phase C）。
+- **D4 CDN 來源**：✅ 已改為**本地 vendor**（2026-12-14 修「畫面出不來」時執行）：
+  `phaser@3.90.0/dist/phaser.esm.js`（自包含，7.8MB）與
+  `three@0.171.0/build/{three.module.js,three.core.js}` 由 jsdelivr 下載放入
+  `public/vendor/`，importmap 指向本地——離線可玩、無 CDN 延遲。
+  另：三個 demo 的 `main.js` 加 `window.onerror` → 狀態列顯示 JS 錯誤。
 
 ## 驗證原則（沿襲）
 

@@ -2,6 +2,11 @@ import Phaser from 'phaser';
 import { GameScene } from './scenes/game.js';
 
 // 後端只有 WebSocket 轉發：這支檔案（與 scenes/game.js）就是整個遊戲。
+window.onerror = (msg) => {
+  const st = document.getElementById('stat');
+  if (st) st.textContent = '⚠ JS 錯誤：' + msg;
+};
+
 const ws = new WebSocket('ws://' + location.host + '/ws');
 let seq = 0;
 

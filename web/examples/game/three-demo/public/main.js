@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { createWorld } from './world.js';
 
 // 後端只有 WebSocket 轉發：整個 3D 世界都在這支 + world.js。
+window.onerror = (msg) => {
+  const st = document.getElementById('stat');
+  if (st) st.textContent = '⚠ JS 錯誤：' + msg;
+};
+
 const ws = new WebSocket('ws://' + location.host + '/ws');
 let seq = 0;
 
