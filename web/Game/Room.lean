@@ -111,8 +111,12 @@ def join (r : Room) (ws : Web.WSConn) (name : String)
     | _, _ =>
       if d.seats.size >= d.capacity then
         return none
-      let pid := d.nextPlayer
-      set { d with seats := d.seats.push { player := pid, name := name, ws := ws }, nextPlayer := pid + 1 }
+      -- hint 指向的座位已被移除（離開後重連）：若該 id 無人使用則重用，
+      -- 讓客戶端自存的 PlayerId（如 localStorage）跨斷線穩定。
+      let pid := match hint with
+        | some h => if d.seats.any fun s => s.player == h then d.nextPlayer else h
+        | none => d.nextPlayer
+      set { d with seats := d.seats.push { player := pid, name := name, ws := ws }, nextPlayer := max d.nextPlayer (pid + 1) }
       return some (pid, false)
 
 /-- 旁觀：回傳旁觀 id。 -/
@@ -185,6 +189,15 @@ def Lobby.create (l : Lobby) (capacity : Nat := 2) (password : Option String := 
     let id := s!"r{rooms.size}-{(← IO.monoNanosNow) % 1000000}"
     set (rooms.push (← Room.create id capacity password))
     return id
+
+def Lobby.createWithId (l : Lobby) (id : String) (capacity : Nat := 2)
+    (password : Option String := none) : IO Bool :=
+  l.state.atomically do
+    let rooms ← get
+    if rooms.any fun r => r.id == id then
+      return false
+    set (rooms.push (← Room.create id capacity password))
+    return true
 
 def Lobby.get? (l : Lobby) (id : String) : IO (Option Room) :=
   l.state.atomically do

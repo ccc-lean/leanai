@@ -5,14 +5,16 @@ import Game.Canvas
 import Game.Loop
 import Game.Snake
 import Game.Room
+import Game.Relay
 
-/-! web Game 套件（roadmap9）：以 `Web` 為地基的網頁遊戲工具箱。
+/-! web Game 套件（roadmap9 v2）：以 `Web` 為地基的網頁遊戲工具箱。
 
-- `Game.Core`：純函式核心（`Game` 型別類、seeded RNG、渲染原語）
-- `Game.Input`／`Game.Canvas`／`Game.Loop`：輸入/渲染協定與單人 tick 迴圈
-- `Game.Snake`：第一個完整遊戲（規則引擎可測試、可重放）
-- `Game.Room`／`Net`／`Bots`：依
-  [`roadmap9_game.md`](../doc/md/roadmap9_game.md) 依序交付。
+**遊戲邏輯在前端**（Phaser 3＝2D、three.js＝3D，js/css/html）；
+後端只做 server：房間、配對、WebSocket 轉發（`Game.Room`/`Game.Relay`）。
+
+- `Game.Room`／`Game.Relay`：多人後端＝大廳 + 訊息轉發
+- `Game.Core`／`Input`／`Canvas`／`Loop`／`Snake`：單人 JSON 幀玩法（保留）
+- 依 [`roadmap9_game.md`](../doc/md/roadmap9_game.md)（v2）推進。
 -/
 
 namespace Game

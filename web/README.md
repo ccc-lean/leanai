@@ -23,7 +23,7 @@ leanai 自家的網頁框架：HTTP/1.1 伺服器（路由、中介層、靜態�
 | `Web.Client.*` | HTTP(S) 客戶端與爬蟲（`get`/`post`/`request`、重導向、逾時） |
 | `Web.Tls.Ffi` | Rust rustls 後端的 FFI（見 `tls/`） |
 | `Web.Params` | 型別化 path/query 參數 |
-| `Game.*` (roadmap9, WIP) | Web game suite: delivered so far — `Game.Core` (pure `Game` typeclass, seeded RNG, render primitives), `Game.Input`/`Canvas`/`Loop` (input/render JSON protocol + single-player tick loop + one-line `serveSolo`), `Game.Snake` (first full game; testable, replayable). Try `lake exe snakedemo [port]`. `Room`/`Net` per [`doc/md/roadmap9_game.md`](../doc/md/roadmap9_game.md) |
+| `Game.*` (roadmap9 v2, WIP) | Web games: **game logic lives in the frontend** (Phaser 3 for 2D, three.js for 3D); backend is a WebSocket lobby/relay only — `Game.Room`/`Game.Relay` (rooms, host, reconnect, broadcast/unicast, payload caps) delivered; single-player JSON-frame play (`Game.Loop`+Snake) kept; see [`doc/md/roadmap9_game.md`](../doc/md/roadmap9_game.md) v2 |
 | `Web.Framework` | FastAPI 式門面：`{id:int}` 型別路由 + 自動 OpenAPI/`/docs`、HTML 模板、auth 中介層、server-side session |
 
 ## 建置

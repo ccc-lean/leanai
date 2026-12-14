@@ -65,6 +65,19 @@ def popText (ws : Web.WSConn) : IO (Option String) := do
     let ln := (bs[1]!.toNat &&& 0x7F)
     return String.fromUTF8? (bs.extract 2 (2 + ln))
 
+/-- 取空 outbox，回傳串接後的所有文字幀。 -/
+partial def drainTexts (ws : Web.WSConn) : IO String := do
+  let has ← ws.outbox.state.atomically do
+    let (q, _) ← get
+    return !q.isEmpty
+  if !has then return ""
+  match ← ws.outbox.pop with
+  | none => return ""
+  | some bs =>
+    let ln := (bs[1]!.toNat &&& 0x7F)
+    let t := (String.fromUTF8? (bs.extract 2 (2 + ln))).getD ""
+    return t ++ (← drainTexts ws)
+
 def main : IO UInt32 := do
   let mut t : Tally := {}
 
@@ -225,6 +238,70 @@ def main : IO UInt32 := do
   let _ ← lobby.remove rid3
   let gone ← lobby.get? rid3
   t ← check t "lobby remove" (gone.isNone)
+
+  -- Relay：封套、路由、房主轉移、payload 上限、斷線清理
+  let srv ← RelayServer.new 200
+  srv.ensureRoom "main" 2
+  let some rmain ← srv.lobby.get? "main" | throw (IO.userError "main missing")
+  let wa ← mkTestWs
+  let wb ← mkTestWs
+  let wc ← mkTestWs
+  -- A 加入（房主）
+  let s1 ← RelayServer.handle srv wa none
+    (RelayUplink.join "main" "A" none)
+  t ← check t "relay join A gets session" (s1.isSome)
+  let waAll ← drainTexts wa
+  t ← check t "relay welcome has t/host"
+    (waAll.contains "\"t\":\"welcome\"" && waAll.contains "\"host\":0")
+  -- B 加入
+  let s2 ← RelayServer.handle srv wb none
+    (RelayUplink.join "main" "B" none)
+  t ← check t "relay join B gets session" (s2.isSome)
+  let _ ← drainTexts wa   -- A 收到 join/roster 廣播，清掉
+  -- A 廣播
+  let _ ← RelayServer.handle srv wa s1
+    (RelayUplink.relay none (Json.mkObj [("pos", 7)]))
+  let rb ← drainTexts wb
+  t ← check t "relay broadcast reaches B with from/payload"
+    (rb.contains "\"from\":0" && rb.contains "\"pos\":7")
+  -- A 單播給 B
+  let _ ← RelayServer.handle srv wa s1
+    (RelayUplink.relay (some 1) (Json.mkObj [("hi", true)]))
+  let rc0 ← drainTexts wc   -- 旁觀者（未加入）不該收到
+  t ← check t "relay unicast skips non-member" (rc0 == "")
+  -- payload 超限被拒（錯誤回給送者 A）
+  let big := Json.mkObj [("blob", String.ofList (List.replicate 300 'x'))]
+  let _ ← RelayServer.handle srv wa s1 (RelayUplink.relay none big)
+  let werr ← drainTexts wa
+  t ← check t "relay oversize payload rejected"
+    (werr.contains "過大")
+  -- kick 需房主：B 踢 A 失敗
+  let _ ← RelayServer.handle srv wb s2 (RelayUplink.kick 0)
+  let ps0 ← rmain.players
+  t ← check t "relay kick needs host" (ps0.size == 2)
+  -- A 離開 → 房主轉移給 B、leave 廣播
+  let s1b ← RelayServer.handle srv wa s1 (RelayUplink.leave)
+  let h1 ← rmain.host
+  let psl ← drainTexts wb
+  t ← check t "relay host transfer on leave"
+    (s1b.isNone && h1 == 1 && psl.contains "\"t\":\"host\"")
+  -- 重連：A 帶原 id 回來（重綁座位）
+  let s3 ← RelayServer.handle srv wc none
+    (RelayUplink.join "main" "A" (some 0))
+  let ps1 ← rmain.players
+  t ← check t "relay reconnect rebinds" (s3.map (·.2) == some 0 && ps1.contains 0)
+  -- 斷線清理：B 斷線 → 自動 leave
+  RelayServer.onDisconnect srv s2
+  let ps2 ← rmain.players
+  t ← check t "relay disconnect cleans up" (!ps2.contains 1)
+  -- Uplink 解析
+  t ← check t "relay uplink parse join"
+    (RelayUplink.parse? "{\"t\":\"join\",\"room\":\"main\",\"name\":\"A\",\"player\":3}" ==
+      some (RelayUplink.join "main" "A" (some 3)))
+  t ← check t "relay uplink parse relay unicast"
+    (RelayUplink.parse? "{\"t\":\"relay\",\"to\":1,\"payload\":{\"p\":1}}" ==
+      some (RelayUplink.relay (some 1) (Json.mkObj [("p", 1)])))
+  t ← check t "relay uplink garbage none" (RelayUplink.parse? "zzz" == none)
 
   IO.println s!"\n{t.total - t.failed}/{t.total} passed"
   if t.failed == 0 then return 0 else return 1

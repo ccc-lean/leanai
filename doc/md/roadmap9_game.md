@@ -107,11 +107,24 @@ web/
 
 | # | 項目 | 規模 | 驗收 |
 |---|---|---|---|
-| V3 | `Game.Relay`（封套/RelayServer/房主/單播廣播/上限）+ 退役 v1 權威碼 | M | `GameCheck`：路由/房主轉移/斷線清理/上限；**瀏覽器手動**：兩分頁互見 |
+| V3 | `Game.Relay`（封套/RelayServer/房主/單播廣播/上限）+ 退役 v1 權威碼 ✅ | M | `GameCheck`：路由/房主轉移/斷線清理/上限；**瀏覽器手動**：兩分頁互見 |
 | V4 | `Game.Page` + phaser-demo（2D，模式 B）：移動同步、遠端玩家插值 | M | `GameCheck` 頁面組裝；Mac 瀏覽器：兩分頁各控一角、位移平滑 |
 | V5 | three-demo（3D，模式 B）：共享場景、遠端物件插值、OrbitControls | M | 同上（3D 版） |
 | V6 | 完整小遊戲：Phaser 多人貪食蛇（模式 A，房主權威）+ 聊天 + 排行榜 | M | 房主斷線→房主轉移→遊戲續行；分數入榜 |
 | V7 | （選配）Vite/node 打包路線 + 部署腳本 + 三.js 效能基準 | S | `npm run build` 產物由 `Web.Static` 服務 |
+
+### V3 交付註記（2026-12-14）✅
+
+- `web/Game/Relay.lean`：`RelayUplink`（join/leave/kick/relay）、下行封套
+  （welcome/join/leave/host/relay/error）、`RelayServer.handle`（連線身份
+  `(房間, 玩家)` 由 recv 迴圈攜帶）、`onDisconnect`（斷線清理：leave +
+  房主轉移廣播 + roster）、payload 上限（`Json.compress` 後位元組數）。
+- 退役：`Game/Net.lean`、`Game/Gomoku.lean`、`Game/Pong.lean` 與
+  `gomokudemo`/`pongdemo` exe 自工作樹移除（git 歷史保留）。
+- 語意補丁：`Room.join` 在座位已移除但 id 空閒時**重用 hint 的 PlayerId**——
+  客戶端自存的 id（localStorage）跨斷線穩定。
+- 驗證：`GameCheck.lean` 47/47（relay 12 項：welcome/廣播/單播跳過非成員/
+  超限拒絕/僅房主可踢/leave 房主轉移/重連重用 id/斷線清理/封套解析）。
 
 ## 決策點
 

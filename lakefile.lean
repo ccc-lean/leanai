@@ -36,6 +36,16 @@ lean_exe snakedemo where
   root := `Snake
   srcDir := "web/examples/game"
   moreLinkArgs := tlsLinkArgs
+
+lean_exe gomokudemo where
+  root := `GomokuOnline
+  srcDir := "web/examples/game"
+  moreLinkArgs := tlsLinkArgs
+
+lean_exe pongdemo where
+  root := `PongOnline
+  srcDir := "web/examples/game"
+  moreLinkArgs := tlsLinkArgs
 lean_lib Agent where srcDir := "ai/agent"
 lean_lib Crypto where srcDir := "util/crypto"
 lean_lib IR where srcDir := "ir"
