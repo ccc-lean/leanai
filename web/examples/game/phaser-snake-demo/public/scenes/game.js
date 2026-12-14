@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import * as Phaser from 'phaser';
 
 const N = 24, CELL = 20;          // 24x24 格、每格 20px
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // 上右下左

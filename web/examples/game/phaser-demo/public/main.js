@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { GameScene } from './scenes/game.js';
 
 // 後端只有 WebSocket 轉發：這支檔案（與 scenes/game.js）就是整個遊戲。

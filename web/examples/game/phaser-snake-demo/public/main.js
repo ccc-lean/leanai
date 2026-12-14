@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { GameScene } from './scenes/game.js';
 
 // 模式 A（房主權威）：房主端的 scenes/game.js 跑整場模擬，

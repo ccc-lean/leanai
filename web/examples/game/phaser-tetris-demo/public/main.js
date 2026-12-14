@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { TetrisScene } from './scenes/tetris.js';
 
 window.onerror = (msg) => {

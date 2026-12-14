@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import * as Phaser from 'phaser';
 
 // 遊戲場景：自己是綠色方塊（本機模擬），遠端玩家是粉色方塊（收到的位置做插值）。
 // 這就是「主要邏輯在前端」：移動、渲染、輸入全在這支；後端只轉發 relay。
