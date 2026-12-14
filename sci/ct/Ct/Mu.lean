@@ -1,4 +1,3 @@
-import Ct.Turing
 
 /-
   Mu — μ-遞迴函數（Kleene 語法樹）與解釋器
