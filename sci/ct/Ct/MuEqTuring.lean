@@ -17,5 +17,5 @@ import Ct.Mu
 - λ 演算（`Ct.CurryHoward`，單檔）為相鄰模組。
 
 此檔現為骨架：方向二的「無界 μ 對應不停機」、方向一的完整編譯器，
-依 `sci/ct/MuEqTuring.md` 第 2、3 節的規格逐步補完。
+依同層 `MuEqTuring.md` 第 2、3 節的規格逐步補完。
 -/
