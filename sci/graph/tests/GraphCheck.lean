@@ -122,6 +122,26 @@ def main : IO UInt32 := do
   check "pagerank dangling sum" (feq (prDang.foldl (· + ·) 0.0) 1.0)
   check "pagerank dangling higher" (prDang[1]! > prDang[0]!)
 
+  -- A*（astar_path / astar_path_length）
+  -- 全 0 啟發式 = Dijkstra：路徑與長度必須一致
+  check "astar zero-h path" (match wg.astarPath 0 4, wg.shortestPath 0 4 with
+    | some (pa, _), some (pd, _) => arrEq pa pd
+    | _, _ => false)
+  check "astar zero-h length" (match wg.astarPathLength 0 4 with
+    | some d => feq d 7.0 | none => false)
+  -- 可接納啟發式（此例用真實剩餘距離的下界）：結果仍最短
+  check "astar h path" (match wg.astarPath 0 4 (fun u =>
+    #[10.0, 6.0, 4.0, 3.0, 0.0][u]!), wg.shortestPath 0 4 with
+    | some (pa, la), some (pd, ld) => arrEq pa pd && feq la ld
+    | _, _ => false)
+  check "astar s==t" (match wg.astarPath 2 2 with
+    | some (p, d) => arrEq p #[2] && feq d 0.0 | none => false)
+  check "astar unreachable" ((Graph.ofEdges 4 false #[(0,1,1.0),(2,3,1.0)]).astarPath 0 3 |>.isNone)
+  check "astar out of range" (wg.astarPath 0 9 |>.isNone)
+  check "astar negative weights undefined"
+    (match (Graph.ofEdges 2 true #[(0,1,-1.0)]).astarPathLength 0 1 with
+      | some d => d < 0.0 | none => false)
+
   -- MST
   let mst := wg.minimumSpanningTree
   check "mst edge count" (mst.edges.size == 4)

@@ -326,3 +326,14 @@ lean_exe gomoku where
 lean_exe milpdemo where
   root := `MilpDemo
   srcDir := "sci/opt/examples"
+
+lean_exe astardemo where
+  root := `AstarDemo
+  srcDir := "web/framework/examples"
+  moreLinkArgs := tlsLinkArgs
+
+lean_lib IterTools where srcDir := "util/itertools"
+
+lean_exe iterdemo where
+  root := `IterToolsDemo
+  srcDir := "util/itertools/examples"

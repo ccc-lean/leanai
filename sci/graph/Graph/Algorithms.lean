@@ -217,6 +217,66 @@ def shortestPath (g : Graph) (s t : Nat) : Option (Array Nat × Float) :=
       if s == t then some (#[s], 0.0)
       else (reconstructPath r.parent (g.n + 1) t []).map fun p => (p.toArray, d)
 
+/-! ## A*（astar_path / astar_path_length）
+
+networkx 對應：`nx.astar_path(G, source, target, heuristic)`。
+以 f = g + h 的最佳優先搜尋：g 為起點到 u 的實際距離、
+h(u) 為 u 到目標的估計距離。h 必須**可接納**（不高估實際距離，
+如平面座標的直線距離），全 0 時退化為 Dijkstra。
+實作同 networkx：已定案節點不再重開（一致性啟發式下保證最優）；
+權重假設非負（負權重結果未定義）。 -/
+
+/-- A* 搜尋主體：回傳（路徑, 長度）；不可達或節點超出範圍回 `none`。 -/
+def astarPath (g : Graph) (s t : Nat) (heuristic : Nat → Float := fun _ => 0.0) :
+    Option (Array Nat × Float) :=
+  if s >= g.n || t >= g.n then none
+  else
+    let initG := (Array.replicate g.n none).set! s (some 0.0)
+    -- 與 dijkstraLoop 同型：每輪取 open（未定案且有 gScore）中
+    -- f = g + h(u) 最小者定案，鬆弛鄰居
+    let rec loop (fuel : Nat) (gs : Array (Option Float))
+        (parent : Array (Option Nat)) (closed : Array Bool) :
+        Option (Array Nat × Float) :=
+      match fuel with
+      | 0 => none
+      | fuel + 1 =>
+        let pick := (Array.range g.n).foldl (fun (best : Option (Nat × Float)) u =>
+          if closed.getD u false then best
+          else match gs.getD u none with
+            | none => best
+            | some d =>
+              let f := d + heuristic u
+              match best with
+              | none => some (u, f)
+              | some (_, bf) => if f < bf then some (u, f) else best) none
+        match pick with
+        | none => none -- open 空：不可達
+        | some (u, _) =>
+          if u == t then
+            -- 目標定案：回溯路徑，長度 = gScore[t]
+            (reconstructPath parent (g.n + 1) t []).map fun p =>
+              (p.toArray, (gs.getD t (some 0.0)).getD 0.0)
+          else
+            let closed := closed.set! u true
+            let du := (gs.getD u (some 0.0)).getD 0.0
+            let (gs, parent) := (g.adjOf u).foldl
+              (fun (acc : Array (Option Float) × Array (Option Nat)) e =>
+                let v := e.1
+                if v < g.n && !(closed.getD v false) then
+                  let nd := du + e.2
+                  match acc.1.getD v none with
+                  | none => (acc.1.set! v (some nd), acc.2.set! v (some u))
+                  | some old => if nd < old then
+                      (acc.1.set! v (some nd), acc.2.set! v (some u)) else acc
+                else acc) (gs, parent)
+            loop fuel gs parent closed
+    loop (g.n + 1) initG (Array.replicate g.n none) (Array.replicate g.n false)
+
+/-- A* 最短路徑長度；不可達回 `none`。 -/
+def astarPathLength (g : Graph) (s t : Nat) (heuristic : Nat → Float := fun _ => 0.0) :
+    Option Float :=
+  astarPath g s t heuristic |>.map (·.2)
+
 /-! ## 連通分量與 SCC -/
 
 private def flood (adj : Array (Array (Nat × Float))) (n : Nat) (s : Nat)
