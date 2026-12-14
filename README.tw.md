@@ -35,7 +35,7 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 | networkx | `sci/graph` |
 | typer + rich | `util/cli` |
 | openpyxl / reportlab | `util/office` |
-| Streamlit | `util/notebook` |
+| Streamlit | `web/notebook` |
 | manim | `sci/anim` |
 | llama.cpp | `ai/llm` |
 | tiktoken（BPE） | `data`（`Data.Tokenizer`） |
@@ -47,7 +47,7 @@ Lean 以定理證明與形式化數學聞名。但它嚴格、靜態型別、tot
 
 全部以 Lean 本身實作、端到端、可重現（隨機處處有種子）。只有少數小而清楚隔離的
 原生後端透過 FFI 使用：資料庫的 Rust **sqlx** 驅動、TLS 的 Rust **rustls** 後端，
-以及 `ir/` 加速後端（macOS 上 Cranelift JIT + Apple MPS GPU matmul，Linux 上純 C
+以及 `util/ir/` 加速後端（macOS 上 Cranelift JIT + Apple MPS GPU matmul，Linux 上純 C
 CPU shim）——都收錄在本儲存庫中，按需建置。其餘部分（含 LLM 推論引擎）都是純 Lean。
 
 ## 子套件
@@ -64,8 +64,8 @@ CPU shim）——都收錄在本儲存庫中，按需建置。其餘部分（含
 | `web/` | 網頁框架：HTTP/1.1 伺服器（路由、中介層、靜態檔、session、CORS、SSE）、WebSocket、HTTPS 客戶端與爬蟲；容錯 HTML 解析 + CSS selectors（`Web.Html`） | Flask/FastAPI + requests + BeautifulSoup | [`web/README.tw.md`](web/README.tw.md) |
 | `util/crypto/` | 純 Lean 雜湊與編碼：SHA-1、SHA-256/HMAC、Base64 | hashlib / base64 | [`util/crypto/README.tw.md`](util/crypto/README.tw.md) |
 | `ai/world/` | gym 風格強化學習環境：FrozenLake 與 CartPole，`render_mode` 由命令列決定（`ansi` 文字動畫／`human` 瀏覽器動畫／`none`） | gym | [`ai/world/README.tw.md`](ai/world/README.tw.md) |
-| `ir/` | 可編譯的張量程式圖（含加速後端）：SSA 圖、形狀推導、驗證器、求值器、JSON 序列化；Cranelift CPU JIT（逐元素）、macOS 上 Apple MPS GPU matmul、Linux 上純 C CPU shim（同一組 FFI 符號）、LLVM IR（`.ll`）輸出 | XLA / TVM（精簡） | [`ir/README.md`](ir/README.md) |
-| `ai/irnn/` | 建構在 `ir/` 後端上的加速神經網路：tape 自動微分（Cranelift JIT 逐元素 + MPS GPU matmul）；與 `ai/nn/` 範例完全對齊（Sequential/fit/minibatch、dropout、AdamW、MNIST MLP 與 CNN、字元級 GPT 含 checkpoint）——nn 維持純 CPU，不依賴 ir | PyTorch（加速版） | [`ai/irnn/README.md`](ai/irnn/README.md) |
+| `util/ir/` | 可編譯的張量程式圖（含加速後端）：SSA 圖、形狀推導、驗證器、求值器、JSON 序列化；Cranelift CPU JIT（逐元素）、macOS 上 Apple MPS GPU matmul、Linux 上純 C CPU shim（同一組 FFI 符號）、LLVM IR（`.ll`）輸出 | XLA / TVM（精簡） | [`util/ir/README.md`](util/ir/README.md) |
+| `ai/irnn/` | 建構在 `util/ir/` 後端上的加速神經網路：tape 自動微分（Cranelift JIT 逐元素 + MPS GPU matmul）；與 `ai/nn/` 範例完全對齊（Sequential/fit/minibatch、dropout、AdamW、MNIST MLP 與 CNN、字元級 GPT 含 checkpoint）——nn 維持純 CPU，不依賴 ir | PyTorch（加速版） | [`ai/irnn/README.md`](ai/irnn/README.md) |
 | `util/gui/` | 在 Lean 中建立桌面視窗：Rust/Tauri + 系統 WebView（WebKitGTK / WebKit）、字串與 JSON 協定、`eval`、背景計算 + 主執行緒派送、資源目錄、自訂 `leanaigui://` scheme | Electron / Tauri（精簡） | [`util/gui/README.md`](util/gui/README.md) |
 | `ai/agent/` | 純 Lean 的程式助理（類 Claude Code / opencode）：OpenAI 相容 chat completions（NVIDIA、MiniMax）、工具使用（bash／讀寫檔案／列目錄）與確認機制、REPL 與單次模式 | Claude Code / opencode | [`ai/agent/README.tw.md`](ai/agent/README.tw.md) |
 | `util/ffmpeg/` | 基於 FFmpeg/libav 的影音處理：探測、剪輯轉檔、畫格 → 張量、音訊 → PCM 與 STFT、編碼、濾鏡、逐畫格 `Movie.mapFrames`、字幕燒錄 | ffmpeg-python + PyAV + moviepy | [`util/ffmpeg/README.tw.md`](util/ffmpeg/README.tw.md) |
@@ -81,13 +81,13 @@ CPU shim）——都收錄在本儲存庫中，按需建置。其餘部分（含
 | `sci/graph/` | 圖演算法：BFS/DFS、Dijkstra、連通分量/SCC、拓撲排序、PageRank、Kruskal MST；BFS 可達性已證明 | networkx | [教學第 10 章](doc/tutorial/10-graph.md) |
 | `util/cli/` | 宣告式 CLI 解析（子命令、自動 `--help`/`--version`）+ rich 終端機 UI（表格、進度條、panel、tree、ANSI markup） | typer + rich | [教學第 16 章](doc/tutorial/16-cli.md) |
 | `util/office/` | Excel `.xlsx` 讀寫（DEFLATE、sharedStrings、DataFrame 互轉）與 PDF 產生（表格、圖表、JPEG 嵌入） | openpyxl / reportlab | [教學第 17 章](doc/tutorial/17-office.md) |
-| `util/notebook/` | Streamlit 風格資料應用：widget 變更即重跑腳本，滑桿／選單／metric／DataFrame 表格／rplot 圖都在瀏覽器（`notebookdemo`） | Streamlit | [教學第 18 章](doc/tutorial/18-notebook.md) |
+| `web/notebook/` | Streamlit 風格資料應用：widget 變更即重跑腳本，滑桿／選單／metric／DataFrame 表格／rplot 圖都在瀏覽器（`notebookdemo`） | Streamlit | [教學第 18 章](doc/tutorial/18-notebook.md) |
 | `sci/anim/` | 數學動畫：mobject、create/write/fade/morph/indicate、緩動、時間軸；動畫 SVG（SMIL）+ ffmpeg mp4 | manim | [教學第 19 章](doc/tutorial/19-anim.md) |
 | `sci/sym/` | 符號數學（運算式、微積分、Gröbner 基、LaTeX 輸出）+ DE/GR/NM/QM 子函式庫 | sympy（精簡版） | [`sci/sym/README.md`](sci/sym/README.md) |
 | `sci/ct/` | 可計算性：有限狀態機、文法、lambda calculus、圖靈機 | — | [`sci/ct/README.md`](sci/ct/README.md) |
 | `util/tex/` | TeX 排版輔助 | — | [`util/tex/README.md`](util/tex/README.md) |
 
-AI 程式與權重集中在 `ai/`（nn、irnn、ml、expert、pexpert、agent、game、mc、ppo、lm、llm、`weights/`）；資料與資料程式集中在 `data/`。十三項擴充路線圖 [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md)（DataFrame → 形狀型別 Tensor）已於 2026-12-12 全數完成；設計文件：[LLM 推論](doc/md/design8_llm_inference_muse.md)、[形狀型別 Tensor](doc/md/design11_shape_tensor_muse.md)。初學者教學（第 00–21 章 + 速查附錄）在 [`doc/tutorial/`](doc/tutorial/README.md)。
+AI 程式與權重集中在 `ai/`（nn、irnn、ml、expert、pexpert、agent、game、mc、ppo、lm、llm、`weights/`）；資料程式在 `util/data/`（資料檔在 `data/`）。十三項擴充路線圖 [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md)（DataFrame → 形狀型別 Tensor）已於 2026-12-12 全數完成；設計文件：[LLM 推論](doc/md/design8_llm_inference_muse.md)、[形狀型別 Tensor](doc/md/design11_shape_tensor_muse.md)。初學者教學（第 00–21 章 + 速查附錄）在 [`doc/tutorial/`](doc/tutorial/README.md)。
 
 ## 怎麼組合
 
@@ -115,7 +115,7 @@ graph LR
 `tensor`；`rstat` 用 `tensor` 與 `lib`；`rplot` 用 `rstat`；`ml` 用 `lib`、`tensor`、
 `rstat`、`rplot`；`web` 與 `db` 經 FFI 呼叫各自的 Rust 後端；`world` 用 `web`；
 `agent` 用 `web`。兩個 Rust 後端收錄於本儲存庫、按需建置
-（`sh web/tls/build.sh`、`sh util/db/build.sh` —— Rust/cargo 只在連結使用它們的
+（`sh web/framework/tls/build.sh`、`sh util/db/build.sh` —— Rust/cargo 只在連結使用它們的
 執行檔時需要）。
 
 ## 目錄結構
@@ -135,10 +135,7 @@ graph LR
 │   ├── lm/                 # 專學 Lean 的字元級 GPT（獨立套件）
 │   ├── llm/                # SmolLM2-135M 推論（weights/ + weights-instruct/，gitignored）
 │   └── weights/            # 訓練好的權重（.bin）
-├── data/                   # 資料 + 資料程式（Data lib）
-│   ├── Data/               # DataFrame、Tokenizer（BPE）、MNIST、Text、Datasets、Preprocess、Scaler
-│   ├── mnist/              # MNIST IDX（download.sh；gitignored）
-│   └── corpus/             # gpt-zh.txt、lean-pretrain.txt、lean-finetune.txt
+├── data/                   # 資料檔：corpus/ + mnist/
 ├── sci/                    # 科學計算
 │   ├── tensor/             # NDArray + 形狀型別 STensor（Tensor/Typed.lean）
 │   ├── rstat/  rplot/      # R 風格統計、SVG 繪圖
@@ -149,14 +146,13 @@ graph LR
 ├── util/                   # 通用函式庫與工具
 │   ├── lib/                # Rng、Zip、Zlib、Complex、DateTime、Path、Regex、Test（#test）
 │   ├── cli/                # Cli.Args + Cli.Rich（typer + rich）
+│   ├── data/               # Data lib：DataFrame、Tokenizer（BPE）、MNIST、Text（examples/ + tests/）
 │   ├── office/             # Xlsx + Pdf（openpyxl / reportlab）
 │   ├── notebook/           # Streamlit 風格資料應用
 │   ├── db/                 # SQLAlchemy 風格資料層（rs/ = Rust sqlx 驅動）
 │   ├── gui/  ffmpeg/  image/  # Tauri GUI、libav 影音、純 Lean 影像（imgtool）
 │   ├── crypto/             # 雜湊/編碼
 │   └── tex/                # TeX 輔助
-├── web/                    # HTTP 伺服器/客戶端、WebSocket、Web.Html 解析（tls/ = Rust TLS）
-├── ir/                     # 張量程式 IR（metal/ = MPS，cpu/ = Linux CPU shim）
 └── doc/                    # tutorial/（第 00–21 章）、md/（roadmap、設計文件）、website/
 ```
 
@@ -204,7 +200,7 @@ lake build                        # 在儲存庫根目錄：建置所有函式�
 | ml 結構性測試（40 項） | `lake env lean --run ai/ml/tests/Check.lean` | 數秒 |
 | world 文字環境示範 | `lake env lean ai/world/Demo.lean` | 數秒 |
 | world 隨機策略模擬 | `lake exe world --episodes 5` | 數秒 |
-| world 瀏覽器動畫 | `sh web/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | 數秒 |
+| world 瀏覽器動畫 | `sh web/framework/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | 數秒 |
 | db 示範（記憶體 SQLite） | `sh util/db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | 數秒 |
 | db 測試（10 項） | `./.lake/build/bin/dbtest` | 數秒 |
 | 程式助理（單次，需 API 金鑰） | `lake exe agent "列出 ai/agent/ 目錄"` | 數秒～數分鐘 |
@@ -212,12 +208,12 @@ lake build                        # 在儲存庫根目錄：建置所有函式�
 | 字元級 GPT | `lake exe gpt data/corpus/gpt-zh.txt 4000` | 約 1 分鐘 |
 | MNIST（MLP） | `lake exe mnist mlp 1000 60000` | 約 3 分鐘 |
 | MNIST（CNN） | `lake exe mnist cnn 1000 10000` | 約 10 分鐘 |
-| DataFrame 示範（iris groupBy） | `lake env lean --run data/examples/DataFrameDemo.lean` | 數秒 |
-| BPE tokenizer 示範 | `lake env lean --run data/examples/TokenizerDemo.lean` | 數秒 |
+| DataFrame 示範（iris groupBy） | `lake env lean --run util/data/examples/DataFrameDemo.lean` | 數秒 |
+| BPE tokenizer 示範 | `lake env lean --run util/data/examples/TokenizerDemo.lean` | 數秒 |
 | 圖演算法示範（台灣城市） | `lake env lean --run sci/graph/examples/GraphDemo.lean` | 數秒 |
 | CLI + rich 示範 | `lake exe clidemo --help` · `lake exe clidemo train data.csv --epochs 3 -v` | 數秒 |
 | Excel/PDF 示範 | `lake env lean --run util/office/examples/OfficeDemo.lean` | 數秒 |
-| Streamlit 風格 ML 應用 | `sh web/tls/build.sh && lake build notebookdemo && lake exe notebookdemo --port 8501` | 互動 |
+| Streamlit 風格 ML 應用 | `sh web/framework/tls/build.sh && lake build notebookdemo && lake exe notebookdemo --port 8501` | 互動 |
 | 數學動畫（畢氏定理） | 開 `sci/anim/examples/pythagoras.svg` / `.mp4`；原始碼 `sci/anim/examples/Pythagoras.lean` | — |
 | LLM 推論（SmolLM2-135M） | `lake exe llm --prompt "The capital of France is" --max-tokens 32`（先下載權重，見下） | 約 0.6 tok/s |
 | LLM instruct / 多輪對話 | `lake exe llm --instruct --prompt "What is 2+2?"` · `lake exe llm --chat` | 互動 |
@@ -266,8 +262,8 @@ ml（[`doc/md/roadmap4_ml.md`](doc/md/roadmap4_ml.md)）；已完成的通用化
 - 所有陣列運算都是樸素實作，速度遠慢於 PyTorch 或 NumPy，適合學習與小型模型。
 - GPT 只有單層、單頭注意力，沒有 LayerNorm、Dropout，也沒有 batch 訓練。
 - CNN 只有一層卷積，沒有 batch normalization。
-- GPU 加速只有 macOS（經 `ir/` 的 Apple MPS）；Linux 用同一組 FFI 符號的純 C CPU shim。MPS 執行仍需在 Mac 上驗證。
-- LLM 推論是純 Lean，約 0.6 tok/s——夠做正確性驗證與短生成，不是互動服務速度；接 `ir/` 後端加速是後續工作。
+- GPU 加速只有 macOS（經 `util/ir/` 的 Apple MPS）；Linux 用同一組 FFI 符號的純 C CPU shim。MPS 執行仍需在 Mac 上驗證。
+- LLM 推論是純 Lean，約 0.6 tok/s——夠做正確性驗證與短生成，不是互動服務速度；接 `util/ir/` 後端加速是後續工作。
 - PDF 產生不支援 CJK 字型（內建 Helvetica/WinAnsi，中文變 `?`）。
 - regex 引擎的 `\w`/`\d`/`\s` 是 ASCII 定義（Python 預設 Unicode）；不支援 lookahead/lookbehind。
 - `notebook` 應用是單一全域狀態（單人使用、widget 變更整頁重渲染）。
@@ -279,7 +275,7 @@ ml（[`doc/md/roadmap4_ml.md`](doc/md/roadmap4_ml.md)）；已完成的通用化
 
 - **`no configuration file ... lakefile`**：`lake` 必須在儲存庫根目錄（唯一套件）下執行。
 - **`lake exe mnist` 找不到檔案**：在根目錄執行；資料路徑 `data/mnist/` 已寫死（IDX 檔不存在時先執行 `sh data/mnist/download.sh`）。
-- **連結器錯誤提及 `leanai_db` / `leanweb_tls`**：先建置 Rust 後端（`sh util/db/build.sh`、`sh web/tls/build.sh`）——只有執行檔需要。
+- **連結器錯誤提及 `leanai_db` / `leanweb_tls`**：先建置 Rust 後端（`sh util/db/build.sh`、`sh web/framework/tls/build.sh`）——只有執行檔需要。
 - **版本錯誤**：確認 `lean --version` 為 4.36.0。
 - **rstat 的 `tests/run_check.sh`**：需要 `pip install scipy`。
 - **`ignoring missing manifest` 警告**：不影響編譯，可以忽略。

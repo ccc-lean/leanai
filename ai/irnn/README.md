@@ -62,7 +62,7 @@ layers' weight refs.
 The accelerated backends are built once from the repo root:
 
 ```sh
-sh ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
+sh util/ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
 lake build irnntest
 .lake/build/bin/irnntest   # 11 tests: JIT/GPU correctness, broadcast,
                            # gradient checks (MLP / cross-entropy / gather),

@@ -61,7 +61,7 @@ for _ in [0:3000] do
 加速後端需先在 repo 根目錄建置一次：
 
 ```sh
-sh ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
+sh util/ir/build.sh   # Cranelift CPU JIT + Metal MPS runtime
 lake build irnntest
 .lake/build/bin/irnntest   # 11 項測試：JIT/GPU 正確性、廣播、
                            # 梯度檢查（MLP / cross-entropy / gather）、

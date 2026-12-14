@@ -2,7 +2,7 @@
 
 > **對應 Python 套件**：pandas
 > **前置**：[01-tensor.md](01-tensor.md)（`Except` 與 `must` 的用法）
-> **原始碼**：`data/Data/DataFrame.lean`，模組名 `Data.DataFrame`（`import Data` 一次全拿）
+> **原始碼**：`util/data/Data/DataFrame.lean`，模組名 `Data.DataFrame`（`import Data` 一次全拿）
 
 ## 學完能做什麼
 
@@ -59,7 +59,7 @@ pandas 的 DataFrame 是一排 Series；leanai 的 `Data.DataFrame`
 
 ## 完整可跑範例
 
-用 leanai 內附的鳶尾花資料 `data/examples/iris.csv`
+用 leanai 內附的鳶尾花資料 `util/data/examples/iris.csv`
 （150 筆：4 個量測值 + 物種）。存成 `tut02.lean`，
 在 leanai 根目錄執行 `lake env lean --run tut02.lean`
 （路徑是相對於根目錄的）：
@@ -76,7 +76,7 @@ def must {α : Type} (e : Except String α) : IO α :=
 
 def main : IO Unit := do
   -- 讀 CSV（路徑相對於 leanai 根目錄；型別自動推斷）
-  let iris ← DataFrame.readCSV "data/examples/iris.csv"
+  let iris ← DataFrame.readCSV "util/data/examples/iris.csv"
   IO.println s!"iris: {iris.nrows} rows x {iris.ncols} columns"
   IO.println s!"columns = {iris.columns}"
   IO.println s!"dtypes = {iris.dtypes}"

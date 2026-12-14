@@ -75,7 +75,7 @@ leanai/
 ├── sci/graph/ ai/world/ ir/          # 圖演算法 / RL 環境 / 編譯後端
 ├── util/gui/ util/image/ util/ffmpeg/        # 桌面 / 影像 / 影音
 ├── util/cli/ util/office/               # 命令列 UI / Excel+PDF
-├── util/notebook/ sci/anim/            # Streamlit 式資料應用 / 數學動畫
+├── web/notebook/ sci/anim/            # Streamlit 式資料應用 / 數學動畫
 └── sci/sym/ sci/ct/ util/tex/              # 符號計算 / 計算理論 / TeX
 ```
 

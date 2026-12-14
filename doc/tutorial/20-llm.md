@@ -113,7 +113,7 @@ def fibonacci(n): -> #[1604, 3987, 46477, 24, 94, 727] -> def fibonacci(n):
 注意中文被切得很碎（SmolLM2 語料以英文為主），
 但 encode/decode 往返精確。字母分類是 `\p{L}` 的近似區段表，
 罕見 Unicode 字母的切分可能與 HF 不同。
-leanai 自家的 BPE（`data/Data/Tokenizer.lean`，`Data.Tokenizer`）是
+leanai 自家的 BPE（`util/data/Data/Tokenizer.lean`，`Data.Tokenizer`）是
 「訓練自己的 tokenizer」；這裡是「載入別人訓練好的」。
 
 ## 20.4 取樣策略
@@ -176,7 +176,7 @@ def main : IO Unit := do
 ```
 
 （此範例需權重在位、每步約 1.6 秒，未在教學驗證時實際執行；
-CLI 的生成迴圈就是這個形狀，見 `ai/llm/Main.lean`。）
+CLI 的生成迴圈就是這個形狀，見 `ai/llm/examples/Main.lean`。）
 
 一歩 `step` 內部：embedding 查表 → 30 層
 （RMSNorm → Q/K/V 投影 → RoPE 旋轉 → GQA attention 查

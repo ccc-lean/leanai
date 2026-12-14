@@ -40,7 +40,7 @@ theorem add_zero (n : Nat) : n + 0 = n := by
 
 ```bash
 cd leanai/ai/lm
-sh ../../ir/build.sh        # 只需做一次（或後端有更新時）
+sh ../../util/ir/build.sh        # 只需做一次（或後端有更新時）
 lake build                  # 建置 lm 與 data-gen
 ```
 

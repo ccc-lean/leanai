@@ -55,8 +55,8 @@ lean --version                 # 應為 Lean 4.36.0（lean-toolchain 指定）
 
 | 後端 | 指令 | 需要 | 誰用它 |
 |---|---|---|---|
-| ir（加速） | `sh ir/build.sh` | macOS：cargo + clang（Cranelift JIT + Metal MPS）；Linux：自動改走 `ir/cpu` 純 C 後端（只需 cc） | `irtest`、`irnn*`、`world_ppo`、`videomlp` |
-| ir CPU（手動） | `sh ir/cpu/build.sh` | cc | 同上（Linux 時 `ir/build.sh` 已自動呼叫） |
+| ir（加速） | `sh util/ir/build.sh` | macOS：cargo + clang（Cranelift JIT + Metal MPS）；Linux：自動改走 `ir/cpu` 純 C 後端（只需 cc） | `irtest`、`irnn*`、`world_ppo`、`videomlp` |
+| ir CPU（手動） | `sh util/ir/cpu/build.sh` | cc | 同上（Linux 時 `util/ir/build.sh` 已自動呼叫） |
 | db | `sh util/db/build.sh` | cargo、cc | `dbtest`、`dbdemo` |
 | web TLS | `sh web/tls/build.sh` | cargo、cc | `agent`、`frozenlake`、`cartpole`、`notebookdemo` |
 | gui native | `sh util/gui/native/build.sh` | cargo、cc；Linux 另需 WebKitGTK 開發套件 | `guihello`、`guiprogress` |
@@ -73,12 +73,12 @@ lean --version                 # 應為 Lean 4.36.0（lean-toolchain 指定）
 MPS 只在 macOS 上，經由 ir 後端提供（大 matmul 走 Metal Performance Shaders）。在 Mac 上確認整條鏈正常：
 
 ```bash
-sh ir/build.sh                              # Cranelift JIT + Metal MPS
+sh util/ir/build.sh                              # Cranelift JIT + Metal MPS
 lake build irtest && ./.lake/build/bin/irtest    # 11 項測試應全過
 lake build irnntest && ./.lake/build/bin/irnntest
 ```
 
-Linux 沒有 MPS：`sh ir/build.sh` 自動建置 `ir/cpu` 純 C 後端（相同 FFI 符號），功能相同、只是 CPU 執行。
+Linux 沒有 MPS：`sh util/ir/build.sh` 自動建置 `ir/cpu` 純 C 後端（相同 FFI 符號），功能相同、只是 CPU 執行。
 
 ## 資料與模型路徑
 
@@ -163,7 +163,7 @@ lake env lean --run sci/tensor/tests/TypedCheck.lean   # 形狀 Tensor（編譯�
 | `no configuration file ... lakefile` | `lake` 必須在儲存庫根目錄執行（單一套件） |
 | 版本錯誤 | `lean --version` 應為 4.36.0；elan 會依 `lean-toolchain` 自動切換 |
 | 連結錯誤提及 `leanai_db` / `leanweb_tls` | 先建置 Rust 後端：`sh util/db/build.sh`、`sh web/tls/build.sh`（只有執行檔需要） |
-| 連結錯誤提及 `leanai_ir` / `leanai_ir_cpu` / `leanai_ir_mps` | 先跑 `sh ir/build.sh`（Linux 自動走 CPU 後端、macOS 建 MPS） |
+| 連結錯誤提及 `leanai_ir` / `leanai_ir_cpu` / `leanai_ir_mps` | 先跑 `sh util/ir/build.sh`（Linux 自動走 CPU 後端、macOS 建 MPS） |
 | 連結錯誤提及 `leanai_gui_native` / WebKitGTK | 先跑 `sh util/gui/native/build.sh`；Linux 先裝 WebKitGTK 開發套件（見上） |
 | `util/ffmpeg/build.sh` 失敗（pkg-config 找不到 libav） | 裝 libav 開發函式庫：macOS `brew install ffmpeg`、Ubuntu `apt install ffmpeg` 與 `libavformat-dev` 等 |
 | ffmpeg 操作回傳「無法執行 … 請安裝 ffmpeg」 | PATH 上沒有 util/ffmpeg/ffprobe，或設 `LEANAI_FFMPEG` 指向工具目錄 |

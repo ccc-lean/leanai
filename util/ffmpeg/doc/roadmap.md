@@ -47,7 +47,7 @@ Ubuntu `apt install ffmpeg`），套件在執行期偵測 CLI 路徑與 libav �
 - **連結策略照本 repo 已驗證的模式**：
   - Lean 內建 lld 無法解析 macOS framework 的 .tbd —— 但 Homebrew 的 libav 是
     一般 dylib（`-L/opt/homebrew/lib -lavformat …` 即可，經 pkg-config 取得參數），
-    比 Metal/MPS 單純；若 lld 對 dylib 仍有問題，退回 ir/metal 與 util/gui/ 已驗證的
+    比 Metal/MPS 單純；若 lld 對 dylib 仍有問題，退回 util/ir/metal 與 util/gui/ 已驗證的
     `-Wl,-undefined,dynamic_lookup` + 執行期 `dlopen` 模式
   - Linux 用 pkg-config（與 util/db/ 的 sqlx 連結同一精神）
   - FFI 符號一律 `leanai_ffmpeg_*` 前綴；C shim 放 `util/ffmpeg/c/`
@@ -175,7 +175,7 @@ util/ffmpeg/
 | 風險 | 對策 |
 |---|---|
 | libav 版本 ABI 差異（ffmpeg 6/7/8 的 API 變動，如 ch_layout 取代 channel_layout） | shim 只用歷史穩定 API 並以 `#if LIBAVCODEC_VERSION_INT` 條件編譯；CI 鎖 ffmpeg 7.x + 本機 8.x 雙版本測試 |
-| Lean 內建 lld 連不上 Homebrew dylib | 一般 dylib 通常可連；不行就 dynamic_lookup + dlopen（ir/metal、util/gui/ 已驗證模式） |
+| Lean 內建 lld 連不上 Homebrew dylib | 一般 dylib 通常可連；不行就 dynamic_lookup + dlopen（util/ir/metal、util/gui/ 已驗證模式） |
 | 大畫格跨 FFI 的拷貝成本 | 1080p RGBA ≈ 8MB/幀；以 ByteArray 一次搬移（memcpy 級），必要時提供 Gray8 路徑（1MB/幀） |
 | libav 物件洩漏 | 全部 C 端 RAII：open/close 成對、error path 全 free、shim 提供單一 handle 介面 |
 | ffmpeg 未安裝 | CLI 與 FFI 路徑都先偵測並給出安裝指引的錯誤訊息；leanai 其餘功能不受影響 |

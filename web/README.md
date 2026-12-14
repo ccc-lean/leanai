@@ -91,7 +91,7 @@ def main : IO Unit := app.run 8080
   server-side store（`ServerSessions`，cookie 只帶隨機 id）。
 - 測試：`Framework.dispatch` 不開 socket 直接分派；
   `web/tests/FrameworkCheck.lean`（32 項，`lake env lean --run`）。
-- 第一個使用者：`util/notebook` 的 colab 模式路由已遷移到此門面。
+- 第一個使用者：`web/notebook` 的 colab 模式路由已遷移到此門面。
 
 ## 被 leanai 其他套件使用
 
@@ -99,4 +99,4 @@ def main : IO Unit := app.run 8080
 |---|---|
 | `world`（`World.WebAnim`） | FrozenLake／CartPole 的瀏覽器動畫（HTTP + WebSocket） |
 | `agent`（`Agent.LLM`） | LLM 的 HTTPS chat completions 呼叫 |
-| `util/notebook`（colab） | cell notebook 的 HTTP 路由（`Web.Framework`） |
+| `web/notebook`（colab） | cell notebook 的 HTTP 路由（`Web.Framework`） |

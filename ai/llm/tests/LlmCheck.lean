@@ -2,14 +2,14 @@ import LLM
 
 /-! # LLM 測試（roadmap7 #8）
 執行（native 編譯；`lean --run` 解譯器跑 forward 太慢）：
-  sh ir/build.sh   # ir 後端原生庫（macOS MPS / Linux CPU shim）
+  sh util/ir/build.sh   # ir 後端原生庫（macOS MPS / Linux CPU shim）
   lake build LLM
   LEAN_PATH=.lake/build/lib/lean lean --root=ai/llm \
     -o /tmp/LlmCheck.olean --c=/tmp/LlmCheck.c ai/llm/tests/LlmCheck.lean
   leanc -O2 -o /tmp/llmcheck /tmp/LlmCheck.c \
     .lake/build/ir/LLM.c.o.export .lake/build/ir/LLM/*.c.o.export \
     .lake/build/ir/IR/Mps.c.o.export \
-    -Lir/cpu/build -lleanai_ir_cpu -lpthread -ldl -lm   # macOS 改 -Lir/metal/build -lleanai_ir_mps
+    -Lutil/ir/cpu/build -lleanai_ir_cpu -lpthread -ldl -lm   # macOS 改 -Lutil/ir/metal/build -lleanai_ir_mps
   /tmp/llmcheck
 （需 ai/llm/weights/ 與 ai/llm/weights-instruct/ 權重；Python 參照值由
 手寫 torch forward 產生，f32 upcast；template 字串由 jinja2 渲染

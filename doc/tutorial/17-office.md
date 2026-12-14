@@ -90,7 +90,7 @@ import Data.DataFrame
 open Office
 
 def main : IO Unit := do
-  let df ← Data.DataFrame.readCSV "data/examples/iris.csv"
+  let df ← Data.DataFrame.readCSV "util/data/examples/iris.csv"
   Xlsx.writeDataFrame "iris.xlsx" df "iris"      -- 路徑、df、工作表名
   let df2 ← Xlsx.readDataFrame "iris.xlsx"       -- 預設讀第 0 張表
   IO.println s!"iris roundtrip: {df.nrows}x{df.ncols} -> {df2.nrows}x{df2.ncols} cols={df2.columns}"

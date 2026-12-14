@@ -187,7 +187,7 @@ randPerm 8 = #[0, 2, 3, 4, 6, 7, 1, 5]
 
 更進階的（QR/SVD/特徵分解 `NDArray.qr`、`svd`、`eig`、自動微分 `AD`、
 稀疏矩陣 `CSR`、零拷貝 `View`、FFT/卷積）都在同一個 `import Tensor` 裡，
-範例見 `sci/tensor/Demo.lean`。
+範例見 `sci/tensor/examples/Demo.lean`。
 
 ## 練習題
 

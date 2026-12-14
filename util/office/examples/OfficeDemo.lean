@@ -26,7 +26,7 @@ def fmt2 (x : Float) : String :=
   String.ofList trimmed.reverse
 
 def main : IO Unit := do
-  let iris ← Data.DataFrame.readCSV "data/examples/iris.csv"
+  let iris ← Data.DataFrame.readCSV "util/data/examples/iris.csv"
   IO.println s!"iris: {iris.nrows} rows x {iris.ncols} columns"
   let gb ← mustOk (iris.groupBy "species")
   let means ← mustOk (gb.agg [

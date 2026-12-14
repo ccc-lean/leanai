@@ -115,7 +115,7 @@ lake exe gomoku                                # 五子棋對弈
 不需要任何後端。但連結原生程式碼的執行檔，第一次要先建後端：
 
 ```bash
-sh ir/build.sh        # ir/irnn 加速後端：macOS 建 Cranelift JIT + Metal MPS；
+sh util/ir/build.sh        # ir/irnn 加速後端：macOS 建 Cranelift JIT + Metal MPS；
                       # Linux 自動改建純 C CPU 後端（同一組 FFI 符號）
 sh util/db/build.sh        # 資料庫 Rust/sqlx 驅動（dbtest/dbdemo 需要）
 sh web/tls/build.sh   # HTTPS TLS 後端（agent、world 動畫需要）
@@ -125,7 +125,7 @@ sh util/gui/native/build.sh  # GUI Tauri 原生層（guihello/guiprogress 需要
 驗證加速後端（macOS 上這一步同時確認 MPS 可用）：
 
 ```bash
-sh ir/build.sh && lake build irtest && ./.lake/build/bin/irtest
+sh util/ir/build.sh && lake build irtest && ./.lake/build/bin/irtest
 ```
 
 MNIST 資料不在 repo 裡（`.gitignore` 排除），第一次跑 mnist 前下載：
@@ -156,7 +156,7 @@ leanai 內部使用時完全相同。若你的執行檔要連結 ir 加速後端
 | 執行單檔程式 | `lake env lean --run MyFile.lean` |
 | 只檢查編譯 | `lake env lean MyFile.lean` |
 | 執行內建執行檔 | `lake exe <名稱> <參數>` |
-| 建加速後端 | `sh ir/build.sh` |
+| 建加速後端 | `sh util/ir/build.sh` |
 | 下載 MNIST | `sh data/mnist/download.sh` |
 
 ## 練習

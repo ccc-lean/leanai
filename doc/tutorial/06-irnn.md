@@ -19,7 +19,7 @@
 
 | 運算 | macOS | Linux（非 macOS） |
 |---|---|---|
-| 逐元素（add/sub/mul/div、relu/sigmoid/tanh/exp/neg） | Cranelift CPU JIT（原生機器碼） | `ir/cpu` 純 C 後端（相同 FFI 符號） |
+| 逐元素（add/sub/mul/div、relu/sigmoid/tanh/exp/neg） | Cranelift CPU JIT（原生機器碼） | `util/ir/cpu` 純 C 後端（相同 FFI 符號） |
 | 大矩陣 matmul（`m·n·k ≥ 16384`） | Apple MPS GPU（Metal，M1–M3） | 同上 C 後端（CPU 計算） |
 | 小矩陣 matmul | CPU 參考實作（避免 GPU 呼叫開銷） | CPU 參考實作 |
 | 後端失敗時 | 自動退回純 Lean 參考實作 | 同左 |
@@ -49,7 +49,7 @@ irnn 提供兩種寫法：
 ### 步驟 0：建置後端（只需一次）
 
 ```bash
-sh ir/build.sh   # macOS：Cranelift JIT + Metal MPS；Linux：純 C CPU 後端
+sh util/ir/build.sh   # macOS：Cranelift JIT + Metal MPS；Linux：純 C CPU 後端
 ```
 
 macOS 需要 Rust/Cargo（Cranelift）與 clang（Metal 部分）；Linux 只需要 C 編譯器。之後執行檔用 `lake exe` 會自動編譯並連結後端。先驗證後端正確：
@@ -66,7 +66,7 @@ lake build irnntest && ./.lake/build/bin/irnntest
 lake exe irnndemo
 ```
 
-內容與 `ai/nn/Demo.lean` 一一對應：線性迴歸、XOR、自動微分（梯度 `[22.0, 44.0]`）、minibatch、StepLR／weight decay／AdamW／dropout 檢查，每行輸出都附期望值。跑完可以和第 5 章的數字對照，確認加速版算出同樣的答案。
+內容與 `ai/nn/examples/Demo.lean` 一一對應：線性迴歸、XOR、自動微分（梯度 `[22.0, 44.0]`）、minibatch、StepLR／weight decay／AdamW／dropout 檢查，每行輸出都附期望值。跑完可以和第 5 章的數字對照，確認加速版算出同樣的答案。
 
 ### 範例 2：用 Linear + Adam 寫 XOR 訓練迴圈
 
@@ -119,7 +119,7 @@ lake exe irnnconnect4 play ai/weights/c4_az.bin      # 你（X，先手）對 AI
 
 | API／指令 | 說明 |
 |---|---|
-| `sh ir/build.sh` | 建置後端（macOS：Cranelift + MPS；Linux：C CPU 後端），只需一次 |
+| `sh util/ir/build.sh` | 建置後端（macOS：Cranelift + MPS；Linux：C CPU 後端），只需一次 |
 | `import IRNN`；`open IRNN IR` | 引入模組；張量型別是 `IR.Tensor` |
 | `inputV`／`paramV`；`addV subV mulV divV matmulV reluV sigmoidV tanhV expV logV sumV meanV transposeV reshapeV gatherV` | 可微分運算（`V` 後綴） |
 | `runTape act`；`backwardTape tape loss.id`；`paramGrads tape grads` | 執行建圖、反向、取梯度 |
@@ -137,7 +137,7 @@ lake exe irnnconnect4 play ai/weights/c4_az.bin      # 你（X，先手）對 AI
 
 ## 練習
 
-1. **對照 nn 與 irnn**：先跑 `lake exe irnndemo`，再跑 `lake env lean ai/nn/Demo.lean`，比較 XOR 最終 loss 與預測。提示：兩邊 seed 與初始化方式不同，數字不會完全相同，但都應收斂到接近 `[0, 1, 1, 0]`。
+1. **對照 nn 與 irnn**：先跑 `lake exe irnndemo`，再跑 `lake env lean ai/nn/examples/Demo.lean`，比較 XOR 最終 loss 與預測。提示：兩邊 seed 與初始化方式不同，數字不會完全相同，但都應收斂到接近 `[0, 1, 1, 0]`。
 2. **調 GPU 門檻（macOS）**：在範例 2 的程式開頭加 `setGpuThreshold 1`（所有 matmul 都走 MPS）與 `setGpuThreshold 100000000`（永遠不走），比較 loss 是否一致、時間差多少。提示：XOR 的矩陣很小，GPU 呼叫開銷可能反而更慢——這正是門檻存在的理由。Linux 上兩者都走 CPU，結果應相同。
 3. **和 AI 下一盤**：跑 `lake exe irnnconnect4 selftest` 確認框架正常，再用既有權重 `play ai/weights/c4_az.bin` 對弈一盤，然後 `eval` 看它對隨機玩家的勝率。提示：輸入欄號（1–7）落子；`--sims` 可調 MCTS 模擬次數，越大越強也越慢。
 

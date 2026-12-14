@@ -19,7 +19,7 @@ CPU 後備）。兩階段訓練：
     " --n 160 --seed 3
     lake exe lm generate --checkpoint checkpoint-pretrain.bin
 
-前置條件：先建好 leanai 的 ir 後端（`sh ../../ir/build.sh`）。 -/
+前置條件：先建好 leanai 的 ir 後端（`sh ../../util/ir/build.sh`）。 -/
 
 open IRNN IR Data
 
