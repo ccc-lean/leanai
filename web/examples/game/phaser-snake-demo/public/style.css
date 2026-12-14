@@ -1,0 +1,15 @@
+body{font-family:sans-serif;background:#0f141a;color:#e8e8e8;text-align:center;margin:0;padding:16px}
+h1{font-size:1.3em;margin:10px 0}
+.wrap{display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.panel{background:#171e29;border-radius:10px;padding:10px 14px}
+canvas{background:#10151f;border-radius:8px;display:block;margin:0 auto}
+.stat{min-height:1.5em;color:#9fe8b0;font-size:0.95em}
+.hint{color:#7a8aa0;font-size:0.8em;max-width:460px;text-align:left}
+.side{width:240px;display:flex;flex-direction:column;gap:12px}
+.box{background:#171e29;border-radius:10px;padding:10px 14px;text-align:left}
+.box h3{margin:4px 0 8px;font-size:0.95em;color:#9fe8b0}
+#scores{margin:0;padding-left:20px;font-size:0.9em}
+#chat{height:180px;overflow-y:auto;font-size:0.85em;background:#10151f;border-radius:6px;padding:6px;margin-bottom:6px}
+#chat div{margin:2px 0;word-break:break-all}
+#chat b{color:#e8a0b0}
+#chatIn{width:100%;box-sizing:border-box;background:#10151f;color:#eee;border:1px solid #2a3550;border-radius:4px;padding:5px}

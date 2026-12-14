@@ -110,7 +110,7 @@ web/
 | V3 | `Game.Relay`（封套/RelayServer/房主/單播廣播/上限）+ 退役 v1 權威碼 ✅ | M | `GameCheck`：路由/房主轉移/斷線清理/上限；**瀏覽器手動**：兩分頁互見 |
 | V4 | `Game.Page` + phaser-demo（2D，模式 B）：移動同步、遠端玩家插值 ✅ | M | `GameCheck` 頁面組裝；Mac 瀏覽器：兩分頁各控一角、位移平滑 |
 | V5 | three-demo（3D，模式 B）：共享場景、遠端物件插值（OrbitControls 併入 V7 選配）✅ | M | 同上（3D 版） |
-| V6 | 完整小遊戲：Phaser 多人貪食蛇（模式 A，房主權威）+ 聊天 + 排行榜 | M | 房主斷線→房主轉移→遊戲續行；分數入榜 |
+| V6 | 完整小遊戲：Phaser 多人貪食蛇（模式 A，房主權威）+ 聊天 + 排行榜 ✅ | M | 房主斷線→房主轉移→遊戲續行；分數入榜 |
 | V7 | （選配）Vite/node 打包路線 + 部署腳本 + 三.js 效能基準 | S | `npm run build` 產物由 `Web.Static` 服務 |
 
 ### V3 交付註記（2026-12-14）✅
@@ -149,6 +149,23 @@ web/
 - `lake exe threedemo [port] [nobrowser]`。
 - 驗證：頁面/main.js/world.js 200；Python raw WS E2E：welcome、relay
   （from/payload 無誤）。**Mac 手動**：3D 畫面與插值。
+
+### V6 交付註記（2026-12-14）✅
+
+- `Game.Relay` 記分板：上行 `{"t":"score","name","score"}` → 同名取最高、
+  降序存前 50、廣播前 10（下行 `{"t":"scores","top":[..]}`）。
+  誠實標記：分數由客戶端自報（demo 用途；防偽需模式 A 的房主簽章或伺服器驗證）。
+- `web/examples/game/phaser-snake-demo/public/`：Phaser 多人貪食蛇——
+  房主（首位加入者）在瀏覽器跑模擬（8Hz tick、輸入/回頭/碰撞/吃食/重生）、
+  廣播快照；其他玩家 `relay{to:host}` 送輸入、渲染快照；
+  聊天（relay，名字客戶端自報）+ 排行榜（伺服器 scores 廣播）UI。
+  房主離開 → 伺服器 host 轉移 → 新房主重新開局。
+- `lake exe snakeonline [port] [nobrowser]`。
+- 驗證：`GameCheck.lean` 49/49（記分板 3 項）；Python raw WS E2E
+  （快照 relay / 輸入到房主 / scores / chat / 房主遷移）。
+  **Mac 手動**：雙分對戰、房主關頁後另一分頁接手。
+- 教訓：測試用 raw WS 客戶端必須支援 126/127 擴充長度幀
+  （快照 payload > 125B；v1/v3 的煙霧測試剛好都沒超過）。
 
 ## 決策點
 

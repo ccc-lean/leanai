@@ -47,6 +47,11 @@ lean_exe threedemo where
   srcDir := "web/examples/game"
   moreLinkArgs := tlsLinkArgs
 
+lean_exe snakeonline where
+  root := `SnakeOnline
+  srcDir := "web/examples/game"
+  moreLinkArgs := tlsLinkArgs
+
 lean_exe gomokudemo where
   root := `GomokuOnline
   srcDir := "web/examples/game"

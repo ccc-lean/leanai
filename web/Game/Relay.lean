@@ -51,6 +51,10 @@ def relayMsg (sender : PlayerId) (payload : Json) : Json :=
 def relayError (message : String) : Json :=
   Json.mkObj [("t", "error"), ("message", message)]
 
+def scoresMsg (top : Array (String × Nat)) : Json :=
+  let pairs := top.map (fun p => Json.mkObj [("name", p.1), ("score", p.2)])
+  Json.mkObj [("t", "scores"), ("top", Json.arr pairs)]
+
 /-! ## 上行封套 -/
 
 inductive RelayUplink where
@@ -58,6 +62,7 @@ inductive RelayUplink where
   | leave
   | kick (target : PlayerId)
   | relay (to? : Option PlayerId) (payload : Json)
+  | score (name : String) (score : Nat)
   deriving BEq
 
 /-- 解析上行文字；格式錯誤回 none（忽略）。 -/
@@ -83,6 +88,10 @@ def RelayUplink.parse? (s : String) : Option RelayUplink := do
       | .ok v => v
       | _ => Json.null
     return .relay to? payload
+  | some "score" =>
+    let name := (j.getObjValAs? String "name").toOption.getD "P"
+    let score := (j.getObjValAs? Nat "score").toOption.getD 0
+    return .score name score
   | _ => none
 
 /-! ## RelayServer -/
@@ -90,11 +99,15 @@ def RelayUplink.parse? (s : String) : Option RelayUplink := do
 structure RelayServer where
   lobby : Lobby
   maxPayload : Nat := 4096
+  /-- 記分板（客戶端自報，伺服器只保存排序；下行 `scores` 廣播）。 -/
+  scores : Std.Mutex (Array (String × Nat))
 
 namespace RelayServer
 
-def new (maxPayload : Nat := 4096) : IO RelayServer :=
-  return { lobby := (← Lobby.new), maxPayload := maxPayload }
+def new (maxPayload : Nat := 4096) : IO RelayServer := do
+  let lob ← Lobby.new
+  let sc : Std.Mutex (Array (String × Nat)) ← Std.Mutex.new (#[] : Array (String × Nat))
+  return { lobby := lob, maxPayload := maxPayload, scores := sc }
 
 /-- 確保固定房名的房間存在（頁面用；冪等）。 -/
 def ensureRoom (srv : RelayServer) (id : String) (capacity : Nat) : IO Unit := do
@@ -151,6 +164,25 @@ def handle (srv : RelayServer) (ws : Web.WSConn)
       broadcastRoster room
       return none
     | none => return none
+  | .score name score =>
+    -- 記分板：同名取最高分，降序前 50，廣播前 10
+    srv.scores.atomically do
+      let d ← get
+      let best := match d.find? fun p => p.1 == name with
+        | some (_, s0) => max s0 score
+        | none => score
+      let d2 := d.filter fun p => p.1 != name
+      let d3 := (d2.push (name, best)).qsort fun a b => decide (a.2 > b.2)
+      set (d3.take 50)
+    let top ← srv.scores.atomically do
+      let d ← get
+      return d.take 10
+    match session with
+    | some (roomId, _) =>
+      let some room ← srv.lobby.get? roomId | return session
+      room.broadcast (Json.compress (scoresMsg top))
+      return session
+    | none => return session
   | .kick target =>
     match session with
     | some (roomId, pid) =>

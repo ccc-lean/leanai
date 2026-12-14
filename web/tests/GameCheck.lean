@@ -302,6 +302,24 @@ def main : IO UInt32 := do
     (RelayUplink.parse? "{\"t\":\"relay\",\"to\":1,\"payload\":{\"p\":1}}" ==
       some (RelayUplink.relay (some 1) (Json.mkObj [("p", 1)])))
   t ← check t "relay uplink garbage none" (RelayUplink.parse? "zzz" == none)
+  t ← check t "relay uplink parse score"
+    (RelayUplink.parse? "{\"t\":\"score\",\"name\":\"A\",\"score\":9}" ==
+      some (RelayUplink.score "A" 9))
+
+  -- Relay 記分板：同名取最高、廣播 scores
+  let srv2 ← RelayServer.new 4096
+  srv2.ensureRoom "main" 4
+  let some rmain2 ← srv2.lobby.get? "main" | throw (IO.userError "missing")
+  let w1 ← mkTestWs
+  let _ ← RelayServer.handle srv2 w1 none (RelayUplink.join "main" "A" none)
+  let _ ← drainTexts w1
+  let _ ← RelayServer.handle srv2 w1 (some ("main", 0)) (RelayUplink.score "A" 9)
+  let _ ← RelayServer.handle srv2 w1 (some ("main", 0)) (RelayUplink.score "A" 4)
+  let _ ← RelayServer.handle srv2 w1 (some ("main", 0)) (RelayUplink.score "B" 12)
+  let all ← drainTexts w1
+  t ← check t "relay scores broadcast sorted with max-keep"
+    (all.contains "\"t\":\"scores\"" && all.contains "\"name\":\"A\",\"score\":9" &&
+      all.contains "\"name\":\"B\",\"score\":12" && !all.contains "\"score\":4")
 
   IO.println s!"\n{t.total - t.failed}/{t.total} passed"
   if t.failed == 0 then return 0 else return 1
