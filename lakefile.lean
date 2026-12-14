@@ -30,6 +30,12 @@ lean_lib RPlot where srcDir := "sci/rplot"
 lean_lib ML where srcDir := "ai/ml"
 lean_lib World where srcDir := "ai/world"
 lean_lib Web where srcDir := "web"
+lean_lib Game where srcDir := "web"
+
+lean_exe snakedemo where
+  root := `Snake
+  srcDir := "web/examples/game"
+  moreLinkArgs := tlsLinkArgs
 lean_lib Agent where srcDir := "ai/agent"
 lean_lib Crypto where srcDir := "util/crypto"
 lean_lib IR where srcDir := "ir"
