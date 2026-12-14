@@ -343,3 +343,7 @@ lean_exe graphdrawdemo where
   srcDir := "sci/rplot/examples"
 
 
+
+lean_lib CTL where srcDir := "sci/ct/ctl"
+
+lean_lib PL where srcDir := "sci/ct/pl"
