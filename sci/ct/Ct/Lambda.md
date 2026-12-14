@@ -8,12 +8,12 @@
 
 λ 演算由 Alonzo Church（1930s）提出，是「函數」的極簡數學：
 
-$$e ::= x \mid \lambda x.\ e \mid e_1\ e_2$$
+$e ::= x \mid \lambda x.\ e \mid e_1\ e_2$
 
 只有變數、抽象（建函數）、應用（呼叫）三種構造，
 唯一的計算規則是 **β 規約**：
 
-$$(\lambda x.\ e_1)\ e_2 \;\rightsquigarrow\; e_1[e_2/x]$$
+$(\lambda x.\ e_1)\ e_2 \;\rightsquigarrow\; e_1[e_2/x]$
 
 Church 證明：λ 演算與圖靈機等價（Church–Turing 論題的另一支柱）。
 這裡「等價」的內容與 [`MuEqTuring.md`](MuEqTuring.md) 相同——
@@ -44,12 +44,12 @@ example : S x y z = x z (y z) := rfl
 | $\mathsf{C} = \lambda x.\lambda y.\lambda z.\ x\,z\,y$ | 翻轉參數 | — |
 
 $\mathsf{S}$ 與 $\mathsf{K}$ 兩個就**完備**：所有 λ 項都能由它們組合出來
-（$\mathsf{I} = \mathsf{S}\,\mathsf{K}\,\mathsf{K}$）——一小組函數組合子
+（ $\mathsf{I} = \mathsf{S}\,\mathsf{K}\,\mathsf{K}$ ）——一小組函數組合子
 就能表達一切可計算性。
 
 ## 4. Church Boolean：真假 = 選擇
 
-$$\mathsf{true} = \lambda t.\lambda f.\ t \qquad \mathsf{false} = \lambda t.\lambda f.\ f$$
+$\mathsf{true} = \lambda t.\lambda f.\ t \qquad \mathsf{false} = \lambda t.\lambda f.\ f$
 
 「真假」編碼成「從兩個候選中挑哪一個」。邏輯運算全是函數組合：
 
@@ -64,7 +64,7 @@ def cor  (p : CB (CB α)) (q : CB α) : CB α := p ctrue q
 
 ## 5. Church Numerals：數字 = 迭代次數
 
-$$\bar{n} = \lambda f.\lambda x.\ f^n(x)$$
+$\bar{n} = \lambda f.\lambda x.\ f^n(x)$
 
 數字 $n$ 編碼成「把 $f$ 套用 $n$ 次」的高階函數。算術全部由迭代組合：
 
@@ -80,7 +80,7 @@ $$\bar{n} = \lambda f.\lambda x.\ f^n(x)$$
 
 ## 6. Church Pair：資料也是函數
 
-$$\mathrm{pair}\ a\ b = \lambda f.\ f\ a\ b \qquad \mathrm{fst}\ p = p\ (\lambda a.\lambda b.\ a)$$
+$\mathrm{pair}\ a\ b = \lambda f.\ f\ a\ b \qquad \mathrm{fst}\ p = p\ (\lambda a.\lambda b.\ a)$
 
 配對、投影、甚至**資料結構本身**都是函數。
 `fst (pair a b) = a` 用 `rfl` 證明——編碼的正確性在型別層級直接成立，
@@ -88,12 +88,12 @@ $$\mathrm{pair}\ a\ b = \lambda f.\ f\ a\ b \qquad \mathrm{fst}\ p = p\ (\lambda
 
 ## 7. 前驅與指數：經典難點
 
-- **前驅** $\mathrm{pred}(\bar n)$：Church 數字只能「往前加」，
+- **前驅** $\mathrm{pred}(\bar n)$ ：Church 數字只能「往前加」，
   「往回減」需要 pair 迭代技巧：
   $(\mathrm{prev}, \mathrm{curr}) \to (\mathrm{curr}, \mathrm{succ}\ \mathrm{curr})$
   從 $(0, 0)$ 迭代 n 次後取 `prev`——用「帶著前一步」的方式克服
   數字無法回頭的本性。
-- **指數** $\bar m^{\bar n} = \bar n\,(\mathsf{mul}\ \bar m)\,\bar 1$：
+- **指數** $\bar m^{\bar n} = \bar n\,(\mathsf{mul}\ \bar m)\,\bar 1$ ：
   把 $n$ 當成「重複套用 mul m」。
 
 兩者都需要**多型**——數字要「套到另一個型別上」，
@@ -104,10 +104,10 @@ $$\mathrm{pair}\ a\ b = \lambda f.\ f\ a\ b \qquad \mathrm{fst}\ p = p\ (\lambda
 
 無型 λ 演算用 **Y 組合子**製造遞迴：
 
-$$Y = \lambda f.\,(\lambda x.\ f\ (x\ x))\,(\lambda x.\ f\ (x\ x))$$
+$Y = \lambda f.\,(\lambda x.\ f\ (x\ x))\,(\lambda x.\ f\ (x\ x))$
 
 `x x`（自我套用）是遞迴的來源，但在**有型**系統中會造成型別循環
-（$x$ 的型別需要 $x$ 自己的型別），無法寫出。
+（ $x$ 的型別需要 $x$ 自己的型別），無法寫出。
 
 Lean 的對應物：
 
@@ -160,7 +160,7 @@ flowchart TD
 
 ## 練習
 
-1. 證明 $\mathsf{I} = \mathsf{S}\,\mathsf{K}\,\mathsf{K}$（用 `rfl` 或 `simp`）
+1. 證明 $\mathsf{I} = \mathsf{S}\,\mathsf{K}\,\mathsf{K}$ （用 `rfl` 或 `simp`）
 2. 用 Church numerals 寫減法（提示：需要 pred）
 3. 寫 Church list（cons = λh.λt.λc.λn. c h (t c n)）並實作 length
 4. 用 `#print axioms` 檢查本檔所有定義的公理依賴（應全為空）

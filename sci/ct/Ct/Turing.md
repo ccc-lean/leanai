@@ -37,9 +37,9 @@ structure TM where
 與 Python 版的差異：Python 版不停機時會永遠跑下去；
 Lean 版用 fuel 使 `run` 成為**全函數**——可以用 `#eval` 檢驗。
 
-## 3. 範例：$a^n b^n c^n$ 的圖靈機
+## 3. 範例： $a^n b^n c^n$ 的圖靈機
 
-`tmAnbncn` 辨識 $\{\, a^n b^n c^n : n \ge 1 \,\}$——
+`tmAnbncn` 辨識 $\{\, a^n b^n c^n : n \ge 1 \,\}$ ——
 **Chomsky 階層 1 型**語言（[`Grammar.md`](Grammar.md) 的
 `anbncn` 文法「生成」的正是這個語言）。
 
@@ -67,7 +67,7 @@ structure MTM where
   step : String → Array Char → Option (String × Array Char × Array Move)
 ```
 
-單帶機器的推廣：$k$ 條獨立磁帶、$k$ 個讀寫頭、
+單帶機器的推廣： $k$ 條獨立磁帶、 $k$ 個讀寫頭、
 轉移函數一次讀 $k$ 個符號、寫 $k$ 個符號、動 $k$ 個頭。
 
 **多帶不增加計算能力**（單帶可模擬多帶，只是變慢），
@@ -80,10 +80,10 @@ MTM 的轉移函數以 `step : 狀態 → 各帶讀入 → Option (…)` 的
 ## 5. 通用圖靈機（UTM）
 
 Turing 同一篇論文的第二個貢獻：**存在一台固定的機器 U**，
-輸入是 $\langle M, w\rangle$（機器 M 的編碼 + 輸入 w），
+輸入是 $\langle M, w\rangle$ （機器 M 的編碼 + 輸入 w），
 行為是模擬 M 在 w 上的計算：
 
-$$U(\langle M, w \rangle) = M(w)$$
+$U(\langle M, w \rangle) = M(w)$
 
 這是「程式 = 資料」概念的機器版——現代電腦的直接先祖。
 `UTM.tm` 是一台**固定不變的四帶機器**：
@@ -101,8 +101,8 @@ $$U(\langle M, w \rangle) = M(w)$$
 與 `tmAnbncn.run w` 逐一相同。
 
 UTM 的意義超過模擬本身——它是 **停機問題**不可判定的構造基礎：
-若存在判定「$U(\langle M, w\rangle)$ 會不會停」的機器 H，
-就能構造 $D(M) = $ 「若 H 說 M 停就無限跑，否則停」，
+若存在判定「 $U(\langle M, w\rangle)$ 會不會停」的機器 H，
+就能構造 $D(M) =$ 「若 H 說 M 停就無限跑，否則停」，
 而 $D(D)$ 導出矛盾（對角線論證，模仿 Cantor 與 Gödel）。
 
 ## 6. 與 Chomsky 階層的關聯
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 9. 練習
 
-1. 寫一台圖靈機辨識 $a^n b^n$（比 `tmAnbncn` 簡單，兩符號版本）
+1. 寫一台圖靈機辨識 $a^n b^n$ （比 `tmAnbncn` 簡單，兩符號版本）
 2. 寫一台機器計算一進制加法：輸入 `11+111` → 輸出 `11111`
 3. 實作 UTM 的**步數統計**：模擬 N 步時回報「M 執行了幾步」
 4. 用 UTM 構造停機問題的對角線機器 D（僅構造，不需證明矛盾）

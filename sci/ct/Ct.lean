@@ -2,5 +2,8 @@ import Ct.Fsm
 import Ct.Grammar
 import Ct.Turing
 import Ct.Mu
+import Ct.Automata
+import Ct.Regex
+import Ct.Halting
 import Ct.Lambda
 import Ct.NPHard

@@ -35,7 +35,7 @@ inductive Fm where
 ```
 
 命題是語法樹：命題變數（de Bruijn 式的編號）、
-$\top$、$\bot$、$\land$、$\lor$、$\to$。
+$\top$ 、 $\bot$ 、 $\land$ 、 $\lor$ 、 $\to$ 。
 上下文 `Ctx = List Fm`——假設的串列。
 
 ### 2.2 證明 `Prv Γ A`——證明是資料
@@ -68,10 +68,10 @@ inductive Tm where
 
 | 邏輯規則 | 程式構造 | 型別規則 |
 |---|---|---|
-| $\land$I | `.pair s t` | 兩個型別判斷給一個積 |
-| $\lor$E | `.caseOf s l r` | 分情況消去 |
-| $\to$I | `.lam t` | 上下文延伸 |
-| $\to$E | `.app f a` | 函數應用 |
+| $\land$ I | `.pair s t` | 兩個型別判斷給一個積 |
+| $\lor$ E | `.caseOf s l r` | 分情況消去 |
+| $\to$ I | `.lam t` | 上下文延伸 |
+| $\to$ E | `.app f a` | 函數應用 |
 
 ## 3. 對應的兩個方向：extract 與 erase
 
@@ -129,7 +129,7 @@ def swapProof : Prv [] (.imp (.conj A B) (.conj B A)) :=
 
 ## 5. Subject reduction：化簡保持型別
 
-程式可以化簡（β 規約：$(\lambda x.\ e)\ a \rightsquigarrow e[a/x]$）。
+程式可以化簡（β 規約： $(\lambda x.\ e)\ a \rightsquigarrow e[a/x]$ ）。
 **subject reduction** 定理說：化簡不會改變型別——
 程式的行為變了（變快），但介面不變。
 
@@ -158,7 +158,7 @@ flowchart TD
 
 ## 6. 尚未完成：量詞
 
-$\forall \leftrightarrow \Pi$、$\exists \leftrightarrow \Sigma$ 的
+$\forall \leftrightarrow \Pi$ 、 $\exists \leftrightarrow \Sigma$ 的
 一階量詞擴充需要：
 
 - 個體項的語法與替換（與命題層級的 de Bruijn 平行）
@@ -204,7 +204,7 @@ flowchart TD
 
 ## 9. 練習
 
-1. 證明直覺主義的分配律：$(A \land (B \lor C)) \to ((A \land B) \lor (A \land C))$
+1. 證明直覺主義的分配律： $(A \land (B \lor C)) \to ((A \land B) \lor (A \land C))$
    並用 `extract` 抽出程式、用 `eval` 執行
 2. 為 `Step` 加上**完整化簡**函數（反覆套用直到正規形），
    並驗證 swap 範例的正規形是 `.pair (.inl .unit) .unit`

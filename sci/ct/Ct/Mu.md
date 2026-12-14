@@ -15,7 +15,7 @@
 
 ## 2. 語法：六個原語
 
-$$f ::= Z \mid S \mid P_i^k \mid f \circ (g_1, \dots, g_k) \mid \mathrm{Prec}(f, g) \mid \mu f$$
+$f ::= Z \mid S \mid P_i^k \mid f \circ (g_1, \dots, g_k) \mid \mathrm{Prec}(f, g) \mid \mu f$
 
 | 原語 | 語意 | 帶來的能力 |
 |---|---|---|
@@ -46,12 +46,12 @@ none 的兩種可能：
 - `zero`/`succ`/`proj`：直接計算
 - `comp`：`gs.mapM` 先算所有子式（任一失敗即失敗），再套 f
 - `prec`：**遞迴變數是最後一個參數**——
-  $R(\bar x, 0) = \mathrm{base}(\bar x)$、
-  $R(\bar x, k+1) = \mathrm{step}(\bar x, k, R(\bar x, k))$。
+  $R(\bar x, 0) = \mathrm{base}(\bar x)$ 、
+  $R(\bar x, k+1) = \mathrm{step}(\bar x, k, R(\bar x, k))$ 。
   實作用 `eval fuel (.prec f g) (n :: ys)` 的**自引用**：
-  算 $R(\bar x, n)$ 前先算 $R(\bar x, n-1)$——fuel 在遞迴中遞減
-- `mu`：從 $y = 0$ 起逐個試 $f(\bar x, y)$：
-  等於 0 → 回傳 $y$；不等於 0 → 繼續；**undefined → 整體 undefined**
+  算 $R(\bar x, n)$ 前先算 $R(\bar x, n-1)$ ——fuel 在遞迴中遞減
+- `mu`：從 $y = 0$ 起逐個試 $f(\bar x, y)$ ：
+  等於 0 → 回傳 $y$ ；不等於 0 → 繼續；**undefined → 整體 undefined**
 
 ## 4. 標準函式庫：在 DSL 裡重建算術
 
@@ -70,19 +70,19 @@ flowchart TD
 
 | 函數 | 定義（在 DSL 中） | 數學 |
 |---|---|---|
-| `addCode` | $\mathrm{prec}(\pi_0,\ \mathrm{succ} \circ \pi_1)$ | $a + 0 = a$、$a + (y{+}1) = (a+y) + 1$ |
-| `mulCode` | $\mathrm{prec}(Z,\ \mathrm{add}(\pi_1, \pi_2))$ | $a \times 0 = 0$、$a \times (y{+}1) = a \times y + a$ |
-| `predCode` | $\mathrm{prec}(Z,\ \pi_0)$ | $\mathrm{pred}(0) = 0$、$\mathrm{pred}(y{+}1) = y$ |
-| `monusCode` | $\mathrm{prec}(\pi_0,\ \mathrm{pred} \circ \pi_1)$ | $x \mathbin{\text{∸}} 0 = x$、$x \mathbin{\text{∸}} (y{+}1) = (x \mathbin{\text{∸}} y) - 1$ |
+| `addCode` | $\mathrm{prec}(\pi_0,\ \mathrm{succ} \circ \pi_1)$ | $a + 0 = a$ 、 $a + (y{+}1) = (a+y) + 1$ |
+| `mulCode` | $\mathrm{prec}(Z,\ \mathrm{add}(\pi_1, \pi_2))$ | $a \times 0 = 0$ 、 $a \times (y{+}1) = a \times y + a$ |
+| `predCode` | $\mathrm{prec}(Z,\ \pi_0)$ | $\mathrm{pred}(0) = 0$ 、 $\mathrm{pred}(y{+}1) = y$ |
+| `monusCode` | $\mathrm{prec}(\pi_0,\ \mathrm{pred} \circ \pi_1)$ | $x \mathbin{\text{∸}} 0 = x$ 、 $x \mathbin{\text{∸}} (y{+}1) = (x \mathbin{\text{∸}} y) - 1$ |
 
 **這些定義就是遞迴程式的數學原型**：`addCode` 的 prec 結構
 與「for 迴圈累加」、`mulCode` 與「for 迴圈累乘」是同一件事。
 
 ## 5. μ 搜尋的實例：整數平方根
 
-$$\lfloor\sqrt{x}\rfloor = \mu n.\ \bigl((x+1) \mathbin{\text{∸}} (n+1)^2\bigr) = 0$$
+$\lfloor\sqrt{x}\rfloor = \mu n.\ \bigl((x+1) \mathbin{\text{∸}} (n+1)^2\bigr) = 0$
 
-搜尋最小的 $n$ 使 $(n+1)^2 > x$——即平方根。
+搜尋最小的 $n$ 使 $(n+1)^2 > x$ ——即平方根。
 三個層次並列：
 
 ```lean
@@ -137,8 +137,8 @@ flowchart TD
 
 ## 9. 練習
 
-1. 在 DSL 中定義 `le`（$\le$）：$a \le b \iff a \mathbin{\text{∸}} b = 0$ 的
+1. 在 DSL 中定義 `le`（ $\le$ ）： $a \le b \iff a \mathbin{\text{∸}} b = 0$ 的
    ite/eqz 組合
-2. 用 `mu` 定義 `div`：$\mu q.\ (q{+}1) \times b > a$
+2. 用 `mu` 定義 `div`： $\mu q.\ (q{+}1) \times b > a$
 3. 證明 Ackermann 函數不是原始遞迴的（提示：對角線論證——
    原始遞迴函數可枚舉，對角線函數超越它們）

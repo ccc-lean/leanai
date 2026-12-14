@@ -43,8 +43,8 @@ structure NPProblem (I W : Type) where
 
 ## 3. 多項式歸約：NP-困難性的形式化
 
-歸約 $P \le_p Q$：把 $P$ 的實例映射成 $Q$ 的實例，
-使「$x$ 是 yes 實例」等價於「$\mathrm{map}(x)$ 是 yes 實例」。
+歸約 $P \le_p Q$ ：把 $P$ 的實例映射成 $Q$ 的實例，
+使「 $x$ 是 yes 實例」等價於「 $\mathrm{map}(x)$ 是 yes 實例」。
 
 ```mermaid
 flowchart LR
@@ -61,14 +61,14 @@ flowchart LR
   已證明保持性的歸約
 
 `PolyRed.comp`（歸約合成）表達**傳遞性**：
-$P \le_p Q$ 且 $Q \le_p R$ 則 $P \le_p R$——
+$P \le_p Q$ 且 $Q \le_p R$ 則 $P \le_p R$ ——
 這是歸約目錄能鏈成整個 NP-完全類的理由。
 
 ## 4. Cook–Levin 定理與歸約目錄
 
 Cook–Levin（1971）：**SAT 是 NP-完全的**——
 任何圖靈機的 $t$ 步計算軌跡都能編碼成一個 CNF 公式
-（命題變數 = 「第 $t$ 步時第 $i$ 格是符號 $b$」），
+（命題變數 = 「第 $t$ 步時第 $i$ 格是符號 $b$ 」），
 公式可滿足 ⟺ 機器接受。SAT 因此是 NP-完全的**源頭**。
 
 之後 Karp（1972）用 21 條歸約把 SAT 的難度傳播到整片問題。
@@ -86,7 +86,7 @@ flowchart TD
 ```
 
 每條歸約的構造思想（以 TSP 為例）：
-漢密爾頓迴路 ≤p TSP——原圖的邊距離 1、非邊距離 2、門檻 $n$：
+漢密爾頓迴路 ≤p TSP——原圖的邊距離 1、非邊距離 2、門檻 $n$ ：
 有長度 $n$ 的迴路 ⟺ 原圖有漢密爾頓迴路。
 
 ## 5. 已證明的歸約：子集合和 ≤p 0/1 整數規劃
@@ -104,15 +104,15 @@ def subsetSumRed : ProvenRed SubsetSum ILP0 :=
 ```
 
 證明的核心：等式約束 $\sum a_i x_i = t$ 改寫成兩條不等式
-（$\le t$ 與 $\le -t$ 的對稱形式），配合引理：
+（ $\le t$ 與 $\le -t$ 的對稱形式），配合引理：
 
 - `conSum_neg`：係數變號 → 線性式變號（對串列歸納）
-- `intEq_dec`：$(S = t) = (S \le t \land -S \le -t)$ 的布林層級轉換
+- `intEq_dec`： $(S = t) = (S \le t \land -S \le -t)$ 的布林層級轉換
 - `subsetSum_verify_eq`：兩個驗證器逐點一致
 
 SAT ≤p ILP 則以執行期抽查（`PolyRed.check`）呈現——
 每個字句 $(l_1 \lor \dots \lor l_k)$ 對應線性約束
-「真文字個數 ≥ 1」，即 $\sum (\text{負取} + 1、\text{正取} - 1)\, x_v \le \#\text{負} - 1$。
+「真文字個數 ≥ 1」，即 $\sum (\text{負取} + 1、\text{正取} - 1)\, x_v \le \#\text{負} - 1$ 。
 
 ## 6. 暴力搜尋與指數爆炸
 
@@ -123,8 +123,8 @@ def NPProblem.solve (p : NPProblem I W) (x : I) : Option W :=
   (p.witnesses x).find? (p.verify x)
 ```
 
-見證空間 $2^n$ 或 $n!$——NP 完全問題「難」的本質：
-**沒有已知的多項式捷徑**（若 $P \ne NP$）。
+見證空間 $2^n$ 或 $n!$ ——NP 完全問題「難」的本質：
+**沒有已知的多項式捷徑**（若 $P \ne NP$ ）。
 示範中的實例都刻意保持小（n ≤ 6、8 物品、5 城市）。
 
 ## 7. 與其他模組的關聯
@@ -155,9 +155,9 @@ flowchart TD
 
 ## 9. 練習
 
-1. 寫 `cliqueToVC`：團 $\le_p$ 頂點覆蓋（提示：補圖 + $n - k$）
+1. 寫 `cliqueToVC`：團 $\le_p$ 頂點覆蓋（提示：補圖 + $n - k$ ）
 2. 用 `PolyRed.check` 驗證 3-SAT ≤p 3-著色的映射
    （變數 → 變數邊、字句 → 子句三角）
 3. 證明 `vcToILP`：頂點覆蓋 ≤p 0/1 整數規劃
-   （邊約束 $x_u + x_v \ge 1$ + 基數約束 $\sum x_v \le k$）
+  （邊約束 $x_u + x_v \ge 1$ + 基數約束 $\sum x_v \le k$ ）
 4. 為 `PolyRed.check` 加上反例回報（找到第一個不保持的實例）

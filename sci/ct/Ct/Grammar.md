@@ -10,26 +10,26 @@
 生成文法的歷史動機來自語言學：Chomsky（1956）想刻劃自然語言的句法，
 發現有限狀態機（當時流行的行為主義語言模型）連
 「the man who ... is here」這種中央嵌入式結構都無法描述
-（$a^n b^n$ 的語言學版本）。他因此提出文法階層，
+（ $a^n b^n$ 的語言學版本）。他因此提出文法階層，
 並證明它與自動機階層一一對應。
 
-生成文法 $G = (N, \Sigma, P, S)$：
+生成文法 $G = (N, \Sigma, P, S)$ ：
 
-- $N$：非終端符號（sentence symbols）——尚未展開的中間結構
-- $\Sigma$：終端符號（terminal symbols）——最終字串的字元
-- $P$：改寫規則 $\alpha \to \beta$（把 $\alpha$ 改寫成 $\beta$）
-- $S \in N$：起始符號
+- $N$ ：非終端符號（sentence symbols）——尚未展開的中間結構
+- $\Sigma$ ：終端符號（terminal symbols）——最終字串的字元
+- $P$ ：改寫規則 $\alpha \to \beta$ （把 $\alpha$ 改寫成 $\beta$ ）
+- $S \in N$ ：起始符號
 
 推導（derivation）是從 $S$ 反覆套用規則；文法生成的語言是
-$$L(G) = \{\, w \in \Sigma^* : S \Rightarrow^* w \,\}$$
+$L(G) = \{\, w \in \Sigma^* : S \Rightarrow^* w \,\}$
 
 ## 2. Chomsky 階層：依規則形式分四層
 
 | 層級 | 規則形式限制 | 語言類別 | 辨識自動機 |
 |---|---|---|---|
-| 3 型（正規） | $A \to a$、$A \to aB$ | 正規語言 | 有限狀態機（[`Fsm.lean`](Fsm.md)） |
-| 2 型（上下文自由） | $A \to \beta$（左式單一非終端） | CFL | 下推自動機 |
-| 1 型（上下文有關） | $\alpha A \gamma \to \alpha \beta \gamma$（不縮短） | CSL | 線性有界自動機 |
+| 3 型（正規） | $A \to a$ 、 $A \to aB$ | 正規語言 | 有限狀態機（[`Fsm.lean`](Fsm.md)） |
+| 2 型（上下文自由） | $A \to \beta$ （左式單一非終端） | CFL | 下推自動機 |
+| 1 型（上下文有關） | $\alpha A \gamma \to \alpha \beta \gamma$ （不縮短） | CSL | 線性有界自動機 |
 | 0 型（無限制） | 無 | 遞迴可列舉語言 | 圖靈機（[`Turing.lean`](Turing.md)） |
 
 每層真包含下層（階層嚴格）——本檔的範例正是層層升級的證據。
@@ -51,20 +51,20 @@ flowchart TD
 ```
 
 **隨機種子決定推導路徑**。`nextSeed` 是線性同餘產生器
-（LCG：$s' = (1103515245\,s + 12345) \bmod 2^{31}$，C 語言 `rand` 的經典參數），
+（LCG： $s' = (1103515245\,s + 12345) \bmod 2^{31}$ ，C 語言 `rand` 的經典參數），
 `randBelow` 用它選出「第幾條候選規則」。同一個種子產生同一條推導——
 **推導的可重現性**。文法定義的是所有推導的集合；
 單次 `gen` 只是抽樣其中一條。
 
 ## 4. 範例與階層對照
 
-### `anbn`：$a^n b^n$（2 型）
+### `anbn`： $a^n b^n$ （2 型）
 
-規則：$S \to aSb \mid \varepsilon$。每次套用同時生成一個 a 和一個 b——
+規則： $S \to aSb \mid \varepsilon$ 。每次套用同時生成一個 a 和一個 b——
 **同步生成**保證個數相等。這正是 [`Fsm.md`](Fsm.md) 泵引理證明
 DFA 做不到的語言：有限狀態無法「記住已生成幾個 a」。
 
-### `anbncn`：$a^n b^n c^n$（1 型）
+### `anbncn`： $a^n b^n c^n$ （1 型）
 
 規則需要**兩層同步**（a、b、c 三段個數一致）——
 連下推自動機的單一堆疊也不夠。這是層級嚴格性的第二個證據：
@@ -82,7 +82,7 @@ E → E + E | E * E | ( E ) | num
 
 ### `english`：自然語言片段（2 型）
 
-Chomsky 的原始動機：$S \to NP\ VP$ 之類的句法規則。
+Chomsky 的原始動機： $S \to NP\ VP$ 之類的句法規則。
 `gen` 會生成「the the sheep」這類語法對但語義荒謬的句子——
 展示**句法與語義的分離**。
 
@@ -114,7 +114,7 @@ Lambda.lean / CurryHoward.lean（λ 演算：計算的另一種表達）
 - **與 `Fsm.lean`**：正規文法 ↔ DFA 等價（3 型）；
   本檔的 `anbn` 證明 2 型超出 DFA
 - **與 `Turing.lean`**：0 型文法 = 圖靈機辨識的語言
-  （遞迴可列舉）；`tmAnbncn` 圖靈機辨識 $a^n b^n c^n$，
+  （遞迴可列舉）；`tmAnbncn` 圖靈機辨識 $a^n b^n c^n$ ，
   與本檔的 `anbncn` 文法「生成」同一語言——**生成 vs 辨識**
 - **與 `Mu.lean`**：文法生成的枚舉本身就是遞迴可列舉的定義——
   枚舉所有推導的圖靈機等價於 μ-遞迴的搜尋
@@ -131,7 +131,7 @@ Lambda.lean / CurryHoward.lean（λ 演算：計算的另一種表達）
 
 ## 8. 練習
 
-1. 寫一個 2 型文法生成回文（$w w^{rev}$）
+1. 寫一個 2 型文法生成回文（ $w w^{rev}$ ）
 2. 實作推導樹的輸出（不只是最終字串）
 3. 寫一個 0 型文法（規則可改寫多符號）並與 `Turing.lean` 的
    `tmAnbncn` 對照
