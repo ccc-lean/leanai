@@ -43,6 +43,28 @@ def snakeStep (s : SnakeState) (d : Dir) : SnakeState := snakeGame.step s d
 def snakeView (s : SnakeState) : List Shape := snakeGame.view s
 def snakeOver (s : SnakeState) : Option GameOver := snakeGame.over s
 
+/-! ## Room 測試工具：假連線（只有 outbox 真的會收幀） -/
+
+def mkTestWs : IO Web.WSConn := do
+  let sock ← Std.Async.TCP.Socket.Client.mk
+  let stream : Web.Stream :=
+    { conn := Web.Conn.plain sock, buf := (← IO.mkRef ByteArray.empty),
+      idleMs := 0, budgetMs := (← IO.mkRef 0), deadlineMs := (← IO.mkRef 0) }
+  let ob ← Web.Outbox.new 64
+  return { stream := stream, outbox := ob }
+
+/-- 從 outbox 取出一幀的 JSON 文字（先探隊列再 pop，避免空佇列阻塞）。 -/
+def popText (ws : Web.WSConn) : IO (Option String) := do
+  let has ← ws.outbox.state.atomically do
+    let (q, _) ← get
+    return !q.isEmpty
+  if !has then return none
+  match ← ws.outbox.pop with
+  | none => return none
+  | some bs =>
+    let ln := (bs[1]!.toNat &&& 0x7F)
+    return String.fromUTF8? (bs.extract 2 (2 + ln))
+
 def main : IO UInt32 := do
   let mut t : Tally := {}
 
@@ -133,6 +155,76 @@ def main : IO UInt32 := do
     (sMoved.snake.length == 1 && sMoved.snake.head? == some { x := 5, y := 4 })
   t ← check t "snake view has shapes" (!(snakeView s0).isEmpty)
   t ← check t "snake alive: over is none" ((snakeOver s0).isNone)
+
+  -- Room：座位、容量、重連、密碼、房主、踢人、廣播、GC
+  let lobby ← Lobby.new
+  let rid ← lobby.create 2
+  let some room ← lobby.get? rid | throw (IO.userError "room missing")
+  let wsa ← mkTestWs
+  let wsb ← mkTestWs
+  let wsc ← mkTestWs
+  let some (pa, _) ← room.join wsa "Alice" none | throw (IO.userError "room missing")
+  let some (pb, _) ← room.join wsb "Bob" none | throw (IO.userError "room missing")
+  let full ← room.join wsc "Carol" none
+  t ← check t "room full rejects third" (full.isNone)
+  let some (pa2, true) ← room.join wsc "Alice" (some pa) | throw (IO.userError "room missing")
+  t ← check t "room reconnect rebinds seat" (pa2 == pa)
+  let n ← room.size
+  t ← check t "room reconnect keeps seat count" (n == 2)
+
+  room.setPlaying true
+  let playing ← room.playing
+  t ← check t "room setPlaying" playing
+
+  let _ ← room.broadcast "{\"t\":\"frame\"}"
+  let rb ← popText wsb
+  let rc ← popText wsc
+  t ← check t "room broadcast reaches both" (rb.isSome && rc.isSome)
+
+  let delivered ← room.sendTo pb "{\"t\":\"ping\"}"
+  let uping ← popText wsb
+  t ← check t "room sendTo unicast" (delivered && (uping.map (·.contains "ping")).getD false)
+
+  let kick1 ← room.kick pb pa   -- 非房主
+  let kick2 ← room.kick pa pb   -- 房主
+  let n2 ← room.size
+  t ← check t "room kick: only host" (!kick1 && kick2 && n2 == 1)
+
+  let _ ← room.leave pa
+  let empty ← room.isEmpty
+  t ← check t "room empty after all leave" empty
+  let removed ← lobby.gc
+  t ← check t "lobby gc removes empty" (removed == 1)
+
+  -- 密碼房
+  let rid2 ← lobby.create 2 (some "secret")
+  let some room2 ← lobby.get? rid2 | throw (IO.userError "room missing")
+  let wrong ← room2.join wsa "Alice" none (some "nope")
+  let right ← room2.join wsa "Alice" none (some "secret")
+  t ← check t "room password gate" (wrong.isNone && right.isSome)
+
+  -- 房主轉移
+  let _ ← room2.join wsb "Bob" none (some "secret")
+  let h0 ← room2.host
+  let _ ← room2.leave h0
+  let h1 ← room2.host
+  let ps ← room2.players
+  t ← check t "room host transfer" (ps.size == 1 && ps[0]! == h1)
+
+  -- 併發 join/leave 不死鎖、人數一致
+  let rid3 ← lobby.create 50
+  let some room3 ← lobby.get? rid3 | throw (IO.userError "room missing")
+  let tasks : List (Task (Except IO.Error Unit)) ← (List.range 20).mapM fun _ =>
+    IO.asTask do
+      let ws ← mkTestWs
+      let _ ← room3.join ws "p" none
+      pure ()
+  let _ ← IO.sleep 300
+  let n3 ← room3.size
+  t ← check t "room concurrent joins all land" (n3 == 20)
+  let _ ← lobby.remove rid3
+  let gone ← lobby.get? rid3
+  t ← check t "lobby remove" (gone.isNone)
 
   IO.println s!"\n{t.total - t.failed}/{t.total} passed"
   if t.failed == 0 then return 0 else return 1

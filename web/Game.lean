@@ -4,6 +4,7 @@ import Game.Input
 import Game.Canvas
 import Game.Loop
 import Game.Snake
+import Game.Room
 
 /-! web Game 套件（roadmap9）：以 `Web` 為地基的網頁遊戲工具箱。
 
