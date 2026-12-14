@@ -342,4 +342,3 @@ lean_exe graphdrawdemo where
   root := `GraphDrawDemo
   srcDir := "sci/rplot/examples"
 
-lean_lib CH where srcDir := "sci/ct/curryhoward"
