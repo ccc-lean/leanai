@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>2D 俄羅斯方塊</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "phaser": "./vendor/phaser.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<h1>俄羅斯方塊（單人競賽、共享排行榜）</h1>
+<div class="wrap">
+  <div class="panel">
+    <div id="game"></div>
+    <div class="stat" id="stat">連線中…</div>
+    <p class="hint">←→ 移動 · ↑ 旋轉 · ↓ 軟降 · 空白鍵硬降 · P 暫停 · 遊戲結束自動記分，R 重開。</p>
+  </div>
+  <div class="side">
+    <div class="box">
+      <h3>排行榜（伺服器）</h3>
+      <ol id="scores"><li>—</li></ol>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>3D 魔術方塊</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<h1>3D 魔術方塊（共享，轉動全員同步）</h1>
+<div class="wrap">
+  <div class="panel">
+    <div id="game"></div>
+    <div class="stat" id="stat">連線中…</div>
+  </div>
+  <div class="side">
+    <div class="box">
+      <h3>操作</h3>
+      <p>在方塊上<b>按住拖動</b>＝轉該層；拖<b>空白處</b>＝轉視角；滾輪縮放。</p>
+    </div>
+    <div class="box">
+      <h3>控制</h3>
+      <button id="scramble">打亂</button>
+      <button id="reset">復原</button>
+      <select id="size">
+        <option value="3" selected>3×3</option>
+        <option value="2">2×2</option>
+        <option value="4">4×4</option>
+        <option value="5">5×5</option>
+      </select>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>
