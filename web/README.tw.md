@@ -23,7 +23,7 @@ leanai 自家的網頁框架：HTTP/1.1 伺服器（路由、中介層、靜態�
 | `Web.Client.*` | HTTP(S) 客戶端與爬蟲（`get`／`post`／`request`、重導向、逾時） |
 | `Web.Tls.Ffi` | Rust rustls 後端的 FFI（見 `tls/`） |
 | `Web.Params` | 型別化 path/query 參數 |
-| `Game.*`（roadmap9 v2，進行中） | 網頁遊戲：**遊戲邏輯在前端**（Phaser 3＝2D、three.js＝3D），後端只做 WebSocket 房間與轉發——`Game.Room`/`Game.Relay`（大廳/房主/重連/廣播/單播/payload 上限）已交付；單人 JSON 幀玩法（`Game.Loop`+Snake）保留；詳見 [`doc/md/roadmap9_game.md`](../doc/md/roadmap9_game.md) v2 |
+| `Game.*`（roadmap9 v2） | 網頁遊戲：**遊戲邏輯在前端**（Phaser 3＝2D、three.js＝3D，CDN importmap 零建置，Vite 選配），後端只做 WebSocket 大廳——`Game.Room`/`Game.Relay`（房間/房主/重連/廣播/單播/記分板）、`Game.Page.serveRelay` 一行起站。範例：`lake exe phaserdemo`（2D 全員廣播）、`lake exe threedemo`（3D）、`lake exe snakeonline`（房主權威+聊天+排行榜）、`lake exe snakedemo`（單人 JSON 幀）。詳見 [`doc/md/roadmap9_game.md`](../doc/md/roadmap9_game.md) v2 |
 
 ## 建置
 

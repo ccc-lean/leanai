@@ -111,7 +111,7 @@ web/
 | V4 | `Game.Page` + phaser-demo（2D，模式 B）：移動同步、遠端玩家插值 ✅ | M | `GameCheck` 頁面組裝；Mac 瀏覽器：兩分頁各控一角、位移平滑 |
 | V5 | three-demo（3D，模式 B）：共享場景、遠端物件插值（OrbitControls 併入 V7 選配）✅ | M | 同上（3D 版） |
 | V6 | 完整小遊戲：Phaser 多人貪食蛇（模式 A，房主權威）+ 聊天 + 排行榜 ✅ | M | 房主斷線→房主轉移→遊戲續行；分數入榜 |
-| V7 | （選配）Vite/node 打包路線 + 部署腳本 + 三.js 效能基準 | S | `npm run build` 產物由 `Web.Static` 服務 |
+| V7 | （選配）Vite/node 打包路線 | S | 設定檔交付 ✅（`npm install` 需網路，未在此環境執行；跑通列為後續） |
 
 ### V3 交付註記（2026-12-14）✅
 
@@ -166,6 +166,13 @@ web/
   **Mac 手動**：雙分對戰、房主關頁後另一分頁接手。
 - 教訓：測試用 raw WS 客戶端必須支援 126/127 擴充長度幀
   （快照 payload > 125B；v1/v3 的煙霧測試剛好都沒超過）。
+
+### V7 交付註記（2026-12-14）✅（設定檔）
+
+- `web/examples/game/phaser-demo/{package.json,vite.config.js}`：
+  `npm run dev`（HMR + `/ws` 代理到 leanai 後端）、`npm run build`
+  （產物 `dist/`，把 `Game.Page.serveRelay` 的 dir 指過去即可上線）。
+  `npm install` 需網路，未在此環境執行——跑通與 three.js 效能基準列為後續。
 
 ## 決策點
 
