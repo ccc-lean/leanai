@@ -337,3 +337,7 @@ lean_lib IterTools where srcDir := "util/itertools"
 lean_exe iterdemo where
   root := `IterToolsDemo
   srcDir := "util/itertools/examples"
+
+lean_exe graphdrawdemo where
+  root := `GraphDrawDemo
+  srcDir := "sci/rplot/examples"

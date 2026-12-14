@@ -277,6 +277,91 @@ def astarPathLength (g : Graph) (s t : Nat) (heuristic : Nat → Float := fun _ 
     Option Float :=
   astarPath g s t heuristic |>.map (·.2)
 
+/-! ## 最大流（maximum_flow / maximum_flow_value）
+
+networkx 對應：`nx.maximum_flow(G, s, t)`。
+Edmonds–Karp 演算法（BFS 增廣路徑）：
+- 容量矩陣：平行邊合計；無向圖每條邊雙向各給容量（最大流值等價）
+- 殘餘網路反覆找增廣路徑，直到無路可走；最小割 = 最大流（max-flow min-cut）
+- 回傳 `flow[u][v]` 為 u→v 的淨流量（skew symmetry：f(u,v) = −f(v,u)）
+- 負容量會回傳錯誤；權重非容量語意時由使用者自行把 `weight` 當 `capacity`
+-/
+
+structure FlowResult where
+  /-- 最大流值 -/
+  value : Float
+  /-- 淨流量矩陣（skew symmetry：f(u,v) = −f(v,u)；
+      負值表示實際流向為 v→u，滿足每個中繼點的守恆律） -/
+  flow : Array (Array Float)
+deriving Repr
+
+/-- 最大流（Edmonds–Karp）。`s == t` 或負容量回傳錯誤。 -/
+def maximumFlow (g : Graph) (s t : Nat) (maxAug : Nat := 100000) :
+    Except String FlowResult := do
+  unless s < g.n && t < g.n do
+    throw s!"maximumFlow：節點需在 0..{g.n - 1}（s={s}, t={t}）"
+  unless s != t do
+    throw "maximumFlow：source 與 target 不可相同"
+  -- 容量矩陣：平行邊合計；檢查負容量
+  let mut cap := Array.replicate g.n (Array.replicate g.n 0.0)
+  for u in [0:g.n] do
+    for (v, w) in g.adjOf u do
+      if v < g.n then
+        if w < 0.0 then throw s!"maximumFlow：邊 {u}→{v} 有負容量 {w}"
+        cap := cap.set! u ((cap[u]!).set! v ((cap[u]![v]!) + w))
+  -- Edmonds–Karp：反覆以 BFS 在殘餘網路上找增廣路徑
+  let mut res := cap
+  let mut f := Array.replicate g.n (Array.replicate g.n 0.0)
+  let mut total := 0.0
+  let mut aug := 0
+  let mut done := false
+  let eps := 1.0e-12
+  while !done && aug < maxAug do
+    -- BFS：從 s 在殘餘網路上找可達性，記 parent
+    let mut parent : Array (Option Nat) := Array.replicate g.n none
+    let mut visited : Array Bool := Array.replicate g.n false
+    parent := parent.set! s (some s)
+    visited := visited.set! s true
+    let mut queue := #[s]
+    let mut qi := 0
+    let mut found := false
+    while qi < queue.size && !found do
+      let u := queue[qi]!
+      qi := qi + 1
+      for v in [0:g.n] do
+        if !visited[v]! && res[u]![v]! > eps then
+          visited := visited.set! v true
+          parent := parent.set! v (some u)
+          if v == t then found := true
+          queue := queue.push v
+    if !found then
+      done := true
+    else
+      -- 求瓶頸
+      let mut bottleneck := 1.0e18
+      let mut v := t
+      while v != s do
+        let u := (parent[v]!).getD s
+        bottleneck := min bottleneck (res[u]![v]!)
+        v := u
+      -- 沿路更新殘餘與淨流量（skew symmetry）
+      v := t
+      while v != s do
+        let u := (parent[v]!).getD s
+        res := res.set! u ((res[u]!).set! v (res[u]![v]! - bottleneck))
+        res := res.set! v ((res[v]!).set! u (res[v]![u]! + bottleneck))
+        f := f.set! u ((f[u]!).set! v (f[u]![v]! + bottleneck))
+        f := f.set! v ((f[v]!).set! u (f[v]![u]! - bottleneck))
+        v := u
+      total := total + bottleneck
+      aug := aug + 1
+  pure { value := total, flow := f }
+
+/-- 最大流值（只要數值）。 -/
+def maximumFlowValue (g : Graph) (s t : Nat) (maxAug : Nat := 100000) :
+    Except String Float :=
+  maximumFlow g s t maxAug |>.map (·.value)
+
 /-! ## 連通分量與 SCC -/
 
 private def flood (adj : Array (Array (Nat × Float))) (n : Nat) (s : Nat)

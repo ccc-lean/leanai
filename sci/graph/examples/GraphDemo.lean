@@ -61,22 +61,7 @@ def main : IO Unit := do
   for e in mst.edges do
     IO.println s!"  {label e.1} - {label e.2.1}: {fmt e.2.2}"
 
-  -- 圓形佈局 SVG（RPlot）
-  let pi := 3.141592653589793
-  let pos : Array (Float × Float) := (Array.range g.n).map fun i =>
-    let a := 2 * pi * i.toFloat / g.n.toFloat
-    (Float.cos a, Float.sin a)
-  let xs := pos.map Prod.fst
-  let ys := pos.map Prod.snd
-  let mut plot := RPlot.plot xs ys (kind := "p") (main := "Taiwan cities graph")
-    (xlim := some (-1.3, 1.3)) (ylim := some (-1.3, 1.3)) (col := "steelblue") (cex := 1.6)
-  for e in g.edges do
-    let (x0, y0) := pos.getD e.1 (0, 0)
-    let (x1, y1) := pos.getD e.2.1 (0, 0)
-    plot := RPlot.segments plot x0 y0 x1 y1 (col := "gray")
-  plot := RPlot.points plot xs ys (col := "steelblue")
-  for i in Array.range g.n do
-    let (x, y) := pos.getD i (0, 0)
-    plot := RPlot.text plot (x * 1.15) (y * 1.15) (label i)
-  RPlot.savePlot plot "sci/graph/examples/graph.svg"
+  -- 圓形佈局 SVG（RPlot.Graph：節點圓點 + 邊線 + 權重標籤）
+  RPlot.saveGraph g (RPlot.layoutCircle g.n) "sci/graph/examples/graph.svg"
+    { labels := labels, showWeights := true } "Taiwan cities graph"
   IO.println "saved graph/examples/graph.svg"

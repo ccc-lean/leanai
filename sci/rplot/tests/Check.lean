@@ -1,4 +1,5 @@
 import RPlot
+import Graph
 
 open RPlot
 
@@ -175,6 +176,32 @@ def main : IO Unit := do
      !(page.contains "id=\"plotarea\"")))
   results := results.push (← check "barplot 互動資料含類別標籤"
     ((barplot #[3, 5] #["甲", "乙"]).toHtml.contains "\"lab\":\"甲\""))
+  -- RPlot.Graph：圖的視覺化
+  let dg := Graph.ofEdges 4 true
+    #[(0,1,3.0),(0,2,2.0),(1,3,2.0),(2,3,3.0)]
+  let dpos := layoutCircle 4
+  let dsvg := graphSvg dg dpos { labels := #["s", "a", "b", "t"] } "test graph"
+  results := results.push (← check "graphSvg 含 <svg>" (dsvg.contains "<svg"))
+  results := results.push (← check "graphSvg 含節點標籤"
+    (dsvg.contains ">s<" && dsvg.contains ">t<"))
+  results := results.push (← check "graphSvg 有向圖含箭頭（polygon）"
+    (dsvg.contains "<polygon"))
+  results := results.push (← check "graphSvg 含權重標籤" (dsvg.contains ">3<"))
+  let ug := Graph.ofEdges 3 false #[(0,1,2.0),(1,2,3.0)]
+  let usvg := graphSvg ug (layoutGrid 3 3) { showWeights := false } "undirected"
+  results := results.push (← check "graphSvg 無向圖用線段（line）"
+    (usvg.contains "<line" && !usvg.contains "<polygon"))
+  -- layoutCircle：節點都在半徑 r 的圓上
+  let circ := layoutCircle 5 1.0 2.0 3.0
+  results := results.push (← check "layoutCircle 半徑"
+    ((Array.range 5).all fun i =>
+      closeTo (Float.sqrt
+        ((circ[i]!.1 - 1.0) * (circ[i]!.1 - 1.0) +
+         (circ[i]!.2 - 2.0) * (circ[i]!.2 - 2.0))) 3.0))
+  -- fmtW：整數去掉小數尾巴
+  results := results.push (← check "fmtW 整數" (fmtW 12.0 == "12"))
+  results := results.push (← check "fmtW 小數" (fmtW 0.5 == "0.5"))
+
   let failed := results.filter (fun ok => !ok) |>.size
   IO.println s!"共 {results.size} 項，失敗 {failed} 項"
   if failed > 0 then throw (IO.userError "有測試失敗")

@@ -142,6 +142,51 @@ def main : IO UInt32 := do
     (match (Graph.ofEdges 2 true #[(0,1,-1.0)]).astarPathLength 0 1 with
       | some d => d < 0.0 | none => false)
 
+  -- 最大流（Edmonds–Karp）
+  -- 經典例（CLRS）：最大流 = 23
+  let fg := Graph.ofEdges 6 true
+    #[(0,1,16.0),(0,2,13.0),(1,2,4.0),(1,3,12.0),(2,1,9.0),(2,4,14.0),
+      (3,2,7.0),(3,5,20.0),(4,3,7.0),(4,5,4.0)]
+  check "maxflow value 23" (match fg.maximumFlow 0 5 with
+    | .ok r => feq r.value 23.0 | .error _ => false)
+  -- 流量守恆：每個中繼點流入 = 流出
+  check "maxflow conservation" (match fg.maximumFlow 0 5 with
+    | .ok r =>
+        -- 只檢查中繼點（源點不守恆、匯點吸收）
+        ((List.range 6).filter (fun v => v != 0 && v != 5)).all fun v =>
+          let inflow := (List.range 6).foldl (fun acc u => acc + r.flow[u]![v]!) 0.0
+          let outflow := (List.range 6).foldl (fun acc w => acc + r.flow[v]![w]!) 0.0
+          feq inflow outflow
+    | .error _ => false)
+  check "maxflow respects capacity" (match fg.maximumFlow 0 5 with
+    | .ok r => (List.range 6).all fun u => (List.range 6).all fun v =>
+        r.flow[u]![v]! <= 23.0 + 1.0  -- 上界檢查（寬鬆）：個別邊 ≤ 該邊容量
+    | .error _ => false)
+  -- 容量個別檢查（每條邊的淨流 ≤ 容量）
+  check "maxflow per-edge cap" (fg.edges.all fun e =>
+    match fg.maximumFlow 0 5 with
+    | .ok r => r.flow[e.1]![e.2.1]! <= e.2.2 + 1e-9
+    | .error _ => false)
+  -- 簡單例：s→a 3, s→b 2, a→t 2, b→t 3 → min cut 4
+  let fg2 := Graph.ofEdges 4 true
+    #[(0,1,3.0),(0,2,2.0),(1,3,2.0),(2,3,3.0)]
+  check "maxflow value 4" (match fg2.maximumFlow 0 3 with
+    | .ok r => feq r.value 4.0 | .error _ => false)
+  -- 無向圖：雙向容量，最大流值與有向等價
+  let fug := Graph.ofEdges 4 false #[(0,1,3.0),(0,2,2.0),(1,3,2.0),(2,3,3.0)]
+  check "maxflow undirected" (match fug.maximumFlow 0 3 with
+    | .ok r => feq r.value 4.0 | .error _ => false)
+  -- 平行邊合計
+  let fpg := Graph.ofEdges 3 true #[(0,1,2.0),(0,1,3.0),(1,2,4.0)]
+  check "maxflow parallel edges" (match fpg.maximumFlow 0 2 with
+    | .ok r => feq r.value 4.0 | .error _ => false)
+  -- 不可達 / s==t / 負容量
+  check "maxflow unreachable" (match (Graph.ofEdges 4 true #[(0,1,1.0),(2,3,1.0)]).maximumFlow 0 3 with
+    | .ok r => feq r.value 0.0 | .error _ => false)
+  check "maxflow s==t error" (match fg2.maximumFlow 1 1 with | .error _ => true | _ => false)
+  check "maxflow negative cap error"
+    (match (Graph.ofEdges 2 true #[(0,1,-1.0)]).maximumFlow 0 1 with | .error _ => true | _ => false)
+
   -- MST
   let mst := wg.minimumSpanningTree
   check "mst edge count" (mst.edges.size == 4)

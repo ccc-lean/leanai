@@ -4,56 +4,46 @@
 <text x="320.00" y="30.00" text-anchor="middle" font-size="18" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">Taiwan cities graph</text>
 <text x="345.00" y="442.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif"></text>
 <text x="22.00" y="220.00" text-anchor="middle" font-size="14" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" transform="rotate(-90 22 220.00)"></text>
-<line x1="80.00" y1="390.00" x2="610.00" y2="390.00" stroke="black" stroke-width="1"/>
-<line x1="80.00" y1="50.00" x2="80.00" y2="390.00" stroke="black" stroke-width="1"/>
-<line x1="141.15" y1="390.00" x2="141.15" y2="395.00" stroke="black" stroke-width="1"/>
-<text x="141.15" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">-1</text>
-<line x1="345.00" y1="390.00" x2="345.00" y2="395.00" stroke="black" stroke-width="1"/>
-<text x="345.00" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
-<line x1="548.85" y1="390.00" x2="548.85" y2="395.00" stroke="black" stroke-width="1"/>
-<text x="548.85" y="410.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">1</text>
-<line x1="75.00" y1="350.77" x2="80.00" y2="350.77" stroke="black" stroke-width="1"/>
-<text x="72.00" y="354.77" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">-1</text>
-<line x1="75.00" y1="220.00" x2="80.00" y2="220.00" stroke="black" stroke-width="1"/>
-<text x="72.00" y="224.00" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">0</text>
-<line x1="75.00" y1="89.23" x2="80.00" y2="89.23" stroke="black" stroke-width="1"/>
-<text x="72.00" y="93.23" text-anchor="end" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif">1</text>
 <g clip-path="url(#plotarea)">
-<circle cx="548.85" cy="220.00" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="489.14" cy="127.53" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="345.00" cy="89.23" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="200.86" cy="127.53" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="141.15" cy="220.00" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="200.86" cy="312.47" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="345.00" cy="350.77" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="489.14" cy="312.47" r="4.80" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<line x1="548.85" y1="220.00" x2="489.14" y2="127.53" stroke="gray" stroke-width="1.00"/>
-<line x1="548.85" y1="220.00" x2="345.00" y2="350.77" stroke="gray" stroke-width="1.00"/>
-<line x1="548.85" y1="220.00" x2="489.14" y2="312.47" stroke="gray" stroke-width="1.00"/>
-<line x1="548.85" y1="220.00" x2="345.00" y2="89.23" stroke="gray" stroke-width="1.00"/>
-<line x1="489.14" y1="127.53" x2="345.00" y2="89.23" stroke="gray" stroke-width="1.00"/>
-<line x1="489.14" y1="127.53" x2="345.00" y2="350.77" stroke="gray" stroke-width="1.00"/>
-<line x1="345.00" y1="89.23" x2="200.86" y2="127.53" stroke="gray" stroke-width="1.00"/>
-<line x1="200.86" y1="127.53" x2="141.15" y2="220.00" stroke="gray" stroke-width="1.00"/>
-<line x1="200.86" y1="127.53" x2="489.14" y2="312.47" stroke="gray" stroke-width="1.00"/>
-<line x1="141.15" y1="220.00" x2="200.86" y2="312.47" stroke="gray" stroke-width="1.00"/>
-<line x1="200.86" y1="312.47" x2="489.14" y2="312.47" stroke="gray" stroke-width="1.00"/>
-<line x1="345.00" y1="350.77" x2="489.14" y2="312.47" stroke="gray" stroke-width="1.00"/>
-<circle cx="548.85" cy="220.00" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="489.14" cy="127.53" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="345.00" cy="89.23" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="200.86" cy="127.53" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="141.15" cy="220.00" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="200.86" cy="312.47" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="345.00" cy="350.77" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<circle cx="489.14" cy="312.47" r="3.00" fill="none" stroke="steelblue" stroke-width="1.2"/>
-<text x="579.42" y="220.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taipei</text>
-<text x="510.76" y="113.66" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taoyuan</text>
-<text x="345.00" y="69.62" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Hsinchu</text>
-<text x="179.24" y="113.66" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taichung</text>
-<text x="110.58" y="220.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Tainan</text>
-<text x="179.24" y="326.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Kaohsiung</text>
-<text x="345.00" y="370.38" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Yilan</text>
-<text x="510.76" y="326.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Hualien</text>
+<line x1="576.71" y1="146.53" x2="459.53" y2="71.36" stroke="gray60" stroke-width="1.20"/>
+<text x="506.88" y="116.15" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">40</text>
+<line x1="582.73" y1="165.94" x2="453.51" y2="366.07" stroke="gray60" stroke-width="1.20"/>
+<text x="532.81" y="269.91" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">60</text>
+<line x1="589.83" y1="166.84" x2="589.83" y2="273.16" stroke="gray60" stroke-width="1.20"/>
+<text x="605.73" y="220.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">170</text>
+<line x1="572.69" y1="150.39" x2="260.73" y2="67.49" stroke="gray60" stroke-width="1.20"/>
+<text x="410.62" y="118.37" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">75</text>
+<line x1="427.86" y1="62.94" x2="262.14" y2="62.94" stroke="gray60" stroke-width="1.20"/>
+<text x="345.00" y="73.14" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">40</text>
+<line x1="446.41" y1="74.84" x2="446.41" y2="365.16" stroke="gray60" stroke-width="1.20"/>
+<text x="462.31" y="220.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">85</text>
+<line x1="230.47" y1="71.36" x2="113.29" y2="146.53" stroke="gray60" stroke-width="1.20"/>
+<text x="183.12" y="116.15" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">80</text>
+<line x1="100.17" y1="166.84" x2="100.17" y2="273.16" stroke="gray60" stroke-width="1.20"/>
+<text x="116.07" y="220.00" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">140</text>
+<line x1="117.31" y1="159.50" x2="572.69" y2="280.50" stroke="gray60" stroke-width="1.20"/>
+<text x="351.08" y="210.58" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">180</text>
+<line x1="113.29" y1="293.47" x2="230.47" y2="368.64" stroke="gray60" stroke-width="1.20"/>
+<text x="183.12" y="323.85" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">50</text>
+<line x1="260.73" y1="372.51" x2="572.69" y2="289.61" stroke="gray60" stroke-width="1.20"/>
+<text x="410.62" y="321.63" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">220</text>
+<line x1="459.53" y1="368.64" x2="576.71" y2="293.47" stroke="gray60" stroke-width="1.20"/>
+<text x="506.88" y="323.85" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="darkred">90</text>
+<circle cx="589.83" cy="154.94" r="4.20" fill="steelblue"/>
+<text x="603.08" y="141.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taipei</text>
+<circle cx="446.41" cy="62.94" r="4.20" fill="steelblue"/>
+<text x="459.66" y="49.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taoyuan</text>
+<circle cx="243.59" cy="62.94" r="4.20" fill="steelblue"/>
+<text x="256.84" y="49.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Hsinchu</text>
+<circle cx="100.17" cy="154.94" r="4.20" fill="steelblue"/>
+<text x="113.42" y="141.34" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Taichung</text>
+<circle cx="100.17" cy="285.06" r="4.20" fill="steelblue"/>
+<text x="113.42" y="271.46" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Tainan</text>
+<circle cx="243.59" cy="377.06" r="4.20" fill="steelblue"/>
+<text x="256.84" y="363.46" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Kaohsiung</text>
+<circle cx="446.41" cy="377.06" r="4.20" fill="steelblue"/>
+<text x="459.66" y="363.46" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Yilan</text>
+<circle cx="589.83" cy="285.06" r="4.20" fill="steelblue"/>
+<text x="603.08" y="271.46" text-anchor="middle" font-size="12" font-family="'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','Heiti TC','Noto Sans TC',sans-serif" fill="black">Hualien</text>
 </g>
 </svg>
