@@ -344,6 +344,4 @@ lean_exe graphdrawdemo where
 
 
 
-lean_lib CTL where srcDir := "sci/ct/ctl"
 
-lean_lib PL where srcDir := "sci/ct/pl"

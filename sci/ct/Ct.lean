@@ -5,5 +5,8 @@ import Ct.Mu
 import Ct.Automata
 import Ct.Regex
 import Ct.Halting
+import Ct.ModelChecking
+import Ct.Stlc
+import Ct.Temporal
 import Ct.Lambda
 import Ct.NPHard

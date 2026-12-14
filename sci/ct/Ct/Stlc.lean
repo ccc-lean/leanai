@@ -1,4 +1,11 @@
 /-!
+# Stlc — 簡單型別 λ 演算：語法、小步語意、型別安全
+-/
+
+namespace Ct
+
+namespace Stlc
+/-!
 # 簡單型別 λ 演算（STLC）：語法、小步語意、型別安全
 
 - 語法：de Bruijn 索引；型別為單位型別與函式型別
@@ -10,7 +17,6 @@
   - `infer_sound` / `infer_complete`：型別推演演算法的健全性與完備性
 -/
 
-namespace PL
 
 inductive Ty where
   | unit
@@ -267,4 +273,7 @@ theorem idU_app_steps : Step (.app idU .unit) (.unit) :=
 theorem idU_typed : HasTy [] idU (.arr .unit .unit) :=
   HasTy.lam (HasTy.var rfl)
 
-end PL
+
+end Stlc
+
+end Ct

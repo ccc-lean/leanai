@@ -1,10 +1,10 @@
-import PL
+import Ct.Stlc
+
 
 /-!
 # 測試與公理檢查
 -/
 
-namespace PL
 
 -- 型別推演（infer）在具體項上的結果
 #guard infer [] idU == some (Ty.arr Ty.unit Ty.unit)
@@ -35,7 +35,8 @@ example : HasTy [] (Tm.app (Tm.lam Ty.unit (Tm.var 0)) Tm.unit) Ty.unit :=
 #print axioms safety_of_invariant
 #print axioms mutex_safe
 
-end PL
 
 def main : IO Unit := do
   IO.println "PL 檢驗完成（#guard 已在載入時執行，無輸出即通過）"
+
+end Ct.Stlc

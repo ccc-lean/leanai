@@ -1,4 +1,11 @@
 /-!
+# Temporal — 狀態轉移系統與線性時間邏輯（LTL）
+-/
+
+namespace Ct
+
+namespace Temporal
+/-!
 # 狀態轉移系統與線性時序邏輯（LTL）
 
 - `Kripke S`：初始狀態述詞與轉移關係
@@ -9,7 +16,6 @@
 - `mutex_safe`：兩個行程的互斥協定滿足安全性
 -/
 
-namespace PL
 
 structure Kripke (S : Type) where
   init : S → Prop
@@ -152,4 +158,7 @@ theorem mutex_safe (tr : Nat → MState) (hpath : IsPath mutex tr) (h0 : mutex.i
   simp only [Nat.zero_add]
   exact (key j).1
 
-end PL
+
+end Temporal
+
+end Ct
