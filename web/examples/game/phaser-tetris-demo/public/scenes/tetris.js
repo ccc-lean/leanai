@@ -1,3 +1,5 @@
+import * as Phaser from 'phaser';
+
 // 俄羅斯方塊：遊戲邏輯 100% 在前端（本場景）。後端只收 game over 的分數、
 // 廣播共享排行榜。
 const COLS = 10, ROWS = 20, CELL = 24;
