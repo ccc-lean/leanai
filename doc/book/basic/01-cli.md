@@ -1,6 +1,6 @@
 # 用 leanrepl 學 Lean 基礎語法
 
-- **前置**：已建置 leanai（見 [00-getting-started](../tutorial/00-getting-started.md)）
+- **前置**：已建置 leanai（見 [00-getting-started](../../tutorial/00-getting-started.md)）
 - **學完能做什麼**：在交談式環境中即時定義函數、寫迴圈與遞迴、自訂型別、
   呼叫與組合函數——所有片段都可直接貼進 REPL 執行
 
@@ -320,8 +320,8 @@ Ct.SAT : Ct.NPProblem Ct.CNF (Array Bool)
 
 - 繼續本書：[02-types.md](02-types.md)——型別系統（第 2 章起改用
   `lake env lean` 執行完整程式檔，見 [code/](code/)）
-- 系列教學：[00 入門](../tutorial/00-getting-started.md) →
-  [01 Tensor](../tutorial/01-tensor.md) → [02 DataFrame](../tutorial/02-dataframe.md)
+- 系列教學：[00 入門](../../tutorial/00-getting-started.md) →
+  [01 Tensor](../../tutorial/01-tensor.md) → [02 DataFrame](../../tutorial/02-dataframe.md)
 - 在 REPL 中 `:import` 任何 `lake build` 過的模組，用 `#check` 探索 API
 - Cli 框架本身（選項解析、REPL）的原始碼在 `util/cli/`，
   REPL 實作見 `util/cli/Cli/Repl.lean` 與 `util/cli/Cli/LeanRepl.lean`

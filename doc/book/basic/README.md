@@ -100,11 +100,11 @@ lake exe colabdemo --port 8502 --file doc/book/notebook/02-types.ipynb
 - **命令式與函式並重**：do/for/while 與遞迴/map/foldl 並行教學
 - **證明是常態**：最後一章不是「附加品」，而是 Lean 的本質
 - **與 leanai 銜接**：學完語言，第 12 章無縫接上 leanai 各模組與
-  [doc/tutorial/](../tutorial/) 實戰系列
+  [doc/tutorial/](../../tutorial/) 實戰系列
 
 ## 前置需求
 
-- 已建置 leanai（見 [入門教學](../tutorial/00-getting-started.md)）
+- 已建置 leanai（見 [入門教學](../../tutorial/00-getting-started.md)）
 - 終端機基本操作
 
 ## 授權與回饋
