@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>three.js 共享場景</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.171.0"
+  }
+}
+</script>
+</head>
+<body>
+<h1>three.js 共享場景（模式 B：全員廣播）</h1>
+<div class="panel">
+  <div id="game"></div>
+  <div class="stat" id="stat">連線中…</div>
+  <p class="hint">方向鍵／WASD 移動你的立方體；開兩個分頁互見。渲染與邏輯全在此頁的 JS（three.js ES module），後端只轉發。</p>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>

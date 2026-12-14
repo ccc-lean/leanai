@@ -109,7 +109,7 @@ web/
 |---|---|---|---|
 | V3 | `Game.Relay`（封套/RelayServer/房主/單播廣播/上限）+ 退役 v1 權威碼 ✅ | M | `GameCheck`：路由/房主轉移/斷線清理/上限；**瀏覽器手動**：兩分頁互見 |
 | V4 | `Game.Page` + phaser-demo（2D，模式 B）：移動同步、遠端玩家插值 ✅ | M | `GameCheck` 頁面組裝；Mac 瀏覽器：兩分頁各控一角、位移平滑 |
-| V5 | three-demo（3D，模式 B）：共享場景、遠端物件插值、OrbitControls | M | 同上（3D 版） |
+| V5 | three-demo（3D，模式 B）：共享場景、遠端物件插值（OrbitControls 併入 V7 選配）✅ | M | 同上（3D 版） |
 | V6 | 完整小遊戲：Phaser 多人貪食蛇（模式 A，房主權威）+ 聊天 + 排行榜 | M | 房主斷線→房主轉移→遊戲續行；分數入榜 |
 | V7 | （選配）Vite/node 打包路線 + 部署腳本 + 三.js 效能基準 | S | `npm run build` 產物由 `Web.Static` 服務 |
 
@@ -139,6 +139,16 @@ web/
 - 驗證：頁面/main.js/scene/css 200、無此檔 404；Python raw WS E2E：
   welcome(host/player 正確)、join/roster 廣播、relay 廣播與單播
   （from/payload 無誤）、斷線 → leave。**Mac 手動**：兩分頁互見與插值平滑度。
+
+### V5 交付註記（2026-12-14）✅
+
+- `web/examples/game/three-demo/public/`：index.html（importmap →
+  `esm.sh/three@0.171.0`）、main.js（ws 封套分派）、`world.js`
+  （場景/燈光/網格地板、本機立方體即時移動、10Hz relay 廣播、
+  遠端立方體位置+朝向 client-side 插值、leave 移除）、style.css。
+- `lake exe threedemo [port] [nobrowser]`。
+- 驗證：頁面/main.js/world.js 200；Python raw WS E2E：welcome、relay
+  （from/payload 無誤）。**Mac 手動**：3D 畫面與插值。
 
 ## 決策點
 
