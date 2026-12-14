@@ -71,10 +71,7 @@ engine.onMoveApplied = (move, tag) => {
   }
 };
 
-engine.onIdle = () => {
-  const next = pending.shift();
-  if (next) engine.play(next, 220, 'remote');
-};
+
 
 function applySync(payload) {
   engine.cancel();
@@ -106,6 +103,7 @@ ws.onmessage = (e) => {
     // 新成員加入且我是房主 → 送整數狀態同步
     if (net.isHost()) net.send({ t: 'relay', payload: { sync: { n, cs: state.serialize() } } });
   } else if (m.t === 'relay') {
+    if (m.from === net.id) return;   // 自己的回聲：本地已套用，跳過
     const p = m.payload || {};
     if (p.mv) playRemote({ axis: p.mv.a, layer: p.mv.l, turns: p.mv.t });
     else if (p.scr) for (const mv of p.scr) playRemote(mv);
@@ -151,6 +149,8 @@ function tick(now) {
   const dt = Math.min(now - last, 50);
   last = now;
   engine.update(dt);
+  // 佇列抽送：引擎閒置時播放下一個遠端/打亂轉動
+  if (!engine.isBusy && pending.length) engine.play(pending.shift(), 220, 'remote');
   orbit.update();
   renderer.render(scene, camera);
 }
