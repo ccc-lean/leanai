@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>Phaser 多人走位</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "phaser": "https://esm.sh/phaser@3.90.0"
+  }
+}
+</script>
+</head>
+<body>
+<h1>Phaser 多人走位（模式 B：全員廣播）</h1>
+<div class="panel">
+  <div id="game"></div>
+  <div class="stat" id="stat">連線中…</div>
+  <p class="hint">方向鍵／WASD 移動；開兩個分頁互見。遊戲邏輯全在此頁的 JS，後端只轉發。</p>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>
