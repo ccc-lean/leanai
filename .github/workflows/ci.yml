@@ -48,12 +48,12 @@ jobs:
         run: lake build
 
       - name: tensor Demo
-        run: lake env lean --run tensor/Demo.lean
+        run: lake env lean --run sci/tensor/examples/Demo.lean
 
       - name: lib 示範（亂數、ZIP、複數）
         run: |
-          lake env lean --run lib/RngDemo.lean
-          lake env lean --run lib/ZipDemo.lean
+          lake env lean --run util/lib/examples/RngDemo.lean
+          lake env lean --run util/lib/examples/ZipDemo.lean
           lake env lean lib/ComplexDemo.lean
 
       - name: world Demo
@@ -68,12 +68,12 @@ jobs:
       - name: nn 模型檔（.pt）測試與 PyTorch 互通
         run: |
           pip3 install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          lake env lean --run nn/tests/Check.lean
-          python3 nn/tests/pt_cross.py
-          lake env lean --run nn/tests/LoadTorch.lean
+          lake env lean --run ai/nn/tests/Check.lean
+          python3 ai/nn/tests/pt_cross.py
+          lake env lean --run ai/nn/tests/LoadTorch.lean
 
       - name: ml 測試（40 項結構性檢查）
-        run: lake env lean --run ml/tests/Check.lean
+        run: lake env lean --run ai/ml/tests/Check.lean
 
       # world 的動畫執行檔連結 leanweb 的 TLS 後端（GitHub runner 內建 cargo）
       - name: 建置 leanweb TLS 後端（Rust）
@@ -82,7 +82,7 @@ jobs:
       - name: agent 套件（離線測試 + CLI 冒煙）
         run: |
           lake build agent
-          lake env lean --run agent/tests/Check.lean
+          lake env lean --run ai/agent/tests/Check.lean
           lake exe agent --help
 
       - name: db 套件（Rust/sqlx 後端建置 + 測試）
@@ -102,7 +102,7 @@ jobs:
           kill %1 %2
 
       - name: rplot 測試
-        run: lake env lean --run rplot/tests/Check.lean
+        run: lake env lean --run sci/rplot/tests/Check.lean
 
       - name: rstat 測試（與 SciPy 參考值比對）
         run: |
