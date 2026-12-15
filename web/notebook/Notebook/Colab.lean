@@ -750,7 +750,7 @@ private def renderCell (c : ColabCell) : String :=
 
 /-- 整頁 HTML（KaTeX 經 CDN，離線時顯示原始 TeX）。 -/
 def renderColabPage (doc : ColabDoc) (path : String) (msg : String := "")
-    (kernelStatus : String := "") : String :=
+    (kernelStatus : String := "") (browseBase : Option String := none) : String :=
   let msgHtml := if msg.isEmpty then ""
     else "<div class=\"msg\">" ++ escapeHtml msg ++ "</div>"
   "<!DOCTYPE html>\n<html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">" ++
@@ -762,6 +762,9 @@ def renderColabPage (doc : ColabDoc) (path : String) (msg : String := "")
   s!"<style>{colabCss}</style></head><body><div class=\"nb-wrap\">" ++
   "<form method=\"post\" action=\"/\">" ++
   "<div class=\"nb-toolbar\"><strong>leanai colab</strong>" ++
+  (if browseBase.isSome then
+    "<a class=\"nb-btn\" href=\"/browse\" style=\"text-decoration:none\">目錄</a>"
+  else "") ++
   "<button name=\"action\" value=\"runall\">▶▶ 全部執行</button>" ++
   "<button name=\"action\" value=\"addcode:0\" class=\"ghost\">+ Code</button>" ++
   "<button name=\"action\" value=\"addmd:0\" class=\"ghost\">+ Markdown</button>" ++
@@ -846,19 +849,78 @@ def runAllKernel (session : KernelSession) (doc : ColabDoc)
 
 /-- 啟動 colab 伺服器（只綁 127.0.0.1 由 web 層預設；本機單人）。
     `root` 為 leanai 根目錄，cell 執行與相對路徑存檔以此為準。 -/
+private def urlEncode (s : String) : String := Id.run do
+  let safe (c : Char) : Bool := c.isAlpha || c.isDigit || "._-~/".contains c
+  let mut out := ""
+  for b in s.toUTF8 do
+    if b < 0x80 && safe (Char.ofNat b.toNat) then
+      out := out.push (Char.ofNat b.toNat)
+    else
+      let hex := String.mk (Nat.toDigits 16 b.toNat)
+      out := out ++ "%" ++ (if hex.length < 2 then "0" else "") ++ hex
+  return out
+
+/-- 目錄瀏覽頁：列出子目錄與 `.ipynb`，點擊即開啟。`dir` 必須在 `base` 之下。 -/
+private def renderBrowsePage (base : String) (dir : String) (msg : String := "") :
+    IO String := do
+  let fp : System.FilePath := ⟨dir⟩
+  let entries : Array IO.FS.DirEntry :=
+    match ← fp.readDir.toBaseIO with
+    | .ok es => es
+    | .error _ => #[]
+  let mut rows := #[]
+  -- 上一層（不到 base 為止）
+  if dir != base then
+    let parent := (⟨dir⟩ : System.FilePath).parent.getD ⟨base⟩
+    rows := rows.push s!"<tr><td>📁</td><td><a href=\"/browse?dir={urlEncode parent.toString}\">..</a></td><td></td></tr>"
+  for e in entries.qsort fun a b => a.fileName < b.fileName do
+    let p := fp / e.fileName
+    unless ← p.pathExists do continue
+    if (← p.metadata).type == .dir then
+      rows := rows.push s!"<tr><td>📁</td><td><a href=\"/browse?dir={urlEncode p.toString}\">{escapeHtml e.fileName}/</a></td><td></td></tr>"
+    else if e.fileName.endsWith ".ipynb" then
+      rows := rows.push s!"<tr><td>📓</td><td><a href=\"/open?path={urlEncode p.toString}\">{escapeHtml e.fileName}</a></td><td></td></tr>"
+  let msgHtml := if msg.isEmpty then ""
+    else "<div class=\"msg\">" ++ escapeHtml msg ++ "</div>"
+  let browseCss : String :=
+    ".dirlist{border-collapse:collapse;width:100%;max-width:56rem;margin:1rem auto}" ++
+    ".dirlist td{padding:.4rem .6rem;border-bottom:1px solid var(--border)}" ++
+    ".dirlist a{color:var(--accent);text-decoration:none}" ++
+    ".dirwrap{max-width:56rem;margin:1rem auto}" ++
+    ".crumb{color:var(--muted);font-size:.85rem;word-break:break-all}"
+  return "<!DOCTYPE html>\n<html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">" ++
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" ++
+    "<title>leanai colab — 目錄</title>" ++
+    ("<style>" ++ colabCss ++ browseCss ++ "</style>") ++
+    "</head><body><div class=\"dirwrap\"><strong>leanai colab</strong> " ++
+    "<span class=\"crumb\">" ++ escapeHtml dir ++ "</span>" ++ msgHtml ++ "</div>" ++
+    "<table class=\"dirlist\"><tbody>" ++ String.intercalate "\n" rows.toList ++
+    "</tbody></table></body></html>"
+
 def serveColab (port : Nat) (root : String := ".")
-    (initial : ColabDoc := ColabDoc.demo) (path : String := "") :
-    IO Unit := do
-  let state ← IO.mkRef (initial, path)
+    (initial : ColabDoc := ColabDoc.demo) (path : String := "")
+    (browse : Option String := none) : IO Unit := do
+  -- browse = Some base：一開始顯示目錄瀏覽頁，點選 .ipynb 才載入（base 限制在哪些目錄可逛）
+  let initialOpt : Option ColabDoc := if browse.isSome then none else some initial
+  let state ← IO.mkRef (initialOpt, path)
+  let browseDir ← IO.mkRef browse
   let session ← KernelSession.create root
+  let inBase (base : String) (p : String) : Bool :=
+    p == base || p.startsWith (if base.endsWith "/" then base else base ++ "/")
   let page (msg : String := "") : IO Web.Response := do
     let (doc, p) ← state.get
-    return Web.Response.html
-      (renderColabPage doc p msg (← session.status))
+    match doc with
+    | some d =>
+      return Web.Response.html (renderColabPage d p msg (← session.status) (← browseDir.get))
+    | none =>
+      let base := (← browseDir.get).getD "."
+      return Web.Response.html (← renderBrowsePage base base msg)
   let postHandler : Web.Handler := fun ctx => do
     let form := ctx.req.formParams
     let (doc0, path0) ← state.get
-    let doc := syncSources doc0 form
+    let doc := match doc0 with
+      | some d => syncSources d form
+      | none => ColabDoc.demo
     let path := (form.find? (·.1 == "path")).map (·.2) |>.getD path0
     let action := (form.find? (·.1 == "action")).map (·.2) |>.getD ""
     let parts := action.splitOn ":"
@@ -869,63 +931,93 @@ def serveColab (port : Nat) (root : String := ".")
     match verb with
     | "run" =>
       let (doc', msg) ← runCellKernel session doc (idxOf doc argId) root
-      state.set (doc', path); page msg
+      state.set (some doc', path); page msg
     | "runall" =>
       let (doc', msg) ← runAllKernel session doc root
-      state.set (doc', path); page msg
+      state.set (some doc', path); page msg
     | "restart" =>
       match ← session.restart (docImports doc) with
       | .ok () =>
-        state.set (doc, path); page "kernel 已重啟，狀態清空"
+        state.set (some doc, path); page "kernel 已重啟，狀態清空"
       | .error e =>
-        state.set (doc, path)
+        state.set (some doc, path)
         page s!"kernel 重啟失敗（{e}）；執行時將退回 prefix-rerun"
     | "interrupt" =>
       session.interrupt
-      state.set (doc, path)
+      state.set (some doc, path)
       page "已中斷 kernel；下次執行將自動重啟並重播已執行 cell 恢復狀態"
     | "addcode" =>
-      state.set (doc.addAfter (if argId == 0 then none else some argId) .code, path)
+      state.set (some (doc.addAfter (if argId == 0 then none else some argId) .code), path)
       page
     | "addmd" =>
-      state.set (doc.addAfter (if argId == 0 then none else some argId) .markdown, path)
+      state.set (some (doc.addAfter (if argId == 0 then none else some argId) .markdown), path)
       page
-    | "del" => state.set (doc.delete argId, path); page
-    | "up" => state.set (doc.move argId (-1), path); page
-    | "down" => state.set (doc.move argId 1, path); page
-    | "clear" => state.set (doc.clearOutputs, path); page
-    | "preview" => state.set (doc, path); page
+    | "del" => state.set (some (doc.delete argId), path); page
+    | "up" => state.set (some (doc.move argId (-1)), path); page
+    | "down" => state.set (some (doc.move argId 1), path); page
+    | "clear" => state.set (some (doc.clearOutputs), path); page
+    | "preview" => state.set (some doc, path); page
     | "save" =>
       if path.isEmpty then
-        state.set (doc, path); page "請先填檔案路徑再儲存"
+        state.set (some doc, path); page "請先填檔案路徑再儲存"
       else
         try
           IO.FS.writeFile path (exportIpynb doc)
-          state.set (doc, path); page s!"已儲存到 {path}"
+          state.set (some doc, path); page s!"已儲存到 {path}"
         catch e =>
-          state.set (doc, path); page s!"儲存失敗：{e}"
+          state.set (some doc, path); page s!"儲存失敗：{e}"
     | "open" =>
       try
         let content ← IO.FS.readFile path
         match importIpynb content with
-        | .ok doc' => state.set (doc', path); page s!"已開啟 {path}"
-        | .error e => state.set (doc, path); page s!"解析失敗：{e}"
+        | .ok doc' => state.set (some doc', path); page s!"已開啟 {path}"
+        | .error e => state.set (some doc, path); page s!"解析失敗：{e}"
       catch e =>
-        state.set (doc, path); page s!"開啟失敗：{e}"
+        state.set (some doc, path); page s!"開啟失敗：{e}"
     | "import" =>
       let data := (form.find? (·.1 == "import_data")).map (·.2) |>.getD ""
       let name := (form.find? (·.1 == "import_name")).map (·.2) |>.getD ""
       match importIpynb data with
-      | .ok doc' => state.set (doc', name); page s!"已匯入 {name}"
-      | .error e => state.set (doc, path); page s!"匯入解析失敗：{e}"
-    | _ => state.set (doc, path); page
+      | .ok doc' => state.set (some doc', name); page s!"已匯入 {name}"
+      | .error e => state.set (some doc, path); page s!"匯入解析失敗：{e}"
+    | _ => state.set (some doc, path); page
   -- 路由走 Web.Framework 門面（roadmap8 #8 的第一個使用者）
   let webApp := (Web.Framework.new "leanai colab" "1.0.0")
     |>.get "/" (fun _ => page)
     |>.post "/" postHandler
+    |>.get "/browse" (fun ctx => do
+        let base? ← browseDir.get
+        let some base := base? | page
+        let dir := match ctx.req.queryParam? "dir" with
+          | some d => d
+          | none => base
+        -- 只允許瀏覽起點目錄之下（normalize 掉 ..）
+        if inBase base (System.FilePath.normalize ⟨dir⟩).toString then
+          return Web.Response.html (← renderBrowsePage base (System.FilePath.normalize ⟨dir⟩).toString)
+        else page s!"只能瀏覽 {base} 之下")
+    |>.get "/open" (fun ctx => do
+        let base? ← browseDir.get
+        let some base := base? | page
+        match ctx.req.queryParam? "path" with
+        | some p =>
+          let p := (System.FilePath.normalize ⟨p⟩).toString
+          if !(inBase base p) then
+            page s!"只能開啟 {base} 之下的檔案"
+          else do
+            try
+              let content ← IO.FS.readFile p
+              match importIpynb content with
+              | .ok doc' => state.set (some doc', p); page s!"已開啟 {p}"
+              | .error e => page s!"解析失敗：{e}"
+            catch e =>
+              page s!"開啟失敗：{e}"
+        | none => page)
     |>.get "/export.ipynb" (fun _ => do
         let (doc, _) ← state.get
-        return (Web.Response.bytes (exportIpynb doc).toUTF8
+        let data := match doc with
+          | some d => exportIpynb d
+          | none => exportIpynb ColabDoc.demo
+        return (Web.Response.bytes data.toUTF8
           "application/x-ipynb+json")
           |>.withHeader "content-disposition"
             "attachment; filename=\"notebook.ipynb\"")

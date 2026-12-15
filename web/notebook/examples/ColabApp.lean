@@ -4,7 +4,7 @@ import Cli
 /-! # ColabApp：Colab 式 literate notebook 入口
 
 任何目錄都能執行（colabapp 已裝進 PATH 時）：
-`colabapp --port 8502 --file /path/to/book.ipynb`
+`colabapp /path/to/book.ipynb`、`colabapp /path/to/book/`（目錄 → 瀏覽）
 瀏覽器開 http://127.0.0.1:8502/
 
 Markdown（含 TeX）與 Lean code cell 混寫、逐 cell 執行、
@@ -45,7 +45,7 @@ def spec : Cli.Command where
     { name := "port", type := .int, default := some "8502",
       help := "監聽 port（127.0.0.1）" },
     { name := "file", type := .string,
-      help := "開啟的 .ipynb 檔（省略則用內建範例；相對路徑以當前目錄為準）" },
+      help := "開啟的 .ipynb 檔或目錄（目錄 = 瀏覽模式，點選 .ipynb 載入；省略則用內建範例）" },
     { name := "root", type := .string,
       help := "leanai 根目錄（cell 執行的工作目錄；省略則自動偵測：LEANAI_ROOT > ~/.rupm/lean-src 最新的 leanai-* > 當前目錄）" }]
 
@@ -56,15 +56,21 @@ def main (args : List String) : IO UInt32 :=
     IO.eprintln s!"\x1b[2mroot：{root}\x1b[0m"
     match p.getString? "file" with
     | some file =>
-      try
-        let content ← IO.FS.readFile file
-        match importIpynb content with
-        | .ok doc => serveColab port root doc file
-        | .error e =>
-          IO.eprintln s!"解析 {file} 失敗：{e}，改用內建範例"
+      -- 目錄 → 目錄瀏覽模式（點選 .ipynb 才載入）
+      if (← (⟨file⟩ : System.FilePath).metadata).type == .dir then
+        let base := (System.FilePath.normalize ⟨file⟩).toString
+        IO.eprintln s!"\x1b[2m瀏覽目錄：{base}（點選 .ipynb 開啟）\x1b[0m"
+        serveColab port root (browse := some base)
+      else
+        try
+          let content ← IO.FS.readFile file
+          match importIpynb content with
+          | .ok doc => serveColab port root doc file
+          | .error e =>
+            IO.eprintln s!"解析 {file} 失敗：{e}，改用內建範例"
+            serveColab port root ColabDoc.demo file
+        catch e =>
+          IO.eprintln s!"讀取 {file} 失敗：{e}，改用內建範例"
           serveColab port root ColabDoc.demo file
-      catch e =>
-        IO.eprintln s!"讀取 {file} 失敗：{e}，改用內建範例"
-        serveColab port root ColabDoc.demo file
     | none => serveColab port root
     return 0

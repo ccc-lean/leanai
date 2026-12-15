@@ -199,61 +199,67 @@ def serve (port : UInt16) (handler : Conn → IO Unit) (config : ServerConfig :=
   IO.println s!"[web] listening on {host}:{port} ({scheme})"
   IO.println s!"[web] config: {config.describe}"
   installStopHandler
-  -- accept 在專用執行緒中阻塞等待（不做 race 取消，避免「剛接受的連線被丟掉」）
+  -- acceptor 在專用執行緒中以 tryAccept 輪詢（收到停止信號即退出，process 才能跟著結束；
+  -- 不用阻塞的 accept.block，否則關閉後該執行緒卡在 accept，main 返回了 process 也不結束）
   let _acceptor ← IO.asTask (prio := .dedicated) do
     repeat
-      let client ← try server.accept.block catch e => do
+      if ← stopRequested then break
+      match ← server.tryAccept.toBaseIO with
+      | .error e =>
         IO.eprintln s!"[web] accept error: {e}"
         IO.sleep 50
-        continue
-      if ← stopRequested then
-        -- 排空期間：新連線立即得到 503（不讓它卡在 backlog 等逾時），然後繼續處理下一個
-        let c := Conn.plain client
-        unless config.tlsEnabled do
-          try
-            c.rawSend overloadedClose
-          catch _ =>
-            pure ()
-        c.close
-        continue
-      let newCount? ← active.atomically do
-        let n ← get
-        if n >= config.maxConnections then
-          pure none
-        else
-          set (n + 1)
-          pure (some (n + 1))
-      match newCount? with
-      | none =>
-        let c := Conn.plain client
-        unless config.tlsEnabled do
-          try
-            c.rawSend overloaded
-          catch _ =>
-            pure ()
-        c.close
-      | some n =>
-        notify n
-        let peerIp ←
-          match (← (client.getPeerName).toBaseIO) with
-          | .ok sa => pure (toString sa.ipAddr)
-          | .error _ => pure ""
-        let _ ← IO.asTask (prio := .dedicated) (do
-          try
-            let conn ←
-              if config.tlsEnabled then
-                Conn.startServerTls { (Conn.plain client) with peerAddr := peerIp } config.tlsCertFile config.tlsKeyFile config.idleTimeoutMs
-              else
-                pure { (Conn.plain client) with peerAddr := peerIp }
-            handler conn
-          catch e =>
-            IO.eprintln s!"[web] connection error: {e}"
-          let left ← active.atomically do
-            let n ← get
-            let n := if n == 0 then 0 else n - 1
-            set n
-            pure n
-          notify left)
+      | .ok none => IO.sleep 5
+      | .ok (some client) =>
+        if ← stopRequested then
+          -- 排空期間：新連線立即得到 503（不讓它卡在 backlog 等逾時），然後繼續處理下一個
+          let c := Conn.plain client
+          unless config.tlsEnabled do
+            try
+              c.rawSend overloadedClose
+            catch _ =>
+              pure ()
+          c.close
+          continue
+        let newCount? ← active.atomically do
+          let n ← get
+          if n >= config.maxConnections then
+            pure none
+          else
+            set (n + 1)
+            pure (some (n + 1))
+        match newCount? with
+        | none =>
+          let c := Conn.plain client
+          unless config.tlsEnabled do
+            try
+              c.rawSend overloaded
+            catch _ =>
+              pure ()
+          c.close
+        | some n =>
+          notify n
+          let peerIp ←
+            match (← (client.getPeerName).toBaseIO) with
+            | .ok sa => pure (toString sa.ipAddr)
+            | .error _ => pure ""
+          let _ ← IO.asTask (prio := .dedicated) (do
+            try
+              let conn ←
+                if config.tlsEnabled then
+                  Conn.startServerTls { (Conn.plain client) with peerAddr := peerIp } config.tlsCertFile config.tlsKeyFile config.idleTimeoutMs
+                else
+                  pure { (Conn.plain client) with peerAddr := peerIp }
+              handler conn
+            catch e =>
+              IO.eprintln s!"[web] connection error: {e}"
+            let left ← active.atomically do
+              let n ← get
+              let n := if n == 0 then 0 else n - 1
+              set n
+              pure n
+            notify left)
+    -- 收尾：關閉監聽 socket（清掉 backlog 裡的連線）
+    try server.close catch _ => pure ()
   -- 主執行緒：等待停止信號
   repeat
     if ← stopRequested then break
@@ -269,6 +275,8 @@ def serve (port : UInt16) (handler : Conn → IO Unit) (config : ServerConfig :=
   let left ← active.atomically get
   IO.println s!"[web] stopped ({left} connection(s) abandoned)"
   notify 0
+  -- 關閉監聽 socket，讓 acceptor 的輪詢下次迭代就 break
+  try server.close catch _ => pure ()
 
 /-- 帶緩衝的串流讀取器：HTTP 與 WebSocket 共用，確保 pipeline 與升級後的殘留資料不會遺失。 -/
 structure Stream where
