@@ -84,7 +84,7 @@ CPU shim）——都收錄在本儲存庫中，按需建置。其餘部分（含
 | `web/notebook/` | Streamlit 風格資料應用：widget 變更即重跑腳本，滑桿／選單／metric／DataFrame 表格／rplot 圖都在瀏覽器（`notebookdemo`） | Streamlit | [教學第 18 章](doc/tutorial/18-notebook.md) |
 | `sci/anim/` | 數學動畫：mobject、create/write/fade/morph/indicate、緩動、時間軸；動畫 SVG（SMIL）+ ffmpeg mp4 | manim | [教學第 19 章](doc/tutorial/19-anim.md) |
 | `sci/sym/` | 符號數學（運算式、微積分、Gröbner 基、LaTeX 輸出）+ DE/GR/NM/QM 子函式庫 | sympy（精簡版） | [`sci/sym/README.md`](sci/sym/README.md) |
-| `sci/ct/` | 可計算性：有限狀態機、文法、lambda calculus、圖靈機 | — | [`sci/ct/README.md`](sci/ct/README.md) |
+| `sci/ct/` | 可計算性與型別理論：有限狀態機、文法、圖靈機、μ-遞迴、Church encoding、帶機器檢驗型別安全證明的型別 λ 演算（STLC、System F）、LTL／CTL 模型檢查 | — | [`sci/ct/README.md`](sci/ct/README.md) |
 | `util/tex/` | TeX 排版輔助 | — | [`util/tex/README.md`](util/tex/README.md) |
 
 AI 程式與權重集中在 `ai/`（nn、irnn、ml、expert、pexpert、agent、game、mc、ppo、lm、llm、`weights/`）；資料程式在 `util/data/`（資料檔在 `data/`）。十三項擴充路線圖 [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md)（DataFrame → 形狀型別 Tensor）已於 2026-12-12 全數完成；設計文件：[LLM 推論](doc/md/design8_llm_inference_muse.md)、[形狀型別 Tensor](doc/md/design11_shape_tensor_muse.md)。初學者教學（第 00–21 章 + 速查附錄）在 [`doc/tutorial/`](doc/tutorial/README.md)。
@@ -142,7 +142,7 @@ graph LR
 │   ├── graph/              # 圖演算法（networkx 風格）
 │   ├── anim/               # manim 風格數學動畫（SVG/mp4）
 │   ├── sym/                # 符號數學（+DE/GR/NM/QM）
-│   └── ct/                 # 可計算性（FSM、文法、lambda calculus、圖靈機）
+│   └── ct/                 # 可計算性 + 型別理論（FSM、圖靈機、型別 λ 演算、LTL/CTL）
 ├── util/                   # 通用函式庫與工具
 │   ├── lib/                # Rng、Zip、Zlib、Complex、DateTime、Path、Regex、Test（#test）
 │   ├── cli/                # Cli.Args + Cli.Rich（typer + rich）

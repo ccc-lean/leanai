@@ -1,7 +1,7 @@
-# PL.lean — 程式語言理論：STLC 型別安全與 LTL 驗證
+# Stlc.lean — 簡單型別 λ 演算：型別安全
 
-> 對應程式：[`PL/STLC.lean`](PL/STLC.lean)（簡單型別 λ 演算：型別安全）、
-> [`PL/Temporal.lean`](PL/Temporal.lean)（狀態轉移系統 + LTL）
+> 對應程式：[`Ct/Stlc.lean`](Stlc.lean)（簡單型別 λ 演算：型別安全與型別推演）。
+> 狀態轉移系統 + LTL 另見 [`Temporal.md`](Temporal.md)。
 
 ## 1. 理論背景：型別安全的形式化
 

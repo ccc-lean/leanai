@@ -78,7 +78,7 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `web/notebook/` | Two modes: Streamlit-style data apps (`notebookdemo`, script reruns on widget change) and Colab-style literate notebooks (`colabdemo`, Markdown/TeX/Lean cells, run per cell, export/import `.ipynb`) | Streamlit / Jupyter-Colab | [tutorial ch. 18](doc/tutorial/18-notebook.md) |
 | `sci/anim/` | Math animation: mobjects, create/write/fade/morph/indicate, easing, timeline; animated SVG (SMIL) + mp4 via ffmpeg | manim | [tutorial ch. 19](doc/tutorial/19-anim.md) |
 | `sci/sym/` | Symbolic math (expressions, calculus, Gröbner bases, LaTeX output) + DE/GR/NM/QM sub-libraries | sympy (compact) | [`sci/sym/README.md`](sci/sym/README.md) |
-| `sci/ct/` | Computability: finite-state machines, grammars, lambda calculus, Turing machines | — | [`sci/ct/README.md`](sci/ct/README.md) |
+| `sci/ct/` | Computability & type theory: finite-state machines, grammars, Turing machines, μ-recursion, Church encoding, typed λ-calculi with machine-checked type safety (STLC, System F), LTL/CTL model checking | — | [`sci/ct/README.md`](sci/ct/README.md) |
 | `util/tex/` | TeX typesetting helpers | — | [`util/tex/README.md`](util/tex/README.md) |
 
 AI code and weights are concentrated under `ai/` (nn, irnn, ml, expert, pexpert, agent, game, mc, ppo, lm, llm, `weights/`); data code in `util/data/` (assets in `data/`). The 13-item expansion roadmap [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md) (DataFrame → shape-typed Tensor) was completed on 2026-12-12; design docs: [LLM inference](doc/md/design8_llm_inference_muse.md), [shape-typed Tensor](doc/md/design11_shape_tensor_muse.md). A beginner tutorial (chapters 00–21 + cheat sheet) lives in [`doc/tutorial/`](doc/tutorial/README.md).
@@ -127,7 +127,7 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 │   ├── graph/              # graph algorithms (networkx-style)
 │   ├── anim/               # manim-style math animation (SVG/mp4)
 │   ├── sym/                # symbolic math (+DE/GR/NM/QM)
-│   └── ct/                 # computability (FSM, grammars, lambda calculus, Turing machines)
+│   └── ct/                 # computability + type theory (FSM, Turing machines, typed λ-calculi, LTL/CTL)
 ├── util/                   # general-purpose libraries & tools
 │   ├── lib/                # Rng, Zip, Zlib, Complex, DateTime, Path, Regex, Test (#test)
 │   ├── cli/                # Cli.Args + Cli.Rich (typer + rich)
