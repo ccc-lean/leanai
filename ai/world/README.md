@@ -12,7 +12,7 @@
 
 ```bash
 # from the repository root
-lake env lean ai/world/Demo.lean                        # text demo of the pure-Lean environments
+lake env lean ai/world/examples/Demo.lean                        # text demo of the pure-Lean environments
 lake exe world --episodes 5                          # random-policy simulation
 lake exe cartpole --mode ansi                        # watch a balancing policy in the terminal
 lake exe world_ppo --env CartPole-v1 --minutes 3     # train a PPO agent for 3 minutes
@@ -60,7 +60,7 @@ All executables in this directory follow the same rules:
 
 In `human` mode the page buttons send JSON commands over the WebSocket: `restart` starts a new episode, `pause` pauses or resumes, and `slow` and `fast` change the speed. Each connection gets its own environment, and the browser reconnects automatically after a disconnect.
 
-The `human` mode needs the TLS library, built once with `sh web/tls/build.sh` (requires Rust/cargo).
+The `human` mode needs the TLS library, built once with `sh web/framework/tls/build.sh` (requires Rust/cargo).
 
 ```bash
 lake exe cartpole --mode human                       # http://127.0.0.1:8766/

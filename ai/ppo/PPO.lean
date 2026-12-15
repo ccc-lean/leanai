@@ -8,21 +8,27 @@ import World.Gym
 
 /-! # PPO（Lean 版，仿 `115a/ml/reinforce/mujoco/mujoco_ppo.py`）
 
-以 IRNN 的自動微分實作 PPO，環境經 `World.Gym`（Python Gymnasium 橋接）取得，
+以 IRNN 的自動微分實作 PPO，環境經 `World.Gym` 取得（原生的 CartPole、FrozenLake，
+其餘經 Python Gymnasium 橋接）。同時支援離散與連續動作，訓練器依動作空間選擇路徑。
+
 對應參考程式的各部分：
 
-- `RunningNorm`：線上平均與變異數，正規化觀測值與獎勵尺度。
-- 策略-價值網路：兩個各 2 層（64、tanh）的 MLP，策略輸出平均動作，`logStd` 為可學習參數。
-- 取樣：高斯分布 `μ + σ·ε`；存入的 log 機率是未裁切的動作。
+- `RunningNorm`：線上平均與變異數，正規化觀測值與獎勵尺度（可用 `normObs = false` 關閉）。
+- 策略-價值網路：策略與價值各自是兩層隱藏層（預設寬 64、tanh）的 MLP。
+  - 連續動作：策略輸出平均動作 μ，`logStd` 為可學習參數；取樣 `μ + σ·ε`，存入的 log 機率是未裁切的動作。
+  - 離散動作：策略輸出 logits，以 `logSoftmax` 計算被選動作的 log 機率。
 - GAE（γ=0.99、λ=0.95）與回報；截斷（時間到）而非跌倒時以價值函數補上未來回報。
 - PPO 目標：裁切比率（ε=0.2）的策略損失 + 0.5 × 價值損失；梯度範數裁切為 0.5。
 - Adam（eps=1e-5），學習率隨時間線性衰減到 10%。
-- 時間預算（`--minutes`）、每分鐘自動存檔、`--resume` 接續訓練、`--play` 播放。
+- 時間預算（`--minutes`）、每分鐘自動存檔、`--resume` 接續訓練。
+- 評估與播放：離散取機率最高的動作，連續取平均動作；播放時每步顯示畫面。
+  對應的指令列在 `ai/ppo/examples/WorldPPOMain.lean`（`--mode train|eval|play`）。
 
 與參考程式的差異：
 - 只用 CPU（IRNN 的矩陣乘法在矩陣夠大時自動走 GPU 路徑，但這裡的網路很小）。
 - 沒有鏡頭跟隨（參考程式直接讀 MuJoCo 內部資料，橋接目前不提供）。
-- 存檔格式為 IRNN 自訂的二進位檔（`IRNPPO01`），不是 PyTorch `.pt`，兩者不互通。 -/
+- 存檔格式為 IRNN 自訂的二進位檔（`IRNPPO01`），不是 PyTorch `.pt`，兩者不互通。
+  預設路徑為 `ai/weights/<環境>_ppo.bin`。 -/
 
 namespace PPO
 open IR IRNN

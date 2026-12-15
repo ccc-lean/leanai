@@ -191,7 +191,7 @@ All commands run from the repository root.
 | ml machine-learning demo | `lake env lean --run ai/ml/Demo.lean` | seconds |
 | ml plotting (browser) | `lake env lean --run ai/ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
 | ml structural tests (40) | `lake env lean --run ai/ml/tests/Check.lean` | seconds |
-| world text-environment demo | `lake env lean ai/world/Demo.lean` | seconds |
+| world text-environment demo | `lake env lean ai/world/examples/Demo.lean` | seconds |
 | world random-policy simulation | `lake exe world --episodes 5` | seconds |
 | world browser animation | `sh web/framework/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | seconds |
 | db demo (SQLite in memory) | `sh util/db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | seconds |

@@ -198,7 +198,7 @@ lake build                        # 在儲存庫根目錄：建置所有函式�
 | ml 機器學習示範 | `lake env lean --run ai/ml/Demo.lean` | 數秒 |
 | ml 繪圖（瀏覽器） | `lake env lean --run ai/ml/PlotDemo.lean`（Ctrl-C 結束） | 數秒 |
 | ml 結構性測試（40 項） | `lake env lean --run ai/ml/tests/Check.lean` | 數秒 |
-| world 文字環境示範 | `lake env lean ai/world/Demo.lean` | 數秒 |
+| world 文字環境示範 | `lake env lean ai/world/examples/Demo.lean` | 數秒 |
 | world 隨機策略模擬 | `lake exe world --episodes 5` | 數秒 |
 | world 瀏覽器動畫 | `sh web/framework/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | 數秒 |
 | db 示範（記憶體 SQLite） | `sh util/db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | 數秒 |

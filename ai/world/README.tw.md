@@ -12,7 +12,7 @@
 
 ```bash
 # 在儲存庫根目錄執行
-lake env lean ai/world/Demo.lean                        # 純 Lean 環境的文字示範
+lake env lean ai/world/examples/Demo.lean                        # 純 Lean 環境的文字示範
 lake exe world --episodes 5                          # 隨機策略模擬
 lake exe cartpole --mode ansi                        # 在終端機看平衡策略
 lake exe world_ppo --env CartPole-v1 --minutes 3     # 訓練 PPO 代理人 3 分鐘
@@ -60,7 +60,7 @@ lake exe world_ppo --env CartPole-v1 --mode eval     # 評估已存檔的代理�
 
 `human` 模式下，頁面按鈕會透過 WebSocket 送出 JSON 指令：`restart` 重開回合、`pause` 暫停或繼續、`slow` 與 `fast` 調整速度。每條連線有獨立的環境物件，瀏覽器斷線後會自動重連。
 
-`human` 模式需要 TLS 函式庫，請用 `sh web/tls/build.sh` 建置一次（需要 Rust／cargo）。
+`human` 模式需要 TLS 函式庫，請用 `sh web/framework/tls/build.sh` 建置一次（需要 Rust／cargo）。
 
 ```bash
 lake exe cartpole --mode human                       # http://127.0.0.1:8766/
