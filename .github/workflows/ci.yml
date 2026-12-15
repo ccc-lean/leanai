@@ -28,14 +28,14 @@ jobs:
           path: |
             ~/.elan
             .lake
-          key: lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('**/lakefile.lean', '**/lake-manifest.json') }}
+          key: lean-${{ runner.os }}-stable-${{ hashFiles('**/lakefile.lean', '**/lake-manifest.json') }}
           restore-keys: |
-            lean-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
+            lean-${{ runner.os }}-stable-
 
-      - name: 安裝 elan（依 lean-toolchain 安裝 Lean 4.36.0）
+      - name: 安裝 elan（最新 stable；leanai 不釘版本，用 runner 的 toolchain 建置）
         run: |
           set -e
-          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain stable
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: 版本資訊
