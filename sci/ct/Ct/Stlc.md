@@ -104,3 +104,12 @@ def infer : Ctx → Tm → Option Ty
 
 健全性 + 完備性 = 演算法與邏輯系統**恰好一致**——
 不多不少，正是「正確的編譯器」的定義。
+
+## 5. 延伸：資料型別
+
+`Ct.Stlc` 只有 `unit` 與 `arr`。若需要 `bool`、積型別、和型別，
+見 [`StlcData.md`](StlcData.md)：
+
+- 型別：`bool`、`prod A B`、`sum A B`
+- 項：`tru`/`fls`/`ite`、`pair`/`fst`/`snd`、`inl`/`inr`/`caseE`
+- 定理：`progress` 與 `preservation`（型別安全），搭配各型別的典型形式引理
