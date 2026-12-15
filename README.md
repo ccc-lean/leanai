@@ -75,7 +75,7 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `sci/graph/` | Graph algorithms: BFS/DFS, Dijkstra, components/SCC, topological sort, PageRank, Kruskal MST; BFS reachability proved | networkx | [tutorial ch. 10](doc/tutorial/10-graph.md) |
 | `util/cli/` | Declarative CLI parsing (subcommands, auto `--help`/`--version`) + rich terminal UI (tables, progress bars, panels, trees, ANSI markup) | typer + rich | [tutorial ch. 16](doc/tutorial/16-cli.md) |
 | `util/office/` | Excel `.xlsx` read/write (DEFLATE, sharedStrings, DataFrame interop) and PDF generation (tables, charts, JPEG embedding) | openpyxl / reportlab | [tutorial ch. 17](doc/tutorial/17-office.md) |
-| `web/notebook/` | Two modes: Streamlit-style data apps (`notebookdemo`, script reruns on widget change) and Colab-style literate notebooks (`colabdemo`, Markdown/TeX/Lean cells, run per cell, export/import `.ipynb`) | Streamlit / Jupyter-Colab | [tutorial ch. 18](doc/tutorial/18-notebook.md) |
+| `web/notebook/` | Two modes: Streamlit-style data apps (`notebookdemo`, script reruns on widget change) and Colab-style literate notebooks (`colabapp`, Markdown/TeX/Lean cells, run per cell, export/import `.ipynb`) | Streamlit / Jupyter-Colab | [tutorial ch. 18](doc/tutorial/18-notebook.md) |
 | `sci/anim/` | Math animation: mobjects, create/write/fade/morph/indicate, easing, timeline; animated SVG (SMIL) + mp4 via ffmpeg | manim | [tutorial ch. 19](doc/tutorial/19-anim.md) |
 | `sci/sym/` | Symbolic math (expressions, calculus, Gröbner bases, LaTeX output) + DE/GR/NM/QM sub-libraries | sympy (compact) | [`sci/sym/README.md`](sci/sym/README.md) |
 | `sci/ct/` | Computability & type theory: finite-state machines, grammars, Turing machines, μ-recursion, Church encoding, typed λ-calculi with machine-checked type safety (STLC, System F), LTL/CTL model checking | — | [`sci/ct/README.md`](sci/ct/README.md) |
@@ -144,9 +144,9 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 
 ## Requirements
 
-- [elan](https://github.com/leanprover/elan), the Lean version manager.
-- Lean **4.36.0**, installed automatically from the root `lean-toolchain`; no manual setup needed.
-- Optional: **Rust (cargo)** for the `db`/`web` Rust backends (needed only when linking executables that use them); **scipy** for rstat's cross-validation script.
+- [elan](https://github.com/leanprover/elan), the Lean version manager. leanai does **not** pin a Lean version: it builds with the toolchain already installed on your machine (tested with 4.36–4.37), so nothing extra is downloaded if you have Lean already. On a fresh machine, `rupm setup lean` (or the elan script below) installs the latest stable.
+- **Rust (cargo)** for the `db`/`web` Rust backends; needed when linking executables that use them (`colabapp`, `colabkernel`, … link the TLS backend, which the lakefile builds automatically with cargo the first time). **scipy** for rstat's cross-validation script.
+- Optional: install everything with [rupm](https://github.com/ccc-claude-opus/rupm) instead of by hand (see below).
 
 ```bash
 # Install elan (macOS / Linux)
@@ -155,10 +155,21 @@ curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf 
 
 Reopen your terminal afterwards and confirm that `lake --version` works.
 
+## Install with rupm
+
+```bash
+cargo install rupm                                   # rupm itself (Rust)
+rupm setup lean                                      # elan / lake, if you don't have Lean yet
+rupm install lean:leanai --bin leanrepl,colabkernel,colabapp   # build & install to ~/.local/bin
+```
+
+rupm uses your machine's existing default toolchain (never downloads the version pinned by a package), and the TLS backend is built automatically with cargo during the first build.
+
 ## Quick Start
 
 ```bash
-lake build                        # at the repo root: builds every library and the Leanai entry module
+lake build                                    # at the repo root: builds every library and the Leanai entry module
+lake build leanrepl colabkernel colabapp     # one line: the common executables (REPL + notebook)
 ```
 
 The first `lake build` takes a few minutes; subsequent builds only recompile changed files.

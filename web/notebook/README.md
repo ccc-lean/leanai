@@ -12,7 +12,7 @@ sh web/tls/build.sh   # 首次（Mac）
 lake exe notebookdemo --port 8501
 ```
 
-## 2. Colab 式 literate notebook（`Notebook.Colab`，`colabdemo`）
+## 2. Colab 式 literate notebook（`Notebook.Colab`，`colabapp`）
 
 Markdown（含 TeX）與 Lean code cell 混寫，逐 cell 或全部執行，
 輸出顯示在 cell 下方，可匯出/匯入 `.ipynb`（nbformat 4）。
@@ -20,8 +20,8 @@ Markdown（含 TeX）與 Lean code cell 混寫，逐 cell 或全部執行，
 ```bash
 sh web/tls/build.sh   # 首次（Mac）
 lake build colabkernel        # 首次（常駐 kernel）
-lake exe colabdemo --port 8502
-lake exe colabdemo --port 8502 --file web/notebook/examples/demo.ipynb
+lake exe colabapp --port 8502
+lake exe colabapp --port 8502 --file web/notebook/examples/demo.ipynb
 ```
 
 功能：
@@ -41,7 +41,7 @@ lake exe colabdemo --port 8502 --file web/notebook/examples/demo.ipynb
   已執行 cell（副作用 `#eval` 會再跑一次）。「中斷」/逾時（120 秒）
   殺掉 kernel，下次執行自動重啟+重播恢復。kernel 無法啟動時退回
   prefix-rerun（串接前綴 cell 跑 `lake env lean --json`）並顯示原因。
-  首次使用需建置 kernel：`lake build colabkernel`（或由 colabdemo
+  首次使用需建置 kernel：`lake build colabkernel`（或由 colabapp
   以 `lake exe colabkernel` 自動建置）。cell 可 `import` leanai
   任何 lib；錯誤行號為 cell 內相對行號；輸出含 `<svg>` 直接渲染。
 - **.ipynb**：匯出（下載）/ 匯入（上傳）nbformat 4，含 source、

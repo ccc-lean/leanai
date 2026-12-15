@@ -1,4 +1,5 @@
 import Lake
+import Lean
 open Lake DSL
 
 /-- leanai 單一套件：多個 lean_lib（資料夾即模組根，以 srcDir 指向各子目錄），
@@ -11,11 +12,38 @@ def dbLinkArgs : Array String :=
   let base := #["-Lutil/db/rs/target/release", "-lleanai_db"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
-/-- TLS 後端（web/framework/tls，rustls）的連結參數。需先 `sh web/framework/tls/build.sh`；
-    只有執行檔需要連結，函式庫本身是純 Lean。 -/
-def tlsLinkArgs : Array String :=
-  let base := #["-Lweb/framework/tls/build", "-Lweb/framework/tls/target/release",
+/-- TLS 後端（web/framework/tls，rustls）的連結參數。只有執行檔需要連結，函式庫本身是純 Lean。
+    Lake 在求值 config 時（interpreter 會走 implemented_by 的 unsafe 實作）檢查後端是否已建置；
+    還沒有就自動跑一次 `sh web/framework/tls/build.sh`（cargo 建 Rust 靜態庫、cc 包 C wrapper），
+    沒有 Rust（cargo）或建置失敗時說明怎麼裝。連結時的工作目錄是套件根目錄，所以回傳相對路徑。 -/
+private def tlsCheckIO : IO (Array String) := do
+  let realArgs : Array String := #["-Lweb/framework/tls/build", "-Lweb/framework/tls/target/release",
     "-lleanweb_tls_shim", "-lleantls"]
+  let a ← System.FilePath.pathExists "web/framework/tls/build/libleanweb_tls_shim.a"
+  let b ← System.FilePath.pathExists "web/framework/tls/target/release/libleantls.a"
+  if a && b then
+    return realArgs
+  -- 還沒建置：自動建一次（在套件目錄下執行，下游 require 本套件時路徑也正確）
+  let out ← IO.Process.output { cmd := "sh", args := #["web/framework/tls/build.sh"], cwd := __dir__ }
+  if out.exitCode != 0 then
+    throw <| IO.userError <|
+      s!"TLS 後端自動建置失敗（在 {__dir__}）：{out.stderr}\n" ++
+      "需要 Rust（cargo）：先裝 Rust（https://rustup.rs），或在 leanai 根目錄執行 sh web/framework/tls/build.sh 後重試"
+  return realArgs
+
+private unsafe def unsafeTlsLinkArgs : Array String :=
+  match unsafeIO tlsCheckIO with
+  | .ok args => args
+  | .error e => panic! (toString e)
+
+@[implemented_by unsafeTlsLinkArgs]
+def tlsBaseArgs : Array String :=
+  -- 求值器忽略 implemented_by 時（直接用這個 fallback）參數也正確，只是少了自動建置
+  #["-Lweb/framework/tls/build", "-Lweb/framework/tls/target/release",
+    "-lleanweb_tls_shim", "-lleantls"]
+
+def tlsLinkArgs : Array String :=
+  let base := tlsBaseArgs
   -- Linux（glibc）需要明確連結 pthread、dl、m；macOS 的 libSystem 已包含這些符號。
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
@@ -116,8 +144,8 @@ lean_exe notebookdemo where
   srcDir := "web/notebook"
   moreLinkArgs := tlsLinkArgs
 
-lean_exe colabdemo where
-  root := `examples.ColabDemo
+lean_exe colabapp where
+  root := `examples.ColabApp
   srcDir := "web/notebook"
   moreLinkArgs := tlsLinkArgs
 

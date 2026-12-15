@@ -1,10 +1,10 @@
 import Notebook
 import Cli
 
-/-! # ColabDemo：Colab 式 literate notebook 入口
+/-! # ColabApp：Colab 式 literate notebook 入口
 
 在 leanai 根目錄執行：
-`lake exe colabdemo --port 8502 [--file web/notebook/examples/demo.ipynb]`
+`lake exe colabapp --port 8502 [--file web/notebook/examples/demo.ipynb]`
 瀏覽器開 http://127.0.0.1:8502/
 
 Markdown（含 TeX）與 Lean code cell 混寫、逐 cell 執行、
@@ -14,7 +14,7 @@ Markdown（含 TeX）與 Lean code cell 混寫、逐 cell 執行、
 open Notebook
 
 def spec : Cli.Command where
-  name := "colabdemo"
+  name := "colabapp"
   help := "leanai colab：Markdown/TeX/Lean literate notebook（匯出 .ipynb）"
   version := some "0.1.0"
   options := [

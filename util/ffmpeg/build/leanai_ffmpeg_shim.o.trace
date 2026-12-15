@@ -1,9 +1,0 @@
-{"synthetic": false,
- "schemaVersion": "2025-09-10",
- "outputs": "f1d04e4313ee4481.art",
- "log": [],
- "inputs":
- [["/Users/Shared/ccc/project/lean/leanai/util/ffmpeg/c/leanai_ffmpeg_shim.c",
-   "8bf1c0ee7472f1d9"],
-  ["<nil>", "00000000000006bb"]],
- "depHash": "27adef12d28a08f9"}
