@@ -90,15 +90,6 @@ lean_exe tetrisdemo where
   srcDir := "web/gaming/examples"
   moreLinkArgs := tlsLinkArgs
 
-lean_exe gomokudemo where
-  root := `GomokuOnline
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe pongdemo where
-  root := `PongOnline
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
 lean_lib Agent where srcDir := "ai/agent"
 lean_lib Crypto where srcDir := "util/crypto"
 lean_lib IR where srcDir := "util/ir"
@@ -349,7 +340,7 @@ lean_exe ctnpdemo where
 
 lean_exe gomoku where
   root := `examples.Gomoku
-  srcDir := "ai/game/gomoku/examples"
+  srcDir := "ai/game/gomoku"
 
 lean_exe milpdemo where
   root := `MilpDemo
