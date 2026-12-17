@@ -66,7 +66,7 @@ fi
 
 step "3/7 離線示範（不需權限）"
 # 舊版 demo 寫固定 /tmp/packet_demo.pcap，換帳號跑會被 sticky bit 擋；先清掉
-rm -f /tmp/packet_demo.pcap 2>/dev/null || sudo rm -f /tmp/packet_demo.pcap 2>/dev/null || true
+rm -f /tmp/packet_demo.pcap 2>/dev/null || true
 .lake/build/bin/packetdemo || fail "packetdemo 離線示範"
 
 step "4/7 PacketCheck 離線測試（應 36/36）"
@@ -100,9 +100,9 @@ ls -l /dev/bpf0 2>/dev/null || echo "/dev/bpf0 不存在（擷取時才建立）
 sniff_once() {
   # $1 = 前綴（"" 或 "sudo"）；成功回 0
   if [ -n "$1" ]; then
-    sudo .lake/build/bin/packetdemo sniff "$IF" icmp 2 > /tmp/packet_sniff.log 2>&1 &
+    sudo .lake/build/bin/packetdemo sniff "$IF" icmp 2 > /tmp/packet_sniff_$USER.log 2>&1 &
   else
-    .lake/build/bin/packetdemo sniff "$IF" icmp 2 > /tmp/packet_sniff.log 2>&1 &
+    .lake/build/bin/packetdemo sniff "$IF" icmp 2 > /tmp/packet_sniff_$USER.log 2>&1 &
   fi
   SNIFF_PID=$!
   sleep 2
@@ -115,12 +115,12 @@ sniff_once() {
   if kill -0 "$SNIFF_PID" 2>/dev/null; then
     kill "$SNIFF_PID" 2>/dev/null
     wait "$SNIFF_PID" 2>/dev/null
-    cat /tmp/packet_sniff.log
+    cat /tmp/packet_sniff_$USER.log
     return 1
   fi
   wait "$SNIFF_PID"
   RC=$?
-  cat /tmp/packet_sniff.log
+  cat /tmp/packet_sniff_$USER.log
   return $RC
 }
 
