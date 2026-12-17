@@ -287,7 +287,12 @@ target packetShimO pkg : System.FilePath := do
     且多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中。 -/
 def packetLinkArgs : Array String :=
   if System.Platform.isOSX then
-    #["-lpcap"]
+    -- Lean 內建連結器的 sysroot 指向 toolchain，找不到系統 libpcap；
+    -- 補上 macOS SDK 的 syslibroot（同 guiNativeLinkArgs 的處理）
+    let sdk := "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+    let sdkXcode :=
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    #["-Wl,-syslibroot," ++ sdk, "-Wl,-syslibroot," ++ sdkXcode, "-lpcap"]
   else
     -- -B 讓連結器用系統 crt 啟動檔（Lean 內建 Scrt1.o 對應舊版 glibc，見 guiNativeLinkArgs）
     #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu",

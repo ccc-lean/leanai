@@ -101,8 +101,10 @@ def main : IO UInt32 := do
     check "pcap ts us trunc" ((caps[0]?.map (·.tsNanos)) == some 123456000)
     check "pcap data" ((caps[0]?.map (·.data)) == some dnsBytes)
   | .error _ => check "pcap decode" false
-  wrpcap "/tmp/packet_check.pcap" 1 #[cap, cap]
-  match ← rdpcap "/tmp/packet_check.pcap" with
+  let user := (← IO.getEnv "USER").getD "user"
+  let pcapPath := s!"/tmp/packet_check_{user}.pcap"
+  wrpcap pcapPath 1 #[cap, cap]
+  match ← rdpcap pcapPath with
   | .ok (_, caps) => check "wrpcap/rdpcap" (caps.size == 2)
   | .error _ => check "wrpcap/rdpcap" false
   check "pcap truncated" (decodeCaptureBytes (asciiBytes "not a pcap")).toOption.isNone

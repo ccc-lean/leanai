@@ -33,8 +33,10 @@ def offlineDemo : IO Unit := do
   let cap : Captured :=
     { tsSec := 1700000000, tsNanos := 123456000, capLen := bytes.size,
       origLen := bytes.size, linktype := 1, data := bytes }
-  wrpcap "/tmp/packet_demo.pcap" 1 #[cap]
-  match ← rdpcap "/tmp/packet_demo.pcap" with
+  let user := (← IO.getEnv "USER").getD "user"
+  let pcapPath := s!"/tmp/packet_demo_{user}.pcap"
+  wrpcap pcapPath 1 #[cap]
+  match ← rdpcap pcapPath with
   | .ok (linktype, caps) =>
     IO.println s!"pcap: linktype={linktype} packets={caps.size}"
     for c in caps do IO.println c.summary

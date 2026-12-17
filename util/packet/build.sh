@@ -4,6 +4,14 @@
 # Ubuntu/Debian: sudo apt install libpcap-dev）。
 # 連結執行檔時需加 -lpcap（見 lakefile 的 packetLinkArgs）。
 set -e
+# elan 可能不在 PATH（例如換管理員帳號執行時），補上常見位置
+PATH="$HOME/.elan/bin:/Users/cccuser/.elan/bin:$PATH"
+export PATH
+# elan 裝在 cccuser 帳號時，換帳號執行需指 ELAN_HOME，否則 elan shim 找不到 toolchain
+if [ ! -d "$HOME/.elan/toolchains" ] && [ -d /Users/cccuser/.elan/toolchains ]; then
+  ELAN_HOME=/Users/cccuser/.elan
+  export ELAN_HOME
+fi
 cd "$(dirname "$0")"
 mkdir -p build
 

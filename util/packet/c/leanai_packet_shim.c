@@ -100,7 +100,8 @@ LEAN_EXPORT lean_obj_res leanai_packet_list_devices(lean_obj_arg w) {
   return res;
 }
 
-/* 開啟即時擷取：iface 為空字串時用 pcap_lookupdev 選預設介面。
+/* 開啟即時擷取：iface 為空字串時用 pcap_findalldevs 的第一個介面
+ * （pcap_lookupdev 已 deprecated）。
  * 成功回傳 handle（pcap_t*），失敗回 0 並設定 last_error（含 errbuf 內容）。 */
 LEAN_EXPORT lean_obj_res leanai_packet_open_live(b_lean_obj_arg iface,
                                                   uint32_t snaplen,
@@ -112,12 +113,17 @@ LEAN_EXPORT lean_obj_res leanai_packet_open_live(b_lean_obj_arg iface,
   char errbuf[PCAP_ERRBUF_SIZE];
   errbuf[0] = '\0';
   const char* dev = lean_string_cstr(iface);
+  char devbuf[256];
   if (!dev[0]) {
-    dev = pcap_lookupdev(errbuf);
-    if (!dev) {
-      set_error(errbuf);
+    pcap_if_t* all = NULL;
+    if (pcap_findalldevs(&all, errbuf) != 0 || !all) {
+      set_error(errbuf[0] ? errbuf : "找不到擷取介面");
+      if (all) pcap_freealldevs(all);
       return lean_io_result_mk_ok(lean_box_uint64(0));
     }
+    snprintf(devbuf, sizeof(devbuf), "%s", all->name);
+    pcap_freealldevs(all);
+    dev = devbuf;
   }
   pcap_t* p = pcap_open_live(dev, (int)snaplen, promisc ? 1 : 0,
                              (int)timeout_ms, errbuf);

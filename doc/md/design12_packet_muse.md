@@ -40,11 +40,17 @@
   IPv6 roundtrip、pcap roundtrip、截斷錯誤、Nat 除法不受 DSL 影響）。
 - pcap 格式與 Python `struct` 雙向交叉驗證通過（BE ns 讀、LE µs 寫逐欄核對）。
 - VM 裝 libpcap-dev 後 shim 真實編譯、`packetdemo` 連結成功、離線示範輸出正確。
-- **未驗證**：即時擷取/送出。VM sandbox 禁 raw socket（root 亦然：
-  `socket: Operation not permitted`，錯誤路徑已驗證訊息清楚）。
-  待 Mac 實測：`sh util/packet/build.sh && lake build packetdemo &&
-  sudo .lake/build/bin/packetdemo sniff en0 "udp port 53" 5` 與 `arp` 子命令。
-  注意 `pcap_lookupdev` 在新版 libpcap 已 deprecated，Mac 編譯可能有警告。
+- VM sandbox 禁 raw socket（root 亦然），即時擷取/送出改在 Mac 驗證。
+- **Mac 實測通過（2026-12-17，`util/packet/mac_test.sh`）**：cccuser 帳號
+  建置 + PacketCheck 36/36 + 介面列舉（手機連線介面 en1）；cccimac
+  （管理員）帳號 sudo sniff 擷取到 ping 閘道的 ICMP echo-request/reply，
+  arp 子命令送出 ARP request 並收到手機閘道的 ARP reply。
+  注意：cccuser 非管理員不能 sudo；elan 裝在 cccuser，換帳號需
+  PATH + ELAN_HOME 指向 /Users/cccuser/.elan；build 產物與 /tmp 暫存檔
+  跨帳號有權限/sticky-bit 問題（demo/check 暫存檔已改 per-user 路徑）。
+  Mac 首跑發現 Lean 連結器 sysroot 指向 toolchain 找不到 `-lpcap`，
+  已比照 gui 補 `-Wl,-syslibroot,<SDK>`；`pcap_lookupdev` 已改
+  `pcap_findalldevs` 第一個介面（消除 deprecated 警告）。
 
 ## v1 不做
 
