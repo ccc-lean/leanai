@@ -31,7 +31,8 @@ If you know Python, the map is straightforward:
 | networkx | `sci/graph` |
 | typer + rich | `util/cli` |
 | openpyxl / reportlab | `util/office` |
-| Streamlit | `web/notebook` |
+| Streamlit | `util/notebook` |
+| scapy + libpcap | `util/packet` |
 | manim | `sci/anim` |
 | llama.cpp | `ai/llm` |
 | tiktoken (BPE) | `data` (`Data.Tokenizer`) |
@@ -41,7 +42,7 @@ If you know Python, the map is straightforward:
 | Claude Code / opencode | `agent` |
 | batteries / stdlib extras | `util/lib` |
 
-Everything is implemented in Lean itself, end to end and reproducible (seeded RNG everywhere). Only a few small, clearly separated native backends are used through FFI: a Rust **sqlx** driver for databases, a Rust **rustls** backend for TLS, and the `util/ir/` accelerator (Cranelift JIT + Apple MPS GPU matmul on macOS, a pure-C CPU shim on Linux) — all vendored in this repository and built on demand. Everything else, including the LLM inference engine, is pure Lean.
+Everything is implemented in Lean itself, end to end and reproducible (seeded RNG everywhere). Only a few small, clearly separated native backends are used through FFI: a Rust **sqlx** driver for databases, a Rust **rustls** backend for TLS, and the `ir/` accelerator (Cranelift JIT + Apple MPS GPU matmul on macOS, a pure-C CPU shim on Linux) — all vendored in this repository and built on demand. Everything else, including the LLM inference engine, is pure Lean.
 
 ## The packages
 
@@ -57,8 +58,8 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `web/` | Web framework: HTTP/1.1 server (routing, middleware, static files, sessions, CORS, SSE), FastAPI-style layer (`Web.Framework`: typed routes, templates, auth, auto OpenAPI/docs), WebSocket, HTTPS client & crawler; tolerant HTML parser + CSS selectors (`Web.Html`) | Flask/FastAPI + requests + BeautifulSoup | [`web/README.md`](web/README.md) |
 | `util/crypto/` | Pure-Lean hashing and encoding: SHA-1, SHA-256/HMAC, Base64 | hashlib / base64 | [`util/crypto/README.md`](util/crypto/README.md) |
 | `ai/world/` | gym-style RL environments: FrozenLake & CartPole with `render_mode` (`ansi` text animation / `human` browser animation / `none`) | gym | [`ai/world/README.md`](ai/world/README.md) |
-| `util/ir/` | Compilable tensor-program IR with accelerated backends: SSA graph, shape inference, validator, evaluator, JSON serialization; Cranelift CPU JIT (elementwise), Apple MPS GPU matmul on macOS, pure-C CPU shim on Linux (same FFI symbols), LLVM IR (`.ll`) emission | XLA / TVM (compact) | [`util/ir/README.md`](util/ir/README.md) |
-| `ai/irnn/` | Accelerated neural networks on `util/ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `ai/nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `ai/nn/` stays pure CPU, no `util/ir/` dependency | PyTorch (accelerated) | [`ai/irnn/README.md`](ai/irnn/README.md) |
+| `ir/` | Compilable tensor-program IR with accelerated backends: SSA graph, shape inference, validator, evaluator, JSON serialization; Cranelift CPU JIT (elementwise), Apple MPS GPU matmul on macOS, pure-C CPU shim on Linux (same FFI symbols), LLVM IR (`.ll`) emission | XLA / TVM (compact) | [`ir/README.md`](ir/README.md) |
+| `ai/irnn/` | Accelerated neural networks on `ir/` backends: tape autograd with Cranelift JIT elementwise + MPS GPU matmul; full `ai/nn/` example parity (Sequential/fit/minibatch, dropout, AdamW, MNIST MLP & CNN, char-level GPT with checkpointing) — `ai/nn/` stays pure CPU, no `ir/` dependency | PyTorch (accelerated) | [`ai/irnn/README.md`](ai/irnn/README.md) |
 | `util/gui/` | Desktop GUI from Lean via Rust/Tauri + the OS WebView (WebKitGTK / WebKit): string & JSON protocols, `eval`, background work + main-thread dispatch, assets dir, custom `leanaigui://` scheme | Electron / Tauri (compact) | [`util/gui/README.md`](util/gui/README.md) |
 | `ai/agent/` | A Claude Code / opencode-style coding agent in pure Lean: OpenAI-compatible chat completions (NVIDIA, MiniMax), tool use (bash/read/write/list_dir) with confirmation, REPL & one-shot modes | Claude Code / opencode | [`ai/agent/README.md`](ai/agent/README.md) |
 | `ai/prover/` | LLM-assisted proving tactic `llm_prove`: sends the goal via `ai/agent`'s `Agent.Provider`/`chatComplete` (NVIDIA, MiniMax), executes the returned tactic, feeds errors back for correction rounds; mock provider for offline tests | LeanDojo / LLM tactic assistants (compact) | [`ai/prover/README.md`](ai/prover/README.md) |
@@ -75,17 +76,18 @@ Everything is implemented in Lean itself, end to end and reproducible (seeded RN
 | `sci/graph/` | Graph algorithms: BFS/DFS, Dijkstra, components/SCC, topological sort, PageRank, Kruskal MST; BFS reachability proved | networkx | [tutorial ch. 10](doc/tutorial/10-graph.md) |
 | `util/cli/` | Declarative CLI parsing (subcommands, auto `--help`/`--version`) + rich terminal UI (tables, progress bars, panels, trees, ANSI markup) | typer + rich | [tutorial ch. 16](doc/tutorial/16-cli.md) |
 | `util/office/` | Excel `.xlsx` read/write (DEFLATE, sharedStrings, DataFrame interop) and PDF generation (tables, charts, JPEG embedding) | openpyxl / reportlab | [tutorial ch. 17](doc/tutorial/17-office.md) |
-| `web/notebook/` | Two modes: Streamlit-style data apps (`notebookdemo`, script reruns on widget change) and Colab-style literate notebooks (`colabapp`, Markdown/TeX/Lean cells, run per cell, export/import `.ipynb`) | Streamlit / Jupyter-Colab | [tutorial ch. 18](doc/tutorial/18-notebook.md) |
+| `util/notebook/` | Two modes: Streamlit-style data apps (`notebookdemo`, script reruns on widget change) and Colab-style literate notebooks (`colabdemo`, Markdown/TeX/Lean cells, run per cell, export/import `.ipynb`) | Streamlit / Jupyter-Colab | [tutorial ch. 18](doc/tutorial/18-notebook.md) |
+| `util/packet/` | Packet crafting/parsing (Ether/VLAN/ARP/IPv4/IPv6/ICMP/UDP/TCP/DNS, `/` stacking DSL, auto checksums), pcap/pcapng file I/O, live capture/inject via libpcap (`sniff`/`sendp`/`sr1`) | scapy + libpcap | [tutorial ch. 22](doc/tutorial/22-packet.md) |
 | `sci/anim/` | Math animation: mobjects, create/write/fade/morph/indicate, easing, timeline; animated SVG (SMIL) + mp4 via ffmpeg | manim | [tutorial ch. 19](doc/tutorial/19-anim.md) |
 | `sci/sym/` | Symbolic math (expressions, calculus, Gröbner bases, LaTeX output) + DE/GR/NM/QM sub-libraries | sympy (compact) | [`sci/sym/README.md`](sci/sym/README.md) |
-| `sci/ct/` | Computability & type theory: finite-state machines, grammars, Turing machines, μ-recursion, Church encoding, typed λ-calculi with machine-checked type safety (STLC, System F), LTL/CTL model checking | — | [`sci/ct/README.md`](sci/ct/README.md) |
+| `sci/ct/` | Computability: finite-state machines, grammars, lambda calculus, Turing machines | — | [`sci/ct/README.md`](sci/ct/README.md) |
 | `util/tex/` | TeX typesetting helpers | — | [`util/tex/README.md`](util/tex/README.md) |
 
-AI code and weights are concentrated under `ai/` (nn, irnn, ml, expert, pexpert, agent, game, mc, ppo, lm, llm, `weights/`); data code in `util/data/` (assets in `data/`). The 13-item expansion roadmap [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md) (DataFrame → shape-typed Tensor) was completed on 2026-12-12; design docs: [LLM inference](doc/md/design8_llm_inference_muse.md), [shape-typed Tensor](doc/md/design11_shape_tensor_muse.md). A beginner tutorial (chapters 00–21 + cheat sheet) lives in [`doc/tutorial/`](doc/tutorial/README.md).
+AI code and weights are concentrated under `ai/` (nn, irnn, ml, expert, pexpert, agent, game, mc, ppo, lm, llm, `weights/`); data and data code under `data/`. The 13-item expansion roadmap [`doc/md/roadmap7_muse.md`](doc/md/roadmap7_muse.md) (DataFrame → shape-typed Tensor) was completed on 2026-12-12; design docs: [LLM inference](doc/md/design8_llm_inference_muse.md), [shape-typed Tensor](doc/md/design11_shape_tensor_muse.md). A beginner tutorial (chapters 00–22 + cheat sheet) lives in [`doc/tutorial/`](doc/tutorial/README.md).
 
 ## How it fits together
 
-The repository is a monorepo with a **single Lake package `leanai`** that declares one `lean_lib` per sub-package (via `srcDir`), plus the entry module `Leanai.lean` — `import Leanai` brings in the core stack (Lib, Tensor, NN, RStat, RPlot, ML, World, Web, Agent, Crypto, IR, DB, Sym, Ct, Data); newer libraries are imported individually (`Cli`, `Office`, `Anim`, `Notebook`, `LLM`, `Graph`, …). Downstream projects only ever `require leanai`, so there are no package-name collisions.
+The repository is a monorepo with a **single Lake package `leanai`** that declares one `lean_lib` per sub-package (via `srcDir`), plus the entry module `Leanai.lean` — `import Leanai` brings in the core stack (Lib, Tensor, NN, RStat, RPlot, ML, World, Web, Agent, Crypto, IR, DB, Sym, Ct, Data); newer libraries are imported individually (`Cli`, `Office`, `Anim`, `Notebook`, `Packet`, `LLM`, `Graph`, …). Downstream projects only ever `require leanai`, so there are no package-name collisions.
 
 ```mermaid
 graph LR
@@ -101,7 +103,7 @@ graph LR
     web --> agent["agent (HTTPS client)"]
 ```
 
-Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`, `data`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh util/gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh web/framework/tls/build.sh`, `sh util/db/build.sh` — Rust/cargo required only for linking executables that use them).
+Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, complex numbers); `nn` uses `tensor`; `rstat` uses `tensor` and `lib`; `rplot` uses `rstat`; `ml` uses `lib`, `tensor`, `rstat`, `rplot`, `data`; `web` and `db` call their Rust backends through FFI; `world` uses `web`; `agent` uses `web`; `irnn` uses `ir` (and `nn` stays independent of both); `gui` is standalone (vendored from `leangui`, Rust/Tauri backend built on demand with `sh util/gui/native/build.sh`). Two Rust backends are vendored in this repository and built on demand (`sh web/tls/build.sh`, `sh util/db/build.sh` — Rust/cargo required only for linking executables that use them).
 
 ## Directory Layout
 
@@ -120,33 +122,37 @@ Dependencies: `lib` and `crypto` are standalone; `tensor` uses `lib` (RNG, compl
 │   ├── lm/                 # Lean-specialized char GPT (standalone package)
 │   ├── llm/                # SmolLM2-135M inference (weights/ + weights-instruct/, gitignored)
 │   └── weights/            # trained weights (.bin)
-├── data/                   # data assets: corpus/ + mnist/
+├── data/                   # data + data code (Data lib)
+│   ├── Data/               # DataFrame, Tokenizer (BPE), MNIST, Text, Datasets, Preprocess, Scaler
+│   ├── mnist/              # MNIST IDX (download.sh; gitignored)
+│   └── corpus/             # gpt-zh.txt, lean-pretrain.txt, lean-finetune.txt
 ├── sci/                    # scientific computing
 │   ├── tensor/             # NDArray + shape-typed STensor (Tensor/Typed.lean)
 │   ├── rstat/  rplot/      # R-style statistics, SVG plotting
 │   ├── graph/              # graph algorithms (networkx-style)
 │   ├── anim/               # manim-style math animation (SVG/mp4)
 │   ├── sym/                # symbolic math (+DE/GR/NM/QM)
-│   └── ct/                 # computability + type theory (FSM, Turing machines, typed λ-calculi, LTL/CTL)
+│   └── ct/                 # computability (FSM, grammars, lambda calculus, Turing machines)
 ├── util/                   # general-purpose libraries & tools
 │   ├── lib/                # Rng, Zip, Zlib, Complex, DateTime, Path, Regex, Test (#test)
 │   ├── cli/                # Cli.Args + Cli.Rich (typer + rich)
-│   ├── data/               # Data lib: DataFrame, Tokenizer (BPE), MNIST, Text (examples/ + tests/)
 │   ├── office/             # Xlsx + Pdf (openpyxl / reportlab)
 │   ├── notebook/           # Streamlit-style data apps
+│   ├── packet/             # scapy/pcap-style packets (c/ = libpcap shim)
 │   ├── db/                 # SQLAlchemy-style layer (rs/ = Rust sqlx driver)
 │   ├── gui/  ffmpeg/  image/  # Tauri GUI, libav media, pure-Lean imaging (imgtool)
-│   ├── ir/                 # tensor-program IR (rs/ = Cranelift JIT, metal/ = MPS, cpu/ = C shim)
 │   ├── crypto/             # hashing/encoding
 │   └── tex/                # TeX helpers
-└── doc/                    # tutorial/ (ch. 00–21), md/ (roadmaps, design docs), website/
+├── web/                    # HTTP server/client, WebSocket, Web.Html parser (tls/ = Rust TLS)
+├── ir/                     # tensor-program IR (metal/ = MPS, cpu/ = Linux CPU shim)
+└── doc/                    # tutorial/ (ch. 00–22), md/ (roadmaps, design docs), website/
 ```
 
 ## Requirements
 
-- [elan](https://github.com/leanprover/elan), the Lean version manager. leanai does **not** pin a Lean version: it builds with the toolchain already installed on your machine (tested with 4.36–4.37), so nothing extra is downloaded if you have Lean already. On a fresh machine, `rupm setup lean` (or the elan script below) installs the latest stable.
-- **Rust (cargo)** for the `db`/`web` Rust backends; needed when linking executables that use them (`colabapp`, `colabkernel`, … link the TLS backend, which the lakefile builds automatically with cargo the first time). **scipy** for rstat's cross-validation script.
-- Optional: install everything with [rupm](https://github.com/ccc-claude-opus/rupm) instead of by hand (see below).
+- [elan](https://github.com/leanprover/elan), the Lean version manager.
+- Lean **4.36.0**, installed automatically from the root `lean-toolchain`; no manual setup needed.
+- Optional: **Rust (cargo)** for the `db`/`web` Rust backends (needed only when linking executables that use them); **scipy** for rstat's cross-validation script.
 
 ```bash
 # Install elan (macOS / Linux)
@@ -155,26 +161,15 @@ curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf 
 
 Reopen your terminal afterwards and confirm that `lake --version` works.
 
-## Install with rupm
-
-```bash
-cargo install rupm                                   # rupm itself (Rust)
-rupm setup lean                                      # elan / lake, if you don't have Lean yet
-rupm install lean:leanai --bin leanrepl,colabkernel,colabapp   # build & install to ~/.local/bin
-```
-
-rupm uses your machine's existing default toolchain (never downloads the version pinned by a package), and the TLS backend is built automatically with cargo during the first build.
-
 ## Quick Start
 
 ```bash
-lake build                                    # at the repo root: builds every library and the Leanai entry module
-lake build leanrepl colabkernel colabapp     # one line: the common executables (REPL + notebook)
+lake build                        # at the repo root: builds every library and the Leanai entry module
 ```
 
 The first `lake build` takes a few minutes; subsequent builds only recompile changed files.
 
-Once built, `import Leanai` in any Lean file gives you the core stack; you can also import a single library: `Lib`, `Tensor`, `NN`, `RStat`, `RPlot`, `ML`, `World`, `Web`, `Agent`, `DB`, `Crypto`, `Data`, `Graph`, `Cli`, `Office`, `Anim`, `Notebook`, `LLM`. New here? Start with the [tutorial](doc/tutorial/README.md) (chapters 00–21).
+Once built, `import Leanai` in any Lean file gives you the core stack; you can also import a single library: `Lib`, `Tensor`, `NN`, `RStat`, `RPlot`, `ML`, `World`, `Web`, `Agent`, `DB`, `Crypto`, `Data`, `Graph`, `Cli`, `Office`, `Anim`, `Notebook`, `Packet`, `LLM`. New here? Start with the [tutorial](doc/tutorial/README.md) (chapters 00–22).
 
 ## Example Commands
 
@@ -191,9 +186,9 @@ All commands run from the repository root.
 | ml machine-learning demo | `lake env lean --run ai/ml/Demo.lean` | seconds |
 | ml plotting (browser) | `lake env lean --run ai/ml/PlotDemo.lean` (Ctrl-C to exit) | seconds |
 | ml structural tests (40) | `lake env lean --run ai/ml/tests/Check.lean` | seconds |
-| world text-environment demo | `lake env lean ai/world/examples/Demo.lean` | seconds |
+| world text-environment demo | `lake env lean ai/world/Demo.lean` | seconds |
 | world random-policy simulation | `lake exe world --episodes 5` | seconds |
-| world browser animation | `sh web/framework/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | seconds |
+| world browser animation | `sh web/tls/build.sh && lake build frozenlake cartpole && lake exe cartpole --mode human` | seconds |
 | db demo (SQLite in memory) | `sh util/db/build.sh && lake build dbdemo && ./.lake/build/bin/dbdemo` | seconds |
 | db tests (10 checks) | `./.lake/build/bin/dbtest` | seconds |
 | coding agent (one-shot, needs API key) | `lake exe agent "列出 ai/agent/ 目錄"` | seconds–minutes |
@@ -201,12 +196,12 @@ All commands run from the repository root.
 | character-level GPT | `lake exe gpt data/corpus/gpt-zh.txt 4000` | ~1 min |
 | MNIST (MLP) | `lake exe mnist mlp 1000 60000` | ~3 min |
 | MNIST (CNN) | `lake exe mnist cnn 1000 10000` | ~10 min |
-| DataFrame demo (iris groupBy) | `lake env lean --run util/data/examples/DataFrameDemo.lean` | seconds |
-| BPE tokenizer demo | `lake env lean --run util/data/examples/TokenizerDemo.lean` | seconds |
+| DataFrame demo (iris groupBy) | `lake env lean --run data/examples/DataFrameDemo.lean` | seconds |
+| BPE tokenizer demo | `lake env lean --run data/examples/TokenizerDemo.lean` | seconds |
 | graph demo (Taiwan cities) | `lake env lean --run sci/graph/examples/GraphDemo.lean` | seconds |
 | CLI + rich demo | `lake exe clidemo --help` · `lake exe clidemo train data.csv --epochs 3 -v` | seconds |
 | Excel/PDF demo | `lake env lean --run util/office/examples/OfficeDemo.lean` | seconds |
-| Streamlit-style ML app | `sh web/framework/tls/build.sh && lake build notebookdemo && lake exe notebookdemo --port 8501` | interactive |
+| Streamlit-style ML app | `sh web/tls/build.sh && lake build notebookdemo && lake exe notebookdemo --port 8501` | interactive |
 | math animation (Pythagoras) | open `sci/anim/examples/pythagoras.svg` / `.mp4`; source `sci/anim/examples/Pythagoras.lean` | — |
 | LLM inference (SmolLM2-135M) | `lake exe llm --prompt "The capital of France is" --max-tokens 32` (weights first, see below) | ~0.6 tok/s |
 | LLM instruct / multi-turn chat | `lake exe llm --instruct --prompt "What is 2+2?"` · `lake exe llm --chat` | interactive |
@@ -251,8 +246,8 @@ Feature roadmaps: tensor vs NumPy/SciPy ([`doc/md/roadmap1_tensor.md`](doc/md/ro
 - All array operations are naive implementations, far slower than PyTorch or NumPy — suitable for learning and small models.
 - The GPT is single-layer, single-head attention, without LayerNorm or Dropout, and no batch training.
 - The CNN has a single convolution layer, without batch normalization.
-- GPU acceleration is macOS-only (Apple MPS via `util/ir/`); Linux uses a pure-C CPU shim with the same FFI symbols. MPS execution still needs verification on a Mac.
-- LLM inference is pure Lean at ~0.6 tok/s — enough for correctness checks and short generation, not interactive serving; `util/ir/` backend acceleration is future work.
+- GPU acceleration is macOS-only (Apple MPS via `ir/`); Linux uses a pure-C CPU shim with the same FFI symbols. MPS execution still needs verification on a Mac.
+- LLM inference is pure Lean at ~0.6 tok/s — enough for correctness checks and short generation, not interactive serving; `ir/` backend acceleration is future work.
 - PDF generation has no CJK font support (built-in Helvetica/WinAnsi; Chinese text becomes `?`).
 - The regex engine's `\w`/`\d`/`\s` are ASCII definitions (Python defaults to Unicode); no lookahead/lookbehind.
 - `notebook` apps keep a single global state (single-user, full-page rerender on each widget change).
@@ -264,7 +259,7 @@ Feature roadmaps: tensor vs NumPy/SciPy ([`doc/md/roadmap1_tensor.md`](doc/md/ro
 
 - **`no configuration file ... lakefile`**: `lake` must be run at the repository root (the single package).
 - **`lake exe mnist` file not found**: run it from the repository root; the data path `data/mnist/` is baked in (run `sh data/mnist/download.sh` first if the IDX files are missing).
-- **Linker errors mentioning `leanai_db` / `leanweb_tls`**: build the Rust backends first (`sh util/db/build.sh`, `sh web/framework/tls/build.sh`) — needed only for executables.
+- **Linker errors mentioning `leanai_db` / `leanweb_tls`**: build the Rust backends first (`sh util/db/build.sh`, `sh web/tls/build.sh`) — needed only for executables.
 - **Version errors**: confirm `lean --version` is 4.36.0.
 - **rstat's `tests/run_check.sh`**: requires `pip install scipy`.
 - **`ignoring missing manifest` warnings**: harmless for compilation; can be ignored.

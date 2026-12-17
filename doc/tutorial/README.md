@@ -50,6 +50,7 @@
 | [19 數學動畫](19-anim.md) | 場景、時間軸、動畫 SVG/mp4 | manim | 把數學概念做成動畫 |
 | [20 LLM 推論](20-llm.md) | safetensors、tokenizer、KV cache | llama.cpp / transformers | 跑 SmolLM2-135M 公開權重生成文字 |
 | [21 形狀型別 Tensor](21-typed-tensor.md) | 形狀寫進型別 | （Lean 獨有） | 維度接錯編譯期就擋下、形狀版 MLP/GPT |
+| [22 封包處理](22-packet.md) | 造封包、解析、pcap、即時擷取 | scapy + libpcap | Ether/IP/UDP/DNS 堆疊、sniff/sendp/sr1 |
 | [附錄速查](appendix-cheatsheet.md) | 指令、路徑、疑難排解 | — | 忘記指令時查這裡 |
 
 ## 目錄佈局地圖
@@ -75,7 +76,7 @@ leanai/
 ├── sci/graph/ ai/world/ ir/          # 圖演算法 / RL 環境 / 編譯後端
 ├── util/gui/ util/image/ util/ffmpeg/        # 桌面 / 影像 / 影音
 ├── util/cli/ util/office/               # 命令列 UI / Excel+PDF
-├── web/notebook/ sci/anim/            # Streamlit 式資料應用 / 數學動畫
+├── util/notebook/ sci/anim/            # Streamlit 式資料應用 / 數學動畫
 └── sci/sym/ sci/ct/ util/tex/              # 符號計算 / 計算理論 / TeX
 ```
 

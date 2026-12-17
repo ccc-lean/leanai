@@ -44,7 +44,19 @@ data/mnist/*.gz
 db/rs/target/
 web/tls/target/
 web/tls/build/
+
+# LLM 公開權重（ai/llm，HuggingFace 下載，不進 git）
+*.safetensors
+ai/llm/weights/
+ai/llm/weights-instruct/
+
+# PDF CJK 字型（util/office/fonts/download.sh 下載，OFL，不進 git）
 util/office/fonts/*.ttf
 util/office/fonts/*.otf
 util/office/fonts/*.ttc
+
+# 文件站產生輸出（docsite 產生，GitHub Pages 由 CI 建置）
 doc/site/
+
+# packet libpcap shim 建置產物
+util/packet/build/

@@ -1,5 +1,4 @@
 import Lake
-import Lean
 open Lake DSL
 
 /-- leanai 單一套件：多個 lean_lib（資料夾即模組根，以 srcDir 指向各子目錄），
@@ -12,38 +11,11 @@ def dbLinkArgs : Array String :=
   let base := #["-Lutil/db/rs/target/release", "-lleanai_db"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
-/-- TLS 後端（web/framework/tls，rustls）的連結參數。只有執行檔需要連結，函式庫本身是純 Lean。
-    Lake 在求值 config 時（interpreter 會走 implemented_by 的 unsafe 實作）檢查後端是否已建置；
-    還沒有就自動跑一次 `sh web/framework/tls/build.sh`（cargo 建 Rust 靜態庫、cc 包 C wrapper），
-    沒有 Rust（cargo）或建置失敗時說明怎麼裝。連結時的工作目錄是套件根目錄，所以回傳相對路徑。 -/
-private def tlsCheckIO : IO (Array String) := do
-  let realArgs : Array String := #["-Lweb/framework/tls/build", "-Lweb/framework/tls/target/release",
-    "-lleanweb_tls_shim", "-lleantls"]
-  let a ← System.FilePath.pathExists "web/framework/tls/build/libleanweb_tls_shim.a"
-  let b ← System.FilePath.pathExists "web/framework/tls/target/release/libleantls.a"
-  if a && b then
-    return realArgs
-  -- 還沒建置：自動建一次（在套件目錄下執行，下游 require 本套件時路徑也正確）
-  let out ← IO.Process.output { cmd := "sh", args := #["web/framework/tls/build.sh"], cwd := __dir__ }
-  if out.exitCode != 0 then
-    throw <| IO.userError <|
-      s!"TLS 後端自動建置失敗（在 {__dir__}）：{out.stderr}\n" ++
-      "需要 Rust（cargo）：先裝 Rust（https://rustup.rs），或在 leanai 根目錄執行 sh web/framework/tls/build.sh 後重試"
-  return realArgs
-
-private unsafe def unsafeTlsLinkArgs : Array String :=
-  match unsafeIO tlsCheckIO with
-  | .ok args => args
-  | .error e => panic! (toString e)
-
-@[implemented_by unsafeTlsLinkArgs]
-def tlsBaseArgs : Array String :=
-  -- 求值器忽略 implemented_by 時（直接用這個 fallback）參數也正確，只是少了自動建置
-  #["-Lweb/framework/tls/build", "-Lweb/framework/tls/target/release",
-    "-lleanweb_tls_shim", "-lleantls"]
-
+/-- TLS 後端（web/tls，rustls）的連結參數。需先 `sh web/tls/build.sh`；
+    只有執行檔需要連結，函式庫本身是純 Lean。 -/
 def tlsLinkArgs : Array String :=
-  let base := tlsBaseArgs
+  let base := #["-Lweb/tls/build", "-Lweb/tls/target/release",
+    "-lleanweb_tls_shim", "-lleantls"]
   -- Linux（glibc）需要明確連結 pthread、dl、m；macOS 的 libSystem 已包含這些符號。
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
@@ -57,42 +29,10 @@ lean_lib RStat where srcDir := "sci/rstat"
 lean_lib RPlot where srcDir := "sci/rplot"
 lean_lib ML where srcDir := "ai/ml"
 lean_lib World where srcDir := "ai/world"
-lean_lib Web where srcDir := "web/framework"
-lean_lib Game where srcDir := "web/gaming"
-
-lean_exe snakedemo where
-  root := `Snake
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe phaserdemo where
-  root := `PhaserDemo
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe threedemo where
-  root := `ThreeDemo
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe snakeonline where
-  root := `SnakeOnline
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe rubixdemo where
-  root := `RubixDemo
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
-lean_exe tetrisdemo where
-  root := `TetrisDemo
-  srcDir := "web/gaming/examples"
-  moreLinkArgs := tlsLinkArgs
-
+lean_lib Web where srcDir := "web"
 lean_lib Agent where srcDir := "ai/agent"
 lean_lib Crypto where srcDir := "util/crypto"
-lean_lib IR where srcDir := "util/ir"
+lean_lib IR where srcDir := "ir"
 lean_lib IRNN where srcDir := "ai/irnn"
 lean_lib DB where srcDir := "util/db"
 lean_lib GUI where srcDir := "util/gui"
@@ -104,15 +44,14 @@ lean_lib Sym where srcDir := "sci/sym"
 lean_lib Ct where srcDir := "sci/ct"
 lean_lib Mc where srcDir := "ai/mc"
 lean_lib Tex where srcDir := "util/tex"
-lean_lib Data where srcDir := "util/data"
+lean_lib Data where srcDir := "data"
 lean_lib PPO where srcDir := "ai/ppo"
 lean_lib Graph where srcDir := "sci/graph"
 lean_lib Cli where srcDir := "util/cli"
 lean_lib Office where srcDir := "util/office"
 lean_lib Anim where srcDir := "sci/anim"
-/-- 最佳化演算法（sci/opt）：爬山法、模擬退火、梯度下降／Adam、遺傳演算法、線性規劃單形法。 -/
-lean_lib Opt where srcDir := "sci/opt"
-lean_lib Notebook where srcDir := "web/notebook"
+lean_lib Notebook where srcDir := "util/notebook"
+lean_lib Packet where srcDir := "util/packet"
 lean_lib LLM where srcDir := "ai/llm"
 lean_lib Prover where srcDir := "ai/prover"
 -- 符號計算相關（皆位於 sci/sym/，模組根為各 lib 名同名檔案）
@@ -125,75 +64,70 @@ lean_exe clidemo where
   root := `examples.CliDemo
   srcDir := "util/cli"
 
-lean_exe leanrepl where
-  root := `examples.LeanRepl
-  srcDir := "util/cli"
-  supportInterpreter := true
-
 lean_exe notebookdemo where
   root := `examples.MlDemo
-  srcDir := "web/notebook"
+  srcDir := "util/notebook"
   moreLinkArgs := tlsLinkArgs
 
-lean_exe colabapp where
-  root := `examples.ColabApp
-  srcDir := "web/notebook"
+lean_exe colabdemo where
+  root := `examples.ColabDemo
+  srcDir := "util/notebook"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe frameworkdemo where
   root := `examples.FrameworkDemo
-  srcDir := "web/framework"
+  srcDir := "web"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe colabkernel where
   root := `examples.ColabKernel
-  srcDir := "web/notebook"
+  srcDir := "util/notebook"
   supportInterpreter := true
 
 lean_exe gpt where
-  root := `examples.GptMain
+  root := `GptMain
   srcDir := "ai/nn"
 
 lean_exe mnist where
-  root := `examples.MnistMain
+  root := `MnistMain
   srcDir := "ai/nn"
 
 lean_exe frozenlake where
-  root := `examples.FrozenLakeMain
+  root := `FrozenLakeMain
   srcDir := "ai/world"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe cartpole where
-  root := `examples.CartPoleMain
+  root := `CartPoleMain
   srcDir := "ai/world"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe world where
-  root := `examples.WorldMain
+  root := `WorldMain
   srcDir := "ai/world"
 
 lean_exe gymenv where
-  root := `examples.GymMain
+  root := `GymMain
   srcDir := "ai/world"
 
 lean_exe agent where
-  root := `examples.AgentMain
+  root := `AgentMain
   srcDir := "ai/agent"
   moreLinkArgs := tlsLinkArgs
 
 lean_exe dbtest where
-  root := `examples.DbTestMain
+  root := `DbTestMain
   srcDir := "util/db"
   moreLinkArgs := dbLinkArgs
 
 lean_exe dbdemo where
-  root := `examples.DbMain
+  root := `DbMain
   srcDir := "util/db"
   moreLinkArgs := dbLinkArgs
 
-/-- ir 的 Rust 後端連結參數。需先 `sh util/ir/build.sh`（cargo）。 -/
+/-- ir 的 Rust 後端連結參數。需先 `sh ir/build.sh`（cargo）。 -/
 def irLinkArgs : Array String :=
-  let base := #["-Lutil/ir/rs/target/release", "-lleanai_ir"]
+  let base := #["-Lir/rs/target/release", "-lleanai_ir"]
   if System.Platform.isOSX then base else base ++ #["-lpthread", "-ldl", "-lm"]
 
 /-- ffmpeg C shim 的目的檔。以原始碼為相依：改動 `c/leanai_ffmpeg_shim.c` 後會重新執行
@@ -247,14 +181,14 @@ def guiNativeLinkArgs : Array String :=
       "-Wl,--allow-multiple-definition"]
 
 /-- ir 加速後端的執行檔連結參數。
-    macOS：Cranelift CPU JIT（util/ir/rs）+ Metal MPS GPU（util/ir/metal）。
+    macOS：Cranelift CPU JIT（ir/rs）+ Metal MPS GPU（ir/metal），與以往相同。
     非 macOS（如 Linux）：改連 ir/cpu 的純 C CPU 後端（提供相同 FFI 符號，
-    需先 `sh util/ir/cpu/build.sh`；或直接 `sh util/ir/build.sh` 依平台分流）。 -/
+    需先 `sh ir/cpu/build.sh`；或直接 `sh ir/build.sh` 會依平台分流）。 -/
 def irExeLinkArgs : Array String :=
   if System.Platform.isOSX then
-    irLinkArgs ++ #["-Lutil/ir/metal/build", "-lleanai_ir_mps", "-Wl,-undefined,dynamic_lookup"]
+    irLinkArgs ++ #["-Lir/metal/build", "-lleanai_ir_mps", "-Wl,-undefined,dynamic_lookup"]
   else
-    #["-Lutil/ir/cpu/build", "-lleanai_ir_cpu", "-lpthread", "-ldl", "-lm"]
+    #["-Lir/cpu/build", "-lleanai_ir_cpu", "-lpthread", "-ldl", "-lm"]
 
 lean_exe videomlp where
   root := `examples.VideoMlp
@@ -263,7 +197,7 @@ lean_exe videomlp where
   moreLinkArgs := ffmpegLinkArgs ++ irExeLinkArgs
 
 lean_exe ffmpegtest where
-  root := `examples.FfmpegTestMain
+  root := `FfmpegTestMain
   srcDir := "util/ffmpeg"
   moreLinkObjs := #[ffmpegShimO]
   moreLinkArgs := ffmpegLinkArgs
@@ -283,84 +217,84 @@ lean_exe guiprotocoltest where
   srcDir := "util/gui"
 
 lean_exe irnndemo where
-  root := `examples.IrnnDemo
+  root := `IrnnDemo
   srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnconnect4 where
-  root := `examples.Connect4AzMain
+  root := `Connect4AzMain
   srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe world_ppo where
-  root := `examples.WorldPPOMain
+  root := `WorldPPOMain
   srcDir := "ai/ppo"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnnmnist where
-  root := `examples.IrnnMnistMain
+  root := `IrnnMnistMain
   srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnngpt where
-  root := `examples.IrnnGptMain
+  root := `IrnnGptMain
   srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irnntest where
-  root := `examples.IrnnTestMain
+  root := `IrnnTestMain
   srcDir := "ai/irnn"
   moreLinkArgs := irExeLinkArgs
 
 lean_exe irtest where
   root := `IrTestMain
-  srcDir := "util/ir/examples"
+  srcDir := "ir"
   moreLinkArgs := irExeLinkArgs
 
 -- llm 的 matvec 可走 ir 後端（--backend ir）：macOS 連 MPS、
--- Linux 連 CPU shim，與 irnn 系列相同；需先 sh util/ir/build.sh。
+-- Linux 連 CPU shim，與 irnn 系列相同；需先 sh ir/build.sh。
 -- stanza 放在 irExeLinkArgs 定義之後才能引用它。
 lean_exe llm where
   root := `Main
-  srcDir := "ai/llm/examples"
+  srcDir := "ai/llm"
   moreLinkArgs := irExeLinkArgs
 
 
 lean_exe imgtool where
-  root := `examples.ImageMain
+  root := `ImageMain
   srcDir := "util/image"
 
-lean_exe optdemo where
-  root := `OptDemo
-  srcDir := "sci/opt/examples"
-
-lean_exe ctnpdemo where
-  root := `NpDemo
-  srcDir := "sci/ct/examples"
-
 lean_exe gomoku where
-  root := `examples.Gomoku
+  root := `Gomoku
   srcDir := "ai/game/gomoku"
 
-lean_exe milpdemo where
-  root := `MilpDemo
-  srcDir := "sci/opt/examples"
+lean_exe docsite where
+  root := `DocSiteMain
+  srcDir := "doc/tools"
 
-lean_exe astardemo where
-  root := `AstarDemo
-  srcDir := "web/framework/examples"
-  moreLinkArgs := tlsLinkArgs
+/-- packet 的 libpcap C shim 目的檔。以原始碼為相依：改動
+    `util/packet/c/leanai_packet_shim.c` 後會重新執行 `sh util/packet/build.sh`，
+    並讓連結它的執行檔自動重新連結（比照 `ffmpegShimO`）。 -/
+target packetShimO pkg : System.FilePath := do
+  let src ← inputTextFile (pkg.dir / "util" / "packet" / "c" / "leanai_packet_shim.c")
+  let obj := pkg.dir / "util" / "packet" / "build" / "leanai_packet_shim.o"
+  buildFileAfterDep obj src fun _ => do
+    let out ← IO.Process.output { cmd := "sh", args := #["util/packet/build.sh"], cwd := some pkg.dir }
+    unless out.exitCode == 0 do
+      error s!"packet/build.sh 失敗：\n{out.stderr}"
 
-lean_lib IterTools where srcDir := "util/itertools"
+/-- packet 的 libpcap 連結參數。macOS 內建 libpcap；Linux 需 libpcap-dev，
+    且多架構函式庫目錄不在 Lean 內建 lld 的預設搜尋路徑中。 -/
+def packetLinkArgs : Array String :=
+  if System.Platform.isOSX then
+    #["-lpcap"]
+  else
+    -- -B 讓連結器用系統 crt 啟動檔（Lean 內建 Scrt1.o 對應舊版 glibc，見 guiNativeLinkArgs）
+    #["-B/usr/lib/x86_64-linux-gnu/", "-L/usr/lib/x86_64-linux-gnu",
+      "-L/usr/lib/aarch64-linux-gnu", "-lpcap"]
 
-lean_exe iterdemo where
-  root := `IterToolsDemo
-  srcDir := "util/itertools/examples"
-
-lean_exe graphdrawdemo where
-  root := `GraphDrawDemo
-  srcDir := "sci/rplot/examples"
-
-
-
-
+lean_exe packetdemo where
+  root := `examples.PacketDemo
+  srcDir := "util/packet"
+  moreLinkObjs := #[packetShimO]
+  moreLinkArgs := packetLinkArgs
