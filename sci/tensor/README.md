@@ -55,3 +55,24 @@ lake env lean --run sci/tensor/Demo.lean   # full demo: shapes, broadcasting, li
 - All operations are naive implementations (dense loops) — far slower than NumPy, aimed at learning and small models.
 - Decompositions and solvers are Float-only; complex support covers what `eigC` needs.
 - Views are metadata-only (strides); mutate the base array and views reflect the change.
+
+## Verifiable ML (`Tensor.Verified`, roadmap8 #9)
+
+Proofs about the shape-typed tensor ops in exact arithmetic (Int/Rat —
+Lean core has no algebraic lemmas for IEEE Float, so Float rounding is
+explicitly out of scope; the generic `STensor` ops are shared code):
+matmul algebra (`(AB)ᵀ = BᵀAᵀ`, identity/zero), elementwise ring laws,
+ReLU properties (nonneg, idempotent, `relu x + relu (-x) = |x|`,
+1-Lipschitz), softmax normalization (positive weights ⇒ outputs
+positive, ≤ 1, sum exactly 1), linear-layer output/perturbation bounds,
+two-layer MLP output bound and Lipschitz robustness
+(`|Δout| ≤ m·w₂·(n·w₁·ε)`), exact gradient expansions for quadratic
+and linear-regression losses with gradient-descent contraction, and
+quantization error bounds (`|x - q| ≤ s/2` for round-to-nearest).
+Zero `sorry`, zero custom axioms — `#print axioms` shows only
+propext/Classical.choice/Quot.sound. No lean-minilib dependency
+(core suffices; decision D9).
+
+```bash
+lake env lean --run sci/tensor/tests/VerifiedCheck.lean  # numeric checks + axiom audit
+```

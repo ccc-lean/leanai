@@ -1,0 +1,49 @@
+# leanai 文件站 GitHub Pages 部署範例（roadmap8 #10）
+# 用法：複製到 .github/workflows/pages.yml，並在 repo Settings → Pages
+# 將 Source 設為「GitHub Actions」。doc/site/ 不進 git，由 CI 建置。
+name: Deploy docs site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "doc/**"
+      - "**/README.md"
+      - "lakefile.lean"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build docsite generator (core Lean only, no native backends)
+        run: lake build docsite
+      - name: Generate registry + docs site (validates registry and links)
+        run: ./.lake/build/bin/docsite --check
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: doc/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

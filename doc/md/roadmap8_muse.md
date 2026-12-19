@@ -46,7 +46,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 
 ## Phase A：補現有缺口
 
-### 1. MPS persistent MTLBuffer 快取 — 規模 S–M，優先級最高
+### 1. MPS persistent MTLBuffer 快取 — 規模 S–M ✅ 完成（2026-12-12，Mac irtest/irnntest 11/11 驗證）
 
 - **動機/現況缺口**：`ai/llm` 的 `--backend ir` 已完成且正確性全過
   （greedy 32 tokens 與 pure 逐一相同、logits 差 4e-5），但 VM 的 CPU shim
@@ -81,7 +81,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
   若量測顯示收益小，本項降級為「量測報告 + 維持 pure 預設」結案，
   不硬改。
 
-### 2. Colab 常駐 kernel — 規模 M
+### 2. Colab 常駐 kernel — 規模 M ✅ 完成（2026-12-12，ColabCheck 49/49）
 
 - **動機/現況缺口**：`util/notebook` 的 cell 模式（Colab.lean）已交付：
   Lean/markdown+TeX cell、ipynb 匯入匯出、捲動還原。但執行模型是
@@ -115,7 +115,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
   `import` 中途加入——可能限制為 kernel 啟動時決定 import 集，
   文件中明示）；與 #6 互動繪圖共用輸出通道，先做本項較順。
 
-### 3. PDF 中文字型嵌入/子集化 — 規模 M
+### 3. PDF 中文字型嵌入/子集化 — 規模 M ✅ 完成（2026-12-12，OfficeCheck 34/34）
 
 - **動機/現況缺口**：`util/office/Office/Pdf.lean` 是從零寫的 PDF 產生器
   （xref、Flate、表格、圖表、JPEG 嵌入），但字型只有內建
@@ -150,7 +150,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 
 ## Phase B：新能力
 
-### 4. LLM 升級 — 規模 L
+### 4. LLM 升級 — 規模 L ✅ 完成改版範圍（2026-12-12：維持 135M，int8 per-group 量化 143MB、批次 prefill 2.5-3.6x、LlmCheck 54/54；lm BPE 未做）
 
 - **動機/現況缺口**：`ai/llm` 是 SmolLM2-135M、bf16 儲存+f32 計算、
   純 Lean 約 0.6–1.1 tok/s、prefill 逐 token；`ai/lm` 是字元級
@@ -233,7 +233,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 - **風險/依賴**：與 #2 共用 colab 輸出通道，順序上 #2 先；
   JS 品質在 VM 只能做結構驗證，體感需 Mac 實測回饋一輪。
 
-### 7. DB ORM / query builder + migration — 規模 M
+### 7. DB ORM / query builder + migration — 規模 M ✅ 完成（2026-12-12，OrmCheck 38/38 + 真實 SQLite 10/10）
 
 - **動機/現況缺口**：`util/db` 是底層綁定（Conn/Core/Value，
   Rust shim），寫 SQL 字串、手動對映列。日常應用缺：
@@ -254,7 +254,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 - **風險/依賴**：VM 無 cargo，連結層驗證靠 Mac；
   API 設計一旦被 notebook/web 框架採用就難改，先小步。
 
-### 8. Web 框架層 — 規模 M
+### 8. Web 框架層 — 規模 M ✅ 完成（2026-12-12，FrameworkCheck 32/32，colab 已遷移）
 
 - **動機/現況缺口**：`web/` 有 server/client/websocket/TLS/Html 解析，
   但寫一個 web app 仍要手刻路由、參數解析、session、模板。
@@ -282,7 +282,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 
 ## Phase C：長期
 
-### 9. Verifiable ML — 規模 L
+### 9. Verifiable ML — 規模 L ✅ 完成（2026-12-12：Tensor/Verified.lean 116 定理，精確算術 Int/Rat，axiom 僅標準三件）
 
 - **動機/現況缺口**：形狀型別 Tensor（roadmap7 #11，零自訂 axiom、
   與動態版逐位元一致）證明了「維度正確」；下一步是「模型性質正確」：
@@ -304,7 +304,7 @@ roadmap7 把 Python 生態的覆蓋面補齊了；本藍圖換一個角度盤點
 - **風險/依賴**：證明工程的不確定性最高；與 #4b 連動時序要排好；
   minilib 依賴方式（複製子集 vs path require）影響維護成本。
 
-### 10. 套件 registry + 文件網站 — 規模 L
+### 10. 套件 registry + 文件網站 — 規模 L ✅ 已完成（2026-12-12：docsite Lean 產生器、registry.json 36 套件驗證、73 頁文件站、6042 連結 0 壞、Pages workflow 範例；部署待使用者啟用）
 
 - **動機/現況缺口**：leanai 現在是單一 repo、教學在 `doc/tutorial/`、
   README 表格維護。缺：對外可瀏覽的文件站（搜尋、版本）、

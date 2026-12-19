@@ -2,14 +2,14 @@ import LLM
 
 /-! # LLM 測試（roadmap7 #8）
 執行（native 編譯；`lean --run` 解譯器跑 forward 太慢）：
-  sh util/ir/build.sh   # ir 後端原生庫（macOS MPS / Linux CPU shim）
+  sh ir/build.sh   # ir 後端原生庫（macOS MPS / Linux CPU shim）
   lake build LLM
   LEAN_PATH=.lake/build/lib/lean lean --root=ai/llm \
     -o /tmp/LlmCheck.olean --c=/tmp/LlmCheck.c ai/llm/tests/LlmCheck.lean
   leanc -O2 -o /tmp/llmcheck /tmp/LlmCheck.c \
     .lake/build/ir/LLM.c.o.export .lake/build/ir/LLM/*.c.o.export \
     .lake/build/ir/IR/Mps.c.o.export \
-    -Lutil/ir/cpu/build -lleanai_ir_cpu -lpthread -ldl -lm   # macOS 改 -Lutil/ir/metal/build -lleanai_ir_mps
+    -Lir/cpu/build -lleanai_ir_cpu -lpthread -ldl -lm   # macOS 改 -Lir/metal/build -lleanai_ir_mps
   /tmp/llmcheck
 （需 ai/llm/weights/ 與 ai/llm/weights-instruct/ 權重；Python 參照值由
 手寫 torch forward 產生，f32 upcast；template 字串由 jinja2 渲染
@@ -22,6 +22,12 @@ def check (name : String) (cond : Bool) : IO Bool := do
   return cond
 
 def approx (a b eps : Float) : Bool := Float.abs (a - b) < eps
+
+def maxAbsDiff (a b : Array Float) : Float := Id.run do
+  let mut m : Float := 0.0
+  for i in [:min a.size b.size] do
+    m := max m (Float.abs (a[i]! - b[i]!))
+  return m
 
 def main : IO UInt32 := do
   let mut results : Array Bool := #[]
@@ -206,7 +212,102 @@ def main : IO UInt32 := do
       irCache := c
   results := results.push (← check "ir greedy 8 tokens == pure/Python"
     (irGen == #[260, 3575, 282, 260, 1798, 30, 198, 198]))
+  -- ir 批次 prefill vs ir 逐 token（f32，容差 0.01）
+  let (irBatchLogits, irBatchCache) ←
+    irModel.prefillIO (Model.KVCache.empty irModel.config) promptIds
+  let irBatchDiff := maxAbsDiff irLogits irBatchLogits
+  IO.println s!"ir batch vs seq logits max diff: {irBatchDiff}"
+  results := results.push (← check "ir batch prefill == seq (f32 tol)"
+    (irBatchDiff < 0.01 && irBatchCache.len == promptIds.size))
   irModel.freeIr
+  -- 批次 prefill vs 逐 token（純 bf16，累加順序相同應逐位元一致）
+  let longIds := tok.encode
+    "The capital of France is Paris and the capital of Germany is"
+  let mut seqCache := Model.KVCache.empty model.config
+  let mut seqLogits : Array Float := #[]
+  for i in [:longIds.size] do
+    let (l, c) := model.step seqCache longIds[i]! i
+    seqLogits := l
+    seqCache := c
+  let (batchLogits, batchCache) :=
+    model.prefill (Model.KVCache.empty model.config) longIds
+  let batchDiff := maxAbsDiff seqLogits batchLogits
+  let mut kvDiff : Float := 0.0
+  for li in [:model.config.numLayers] do
+    kvDiff := max kvDiff (maxAbsDiff seqCache.k[li]! batchCache.k[li]!)
+    kvDiff := max kvDiff (maxAbsDiff seqCache.v[li]! batchCache.v[li]!)
+  IO.println s!"batch vs seq ({longIds.size} tokens) logits max diff: \
+    {batchDiff}, KV max diff: {kvDiff}"
+  results := results.push (← check "batch prefill == seq logits/KV (pure)"
+    (batchDiff < 1e-9 && kvDiff < 1e-9 && batchCache.len == longIds.size &&
+     argmax batchLogits == argmax seqLogits))
+  -- int8 量化：合成矩陣 round-trip 誤差界（|err| ≤ scale/2 + bf16 誤差）
+  let synth : Tensor := ⟨#[2, 128], .u16 .bf16
+    ((Array.range 256).map fun i =>
+      floatToBf16 (Float.sin (i.toFloat * 0.37) * (1.0 + (i % 64).toFloat / 32.0)))⟩
+  let synthQ := quantizeTensor synth 2 128
+  let mut synthErr : Float := 0.0
+  let mut synthBound : Float := 0.0
+  for r in [:2] do
+    for c in [:128] do
+      synthErr := max synthErr
+        (Float.abs (synthQ.elem r c - synth.get (r * 128 + c)))
+      synthBound := max synthBound
+        (synthQ.scaleAt (r * synthQ.groups + c / quantGroupSize) / 2.0)
+  IO.println s!"quant synth max err {synthErr} bound {synthBound}"
+  results := results.push (← check "int8 round-trip error ≤ scale/2"
+    (synthErr ≤ synthBound * 1.001 + 1e-12))
+  -- int8 全模型：記憶體、greedy 一致率、teacher-forced 下一 token 一致率
+  let qmodel := model.quantize
+  IO.println s!"int8 weights bytes: {qmodel.quantByteSize}"
+  results := results.push (← check "int8 weights ~143MB (< bf16 269MB)"
+    (qmodel.quantByteSize > 130000000 && qmodel.quantByteSize < 160000000))
+  let (qLogits, qCache0) :=
+    qmodel.prefill (Model.KVCache.empty qmodel.config) promptIds
+  let qFirstDiff := maxAbsDiff logits qLogits
+  IO.println s!"int8 vs bf16 first-step logits max diff: {qFirstDiff}"
+  results := results.push (← check "int8 first token == bf16 (260)"
+    (argmax qLogits == 260))
+  -- teacher forcing：餵 bf16 greedy 序列，數 int8 argmax 一致步數
+  let bf16Gen : Array Nat := #[260, 3575, 282, 260, 1798, 30, 198, 198]
+  let mut agree : Nat := if argmax qLogits == bf16Gen[0]! then 1 else 0
+  let mut qCache := qCache0
+  let mut qCur := qLogits
+  for stepIdx in [:7] do
+    let (l, c) := qmodel.step qCache bf16Gen[stepIdx]!
+      (promptIds.size + stepIdx)
+    qCur := l
+    qCache := c
+    if argmax qCur == bf16Gen[stepIdx + 1]! then agree := agree + 1
+  IO.println s!"int8 teacher-forced next-token agreement: {agree}/8"
+  results := results.push (← check "int8 next-token agreement ≥ 6/8"
+    (agree ≥ 6))
+  -- int8 自由 greedy 8 tokens（品質樣本，印出供人工判讀）
+  let mut qGen : Array Nat := #[]
+  let mut qCache2 := qCache0
+  let mut qCur2 := qLogits
+  for stepIdx in [:8] do
+    let next := argmax qCur2
+    qGen := qGen.push next
+    if stepIdx + 1 < 8 then
+      let (l, c) := qmodel.step qCache2 next (promptIds.size + stepIdx)
+      qCur2 := l
+      qCache2 := c
+  IO.println s!"int8 greedy 8: {qGen} text: {repr (tok.decode qGen)}"
+  let qAgree := (qGen.zip bf16Gen).filter (fun p => p.1 == p.2) |>.size
+  results := results.push (← check "int8 greedy agreement ≥ 6/8 vs bf16"
+    (qAgree ≥ 6))
+  -- int8 batch vs int8 seq（group 部分和順序不同，容差 1e-4）
+  let mut qSeqCache := Model.KVCache.empty qmodel.config
+  let mut qSeqLogits : Array Float := #[]
+  for i in [:promptIds.size] do
+    let (l, c) := qmodel.step qSeqCache promptIds[i]! i
+    qSeqLogits := l
+    qSeqCache := c
+  let qBatchDiff := maxAbsDiff qSeqLogits qLogits
+  IO.println s!"int8 batch vs seq logits max diff: {qBatchDiff}"
+  results := results.push (← check "int8 batch prefill ≈ seq"
+    (qBatchDiff < 1e-4 && argmax qSeqLogits == argmax qLogits))
   let passed := results.filter id |>.size
   IO.println s!"{passed}/{results.size} checks passed"
   return if passed == results.size then 0 else 1
